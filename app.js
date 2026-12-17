@@ -1,0 +1,2267 @@
+/**
+ * 《小二勇者遠征團》Main Game Controller
+ * Features:
+ * - 300 Curated HK P.2 Questions (3-Star Difficulty) + Infinite Procedural Generator
+ * - 6 Campaign Chapters + Endless Time Rift + Boss Quiz Duel Modal
+ * - Blacksmith Gear Forging (+1 ~ +10) & 4 Evolvable Q版 Companion Pets (Lv.1 ~ Lv.10)
+ * - Monster Bestiary (12) + Hero Achievements (16) + Daily Quests + 2x EXP Weakness Drill
+ * - Lv.50 Progression Curve, VIP Activation Codes (HK$8/月 · HK$48/年), Pure Touch Controls, & PWA
+ */
+(function () {
+  const SAVE_KEY = 'hk_p2_hero_save_v1';
+  const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  const SUBJECT_LABELS = {
+    chinese: '📖 中文',
+    english: '🔤 English',
+    math: '🔢 數學',
+    gs: '🌍 常識',
+    custom: '⭐ 家長自訂'
+  };
+
+  const HERO_ROLES = [
+    {
+      id: 'knight',
+      name: '🗡️ 見習小劍士',
+      perk: '均衡勇者 · Lv.2 起解鎖劍氣波',
+      skill: '必殺：🌪️ 旋風聖劍斬',
+      cost: 0,
+      vipOnly: false,
+      hpBonus: 0,
+      atkBonus: 0,
+      speedBonus: 0,
+      expMult: 1
+    },
+    {
+      id: 'archer',
+      name: '🏹 森林小遊俠',
+      perk: '跑速 +25 · Lv.1 即射翠綠羽箭',
+      skill: '必殺：🏹 漫天箭雨',
+      cost: 100,
+      vipOnly: false,
+      hpBonus: 0,
+      atkBonus: 4,
+      speedBonus: 25,
+      expMult: 1
+    },
+    {
+      id: 'mage',
+      name: '🪄 星光小魔女',
+      perk: '攻擊 +10 · 星光遠程魔法彈',
+      skill: '必殺：🌠 流星雨轟炸 (+15 ❤️)',
+      cost: 0,
+      vipOnly: true,
+      hpBonus: 15,
+      atkBonus: 10,
+      speedBonus: 10,
+      expMult: 1
+    },
+    {
+      id: 'mecha',
+      name: '🤖 未來機甲戰士',
+      perk: '體力 +40 · 攻擊 +8 · 貫穿雷射',
+      skill: '必殺：⚡ 超載粒子巨炮',
+      cost: 0,
+      vipOnly: true,
+      hpBonus: 40,
+      atkBonus: 8,
+      speedBonus: 15,
+      expMult: 1
+    },
+    {
+      id: 'ninja',
+      name: '🥷 烈焰小忍者',
+      perk: '跑速 +45 · 攻擊 +10 · 極速手裏劍',
+      skill: '必殺：🔥 影分身烈焰斬',
+      cost: 0,
+      vipOnly: true,
+      hpBonus: 10,
+      atkBonus: 10,
+      speedBonus: 45,
+      expMult: 1
+    },
+    {
+      id: 'panda',
+      name: '🐼 功夫熊貓大俠',
+      perk: '攻擊 +12 · 答題 EXP 再 +25%！',
+      skill: '必殺：🐾 太極氣功波 (+12 ❤️)',
+      cost: 0,
+      vipOnly: true,
+      hpBonus: 25,
+      atkBonus: 12,
+      speedBonus: 15,
+      expMult: 1.25
+    }
+  ];
+
+  const CHAPTER_DEFS = [
+    {
+      id: 1,
+      title: '第 1 章：☀️ 陽光綠野森林',
+      startMeter: 0,
+      targetAnswers: 10,
+      quizUnlockAnswers: 3,
+      targetMeters: 100,
+      bossKind: 'boss_slime',
+      bossName: '👑 巨型史萊姆國王',
+      quizHits: 4,
+      quizStars: 1,
+      rewardCoins: 120,
+      rewardExp: 60
+    },
+    {
+      id: 2,
+      title: '第 2 章：🍂 黃昏蘑菇峽谷',
+      startMeter: 110,
+      targetAnswers: 30,
+      quizUnlockAnswers: 15,
+      targetMeters: 230,
+      bossKind: 'boss_bull',
+      bossName: '🐂 烈焰牛頭魔王',
+      quizHits: 5,
+      quizStars: 1,
+      rewardCoins: 180,
+      rewardExp: 100
+    },
+    {
+      id: 3,
+      title: '第 3 章：❄️ 冰雪水晶洞窟',
+      startMeter: 240,
+      targetAnswers: 60,
+      quizUnlockAnswers: 40,
+      targetMeters: 380,
+      bossKind: 'boss_ice',
+      bossName: '🧊 寒冰巨像王',
+      quizHits: 5,
+      quizStars: 2,
+      rewardCoins: 260,
+      rewardExp: 150
+    },
+    {
+      id: 4,
+      title: '第 4 章：🏜️ 黃金沙漠遺跡',
+      startMeter: 400,
+      targetAnswers: 100,
+      quizUnlockAnswers: 75,
+      targetMeters: 560,
+      bossKind: 'boss_sphinx',
+      bossName: '🏺 法老獅身魔像',
+      quizHits: 6,
+      quizStars: 2,
+      rewardCoins: 360,
+      rewardExp: 220
+    },
+    {
+      id: 5,
+      title: '第 5 章：🌋 烈焰熔岩城堡',
+      startMeter: 580,
+      targetAnswers: 150,
+      quizUnlockAnswers: 120,
+      targetMeters: 780,
+      bossKind: 'boss_dragon',
+      bossName: '🐉 暗影骨龍王',
+      quizHits: 6,
+      quizStars: 3,
+      rewardCoins: 500,
+      rewardExp: 320
+    },
+    {
+      id: 6,
+      title: '第 6 章：🌌 星夜魔龍神殿',
+      startMeter: 800,
+      targetAnswers: 210,
+      quizUnlockAnswers: 175,
+      targetMeters: 1050,
+      bossKind: 'boss_mecha',
+      bossName: '🤖 混沌機械魔神',
+      quizHits: 7,
+      quizStars: 3,
+      rewardCoins: 800,
+      rewardExp: 500
+    },
+    {
+      id: 7,
+      title: '第 7 章：♾️ 無盡時空裂縫',
+      startMeter: 800,
+      targetAnswers: 300,
+      quizUnlockAnswers: 210,
+      targetMeters: 1600,
+      bossKind: 'boss_mecha',
+      bossName: '⚡ 無盡狂暴魔神',
+      quizHits: 8,
+      quizStars: 3,
+      rewardCoins: 1200,
+      rewardExp: 800,
+      isEndless: true
+    }
+  ];
+
+  const SHOP_ITEMS = [
+    { id: 'steel_sword', name: '⚔️ 精鋼勇者劍', desc: '提升揮劍與劍氣攻擊力', cost: 60, baseAtk: 8, perLvAtk: 5, baseHp: 0, perLvHp: 0, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
+    { id: 'oak_shield', name: '🛡️ 橡木守護盾', desc: '提升遠征體力上限，衝得更遠', cost: 80, baseAtk: 0, perLvAtk: 0, baseHp: 35, perLvHp: 20, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
+    { id: 'wing_boots', name: '👟 疾風飛翼鞋', desc: '加快跑酷速度與少量體力', cost: 100, baseAtk: 0, perLvAtk: 0, baseHp: 0, perLvHp: 8, baseSpeed: 30, perLvSpeed: 6, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
+    { id: 'hero_cape', name: '🧣 勇者紅披風', desc: '同時提升攻擊力與體力上限', cost: 130, baseAtk: 10, perLvAtk: 4, baseHp: 25, perLvHp: 15, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
+    { id: 'wisdom_ring', name: '💍 智慧星光戒', desc: '增加答題金幣收益與攻擊力', cost: 180, baseAtk: 5, perLvAtk: 3, baseHp: 0, perLvHp: 0, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 15, perLvCoinsPct: 5, vipOnly: false },
+    { id: 'royal_crown', name: '👑 王者聖冠', desc: '高階神裝！大幅強化攻守屬性', cost: 260, baseAtk: 16, perLvAtk: 7, baseHp: 45, perLvHp: 22, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
+    { id: 'vip_thunder', name: '⚡ 傳說雷霆聖劍', desc: 'VIP專屬神兵，貫穿金色劍氣＋答題EXP+25%', cost: 0, upgradeBaseCost: 120, baseAtk: 18, perLvAtk: 7, baseHp: 25, perLvHp: 15, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: true },
+    { id: 'vip_aegis', name: '🛡️ 聖龍守護神鎧', desc: 'VIP專屬聖鎧，極大幅提升體力與防禦', cost: 0, upgradeBaseCost: 140, baseAtk: 10, perLvAtk: 4, baseHp: 55, perLvHp: 26, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: true }
+  ];
+
+  const PET_DEFS = [
+    { id: 'pet_fairy', name: '🐣 森林小精靈', cost: 180, vipOnly: false, expMult: 1.0, desc: '每 3 秒自動回復勇者體力，進化後治癒更強！' },
+    { id: 'pet_owl', name: '🦉 智慧貓頭鷹', cost: 340, vipOnly: false, expMult: 1.1, desc: '自動發射魔法羽箭助戰 ＋ 答題 EXP +10%！' },
+    { id: 'vip_dragon', name: '🐉 神獸小火龍', cost: 0, vipOnly: true, expMult: 1.0, desc: 'VIP專屬！高速噴射烈焰火球助戰，火力猛烈！' },
+    { id: 'vip_unicorn', name: '🦄 星光獨角獸', cost: 0, vipOnly: true, expMult: 1.15, desc: 'VIP專屬！發射星光射線並定期治癒 ＋ EXP +15%！' }
+  ];
+
+  const BESTIARY_ENTRIES = [
+    { id: 'slime', name: '💧 果凍史萊姆', zone: '0m+ 陽光綠野森林', rewardCoins: 15, bio: '森林裏最常見嘅彈性果凍怪，最鍾意成群彈跳出沒！' },
+    { id: 'mushroom', name: '🍄 頑皮毒傘菇', zone: '45m+ 森林與峽谷', rewardCoins: 20, bio: '會突然跳起嚇人嘅蘑菇精，用跳躍或劍氣波擊飛佢！' },
+    { id: 'boss_slime', name: '👑 巨型史萊姆國王', zone: '90m 首領 BOSS', rewardCoins: 35, bio: '戴住鑲寶石金皇冠嘅森林領主，每隔 2 秒吐出貼地泡泡波！' },
+    { id: 'bat', name: '🦇 夜影小惡魔蝠', zone: '110m+ 黃昏峽谷半空', rewardCoins: 25, bio: '喺半空飛舞嘅小惡魔蝠，用二段跳或者遠程攻擊最剋制佢！' },
+    { id: 'boss_bull', name: '🐂 烈焰牛頭魔王', zone: '210m 首領 BOSS', rewardCoins: 50, bio: '守護黃昏蘑菇峽谷嘅戰斧牛魔王，發怒時會擲出火球！' },
+    { id: 'penguin', name: '🐧 冰晶小企鵝', zone: '240m+ 冰雪水晶洞窟', rewardCoins: 30, bio: '戴住冰晶皇冠喺冰地上高速滑行嘅小企鵝，小心迎面衝撞！' },
+    { id: 'boss_ice', name: '🧊 寒冰巨像王', zone: '350m 首領 BOSS', rewardCoins: 65, bio: '冰雪洞窟深處嘅冰晶巨人，會發射極寒冰彈阻擋勇者！' },
+    { id: 'scorpion', name: '🦂 沙漠紫晶蠍', zone: '400m+ 黃金沙漠遺跡', rewardCoins: 35, bio: '披住紫色晶甲嘅沙漠蠍子，尾針閃耀住耀眼黃金光芒！' },
+    { id: 'boss_sphinx', name: '🏺 法老獅身魔像', zone: '520m 首領 BOSS', rewardCoins: 80, bio: '守衛沙漠金字塔嘅黃金法老魔像，攻防兼備極具挑戰性！' },
+    { id: 'goblin', name: '🛡️ 重甲小獸人', zone: '580m+ 烈焰熔岩城堡', rewardCoins: 40, bio: '舉住鉚釘鐵盾嘅重甲獸人，強化裝備或必殺技最容易破防！' },
+    { id: 'boss_dragon', name: '🐉 暗影骨龍王', zone: '730m 首領 BOSS', rewardCoins: 100, bio: '熔岩城堡深處嘅白骨飛龍，胸口閃耀冰藍龍心！' },
+    { id: 'boss_mecha', name: '🤖 混沌機械魔神', zone: '980m+ 星夜魔龍神殿', rewardCoins: 150, bio: '星夜神殿嘅終極機械魔神，擊破佢證明你係最強小二勇者！' }
+  ];
+
+  const ACHIEVEMENT_DEFS = [
+    { id: 'ach_ans_15', title: '📖 初試啼聲', desc: '累計答中 15 題', rewardCoins: 40, rewardExp: 30, check: (st) => (st.totalAnsweredRight || 0) >= 15, progress: (st) => `${Math.min(15, st.totalAnsweredRight || 0)}/15` },
+    { id: 'ach_ans_50', title: '🎓 勤學小標兵', desc: '累計答中 50 題', rewardCoins: 80, rewardExp: 60, check: (st) => (st.totalAnsweredRight || 0) >= 50, progress: (st) => `${Math.min(50, st.totalAnsweredRight || 0)}/50` },
+    { id: 'ach_ans_120', title: '📚 小二大學士', desc: '累計答中 120 題', rewardCoins: 150, rewardExp: 120, check: (st) => (st.totalAnsweredRight || 0) >= 120, progress: (st) => `${Math.min(120, st.totalAnsweredRight || 0)}/120` },
+    { id: 'ach_ans_250', title: '🏛️ 博學勇者王', desc: '累計答中 250 題', rewardCoins: 300, rewardExp: 250, check: (st) => (st.totalAnsweredRight || 0) >= 250, progress: (st) => `${Math.min(250, st.totalAnsweredRight || 0)}/250` },
+    { id: 'ach_streak_5', title: '🔥 漸入佳境', desc: '答題連中達到 5 題', rewardCoins: 40, rewardExp: 25, check: (st) => Math.max(st.maxQuizStreak || 0, st.streak || 0) >= 5, progress: (st) => `${Math.min(5, Math.max(st.maxQuizStreak || 0, st.streak || 0))}/5` },
+    { id: 'ach_streak_15', title: '⚡ 無敵頭腦', desc: '答題連中達到 15 題', rewardCoins: 120, rewardExp: 90, check: (st) => Math.max(st.maxQuizStreak || 0, st.streak || 0) >= 15, progress: (st) => `${Math.min(15, Math.max(st.maxQuizStreak || 0, st.streak || 0))}/15` },
+    { id: 'ach_dist_100', title: '🏃 森林探險家', desc: '最遠紀錄達到 100 米', rewardCoins: 50, rewardExp: 30, check: (st) => (st.bestMeters || 0) >= 100, progress: (st) => `${Math.min(100, st.bestMeters || 0)}/100m` },
+    { id: 'ach_dist_380', title: '❄️ 冰原破陣手', desc: '最遠紀錄達到 380 米', rewardCoins: 130, rewardExp: 90, check: (st) => (st.bestMeters || 0) >= 380, progress: (st) => `${Math.min(380, st.bestMeters || 0)}/380m` },
+    { id: 'ach_dist_780', title: '🌋 熔岩征服者', desc: '最遠紀錄達到 780 米', rewardCoins: 260, rewardExp: 200, check: (st) => (st.bestMeters || 0) >= 780, progress: (st) => `${Math.min(780, st.bestMeters || 0)}/780m` },
+    { id: 'ach_dist_1050', title: '🌌 星夜傳說', desc: '最遠紀錄達到 1,050 米', rewardCoins: 500, rewardExp: 400, check: (st) => (st.bestMeters || 0) >= 1050, progress: (st) => `${Math.min(1050, st.bestMeters || 0)}/1050m` },
+    { id: 'ach_lv_5', title: '⚔️ 劍聖覺醒', desc: '勇者等級達到 Lv.5', rewardCoins: 60, rewardExp: 0, check: (st) => (st.level || 1) >= 5, progress: (st) => `Lv.${Math.min(5, st.level || 1)}/5` },
+    { id: 'ach_lv_15', title: '🐉 龍騎士降臨', desc: '勇者等級達到 Lv.15', rewardCoins: 180, rewardExp: 0, check: (st) => (st.level || 1) >= 15, progress: (st) => `Lv.${Math.min(15, st.level || 1)}/15` },
+    { id: 'ach_lv_30', title: '👑 至尊戰神', desc: '勇者等級達到 Lv.30', rewardCoins: 420, rewardExp: 0, check: (st) => (st.level || 1) >= 30, progress: (st) => `Lv.${Math.min(30, st.level || 1)}/30` },
+    { id: 'ach_forge_5', title: '🔨 神匠鍛造師', desc: '任意裝備強化至 +5 級', rewardCoins: 140, rewardExp: 100, check: (st) => Math.max(0, ...Object.values(st.gearLevels || {})) >= 5, progress: (st) => `Lv.${Math.min(5, Math.max(0, ...Object.values(st.gearLevels || {})))}/5` },
+    { id: 'ach_chap_1', title: '🏰 初破魔王關', desc: '通過第 1 章魔王問答戰', rewardCoins: 80, rewardExp: 60, check: (st) => Boolean((st.bossQuizCleared || {})[1]), progress: (st) => (st.bossQuizCleared || {})[1] ? '1/1' : '0/1' },
+    { id: 'ach_chap_6', title: '🌠 六大世界救世主', desc: '通過第 6 章魔王問答戰', rewardCoins: 600, rewardExp: 450, check: (st) => Boolean((st.bossQuizCleared || {})[6]), progress: (st) => (st.bossQuizCleared || {})[6] ? '1/1' : '0/1' }
+  ];
+
+  const DAILY_QUEST_DEFS = [
+    { id: 'q_answer5', title: '📝 今日答中 5 題小二題目', target: 5, metric: 'answeredRight', rewardCoins: 40, rewardExp: 30 },
+    { id: 'q_run60', title: '🏃 單次遠征衝過 90 米', target: 90, metric: 'bestRunMeters', rewardCoins: 60, rewardExp: 0 },
+    { id: 'q_boss1', title: '👹 擊破 1 隻首領 BOSS', target: 1, metric: 'bossesDefeated', rewardCoins: 80, rewardExp: 50 }
+  ];
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getYesterdayKey() {
+    const d = new Date(Date.now() - 86400000);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function computeVipChecksum(plan, body) {
+    const input = 'HKP2-STORYBOOK-2026:' + plan + ':' + body;
+    let hash = 5381;
+    for (let i = 0; i < input.length; i++) {
+      hash = ((hash * 33) ^ input.charCodeAt(i)) >>> 0;
+    }
+    return CODE_ALPHABET[hash % CODE_ALPHABET.length] + CODE_ALPHABET[Math.floor(hash / CODE_ALPHABET.length) % CODE_ALPHABET.length];
+  }
+
+  function validateVipCode(raw) {
+    const code = String(raw || '').trim().toUpperCase();
+    if (code === 'VIP8') return { valid: true, plan: 'monthly', days: 30, label: 'HK$8 月費體驗碼' };
+    if (code === 'VIP48') return { valid: true, plan: 'yearly', days: 365, label: 'HK$48 全年體驗碼' };
+    const m = code.match(/^HKP2-([MY])-([A-Z2-9]{4})-([A-Z2-9]{2})$/);
+    if (!m) return { valid: false };
+    if (m[3] !== computeVipChecksum(m[1], m[2])) return { valid: false };
+    return {
+      valid: true,
+      plan: m[1] === 'Y' ? 'yearly' : 'monthly',
+      days: m[1] === 'Y' ? 365 : 30,
+      label: m[1] === 'Y' ? 'HK$48 全年通行證' : 'HK$8 月費通行證'
+    };
+  }
+
+  function defaultState() {
+    const today = getTodayKey();
+    return {
+      level: 1,
+      exp: 0,
+      coins: 0,
+      streak: 0,
+      maxQuizStreak: 0,
+      totalAnsweredRight: 0,
+      studyStreak: 1,
+      lastStudyDate: today,
+      bestMeters: 0,
+      selectedRole: 'knight',
+      ownedRoles: ['knight'],
+      ownedGear: [],
+      equippedGear: [],
+      gearLevels: {},
+      ownedPets: [],
+      equippedPet: '',
+      petLevels: {},
+      vipActive: false,
+      vipPlanLabel: '',
+      vipExpiresAt: null,
+      dragonEquipped: true,
+      thunderSwordEquipped: true,
+      aegisEquipped: true,
+      selectedStartChapter: 1,
+      bossQuizCleared: {},
+      chaptersClaimed: [],
+      achievementsClaimed: [],
+      difficultyMode: 'auto',
+      statsBySubject: {
+        chinese: { right: 0, total: 0 },
+        english: { right: 0, total: 0 },
+        math: { right: 0, total: 0 },
+        gs: { right: 0, total: 0 }
+      },
+      weaknessLog: [],
+      reviewDeckIds: [],
+      dynamicReviewQuestions: [],
+      bestiaryKills: {},
+      bestiaryClaimed: [],
+      daily: {
+        date: today,
+        answeredRight: 0,
+        bestRunMeters: 0,
+        bossesDefeated: 0,
+        claimed: []
+      },
+      customQuestions: []
+    };
+  }
+
+  function syncDailyRollover(st) {
+    const today = getTodayKey();
+    if (!st.daily || st.daily.date !== today) {
+      st.daily = { date: today, answeredRight: 0, bestRunMeters: 0, bossesDefeated: 0, claimed: [] };
+      if (st.lastStudyDate === getYesterdayKey()) {
+        st.studyStreak = (st.studyStreak || 0) + 1;
+      } else if (st.lastStudyDate !== today) {
+        st.studyStreak = 1;
+      }
+      st.lastStudyDate = today;
+    }
+    if (st.vipExpiresAt && Date.now() > st.vipExpiresAt) {
+      st.vipActive = false;
+      st.vipPlanLabel = '';
+      st.vipExpiresAt = null;
+    }
+  }
+
+  function migrateState(st) {
+    if (!st.gearLevels || typeof st.gearLevels !== 'object') st.gearLevels = {};
+    (st.ownedGear || []).forEach((id) => {
+      if (!st.gearLevels[id]) st.gearLevels[id] = 1;
+    });
+    if (!Array.isArray(st.ownedPets)) st.ownedPets = [];
+    if (!st.petLevels || typeof st.petLevels !== 'object') st.petLevels = {};
+    if (typeof st.equippedPet !== 'string') {
+      st.equippedPet = st.vipActive && st.dragonEquipped ? 'vip_dragon' : '';
+    }
+    if (!st.bossQuizCleared || typeof st.bossQuizCleared !== 'object') st.bossQuizCleared = {};
+    if (!Array.isArray(st.chaptersClaimed)) st.chaptersClaimed = [];
+    if (!Array.isArray(st.achievementsClaimed)) st.achievementsClaimed = [];
+    if (!Array.isArray(st.dynamicReviewQuestions)) st.dynamicReviewQuestions = [];
+    if (!st.selectedStartChapter || st.selectedStartChapter < 1) st.selectedStartChapter = 1;
+    if (!st.difficultyMode) st.difficultyMode = 'auto';
+    if (typeof st.totalAnsweredRight !== 'number') {
+      const sum = Object.values(st.statsBySubject || {}).reduce((acc, s) => acc + ((s && s.right) || 0), 0);
+      st.totalAnsweredRight = sum;
+    }
+    if (typeof st.maxQuizStreak !== 'number') st.maxQuizStreak = st.streak || 0;
+    if (typeof st.aegisEquipped !== 'boolean') st.aegisEquipped = true;
+    return st;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+      migrateState(st);
+      syncDailyRollover(st);
+      return st;
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  let state = loadState();
+  let activeSubject = 'all';
+  let currentQuestion = null;
+  let pendingRetryQuestion = null;
+  let isRetryMode = false;
+  let quizLocked = false;
+  let sortieTimer = null;
+  let toastTimer = null;
+  let recentQuestionIds = [];
+  let parentUnlocked = false;
+  let parentGatePair = [12, 3];
+  let currentRunWasPenalty = false;
+  let activeShopTab = 'gear';
+  let activeBestiaryTab = 'monsters';
+  let bqState = {
+    active: false,
+    chapter: null,
+    bossHp: 4,
+    bossMaxHp: 4,
+    heroHearts: 3,
+    timerId: null,
+    timeLeft: 15,
+    locked: false,
+    question: null,
+    usedIds: []
+  };
+
+  const el = {
+    heroAvatarBox: document.getElementById('hero-avatar-box'),
+    heroLevelBadge: document.getElementById('hero-level-badge'),
+    heroTitleText: document.getElementById('hero-title-text'),
+    dailyStreakBadge: document.getElementById('daily-streak-badge'),
+    vipStatusBadge: document.getElementById('vip-status-badge'),
+    statMaxHp: document.getElementById('stat-max-hp'),
+    statAtk: document.getElementById('stat-atk'),
+    statBestMeters: document.getElementById('stat-best-meters'),
+    statCoins: document.getElementById('stat-coins'),
+    expText: document.getElementById('exp-text'),
+    expBar: document.getElementById('exp-bar'),
+    heroWeaponTier: document.getElementById('hero-weapon-tier'),
+
+    chapterBanner: document.getElementById('chapter-banner'),
+    chapterBannerTitle: document.getElementById('chapter-banner-title'),
+    chapterStartPill: document.getElementById('chapter-start-pill'),
+    chapterProgAns: document.getElementById('chapter-prog-ans'),
+    chapterProgMeters: document.getElementById('chapter-prog-meters'),
+    chapterProgBoss: document.getElementById('chapter-prog-boss'),
+    btnBossQuiz: document.getElementById('btn-boss-quiz'),
+    btnOpenMap: document.getElementById('btn-open-map'),
+    mapDot: document.getElementById('map-dot'),
+
+    btnVoluntaryRun: document.getElementById('btn-voluntary-run'),
+    btnOpenRoles: document.getElementById('btn-open-roles'),
+    btnOpenBestiary: document.getElementById('btn-open-bestiary'),
+    bestiaryDot: document.getElementById('bestiary-dot'),
+    btnOpenDaily: document.getElementById('btn-open-daily'),
+    dailyDot: document.getElementById('daily-dot'),
+    btnOpenShop: document.getElementById('btn-open-shop'),
+    btnOpenParent: document.getElementById('btn-open-parent'),
+    btnMute: document.getElementById('btn-mute'),
+
+    quizScreen: document.getElementById('quiz-screen'),
+    runnerScreen: document.getElementById('runner-screen'),
+    subjectTabs: Array.from(document.querySelectorAll('.subject-tab')),
+    subjectWeaknessTab: document.getElementById('subject-filter-weakness'),
+    weaknessCountPill: document.getElementById('weakness-count-pill'),
+    weaknessModeBanner: document.getElementById('weakness-mode-banner'),
+    subjectCustomTab: document.getElementById('subject-filter-custom'),
+    questionCountBadge: document.getElementById('question-count-badge'),
+    questionStarsTag: document.getElementById('question-stars-tag'),
+    btnDifficultyMode: document.getElementById('btn-difficulty-mode'),
+    retryBanner: document.getElementById('retry-banner'),
+    hintBox: document.getElementById('hint-box'),
+    hintText: document.getElementById('hint-text'),
+    questionTopicTag: document.getElementById('question-topic-tag'),
+    streakPill: document.getElementById('streak-pill'),
+    btnSpeakQuestion: document.getElementById('btn-speak-question'),
+    questionText: document.getElementById('question-text'),
+    optionBtns: [0, 1, 2, 3].map((i) => document.getElementById(`option-btn-${i}`)),
+    quizFeedback: document.getElementById('quiz-feedback'),
+
+    hudBiomePill: document.getElementById('hud-biome-pill'),
+    hudMeters: document.getElementById('hud-meters'),
+    hudBest: document.getElementById('hud-best'),
+    hudHpText: document.getElementById('hud-hp-text'),
+    hudHpBar: document.getElementById('hud-hp-bar'),
+    hudKills: document.getElementById('hud-kills'),
+    hudBosses: document.getElementById('hud-bosses'),
+    hudCoins: document.getElementById('hud-coins'),
+    runnerCanvas: document.getElementById('runner-canvas'),
+    vbtnJump: document.getElementById('vbtn-jump'),
+    vbtnSkill: document.getElementById('vbtn-skill'),
+    vbtnSkillPct: document.getElementById('vbtn-skill-pct'),
+    vbtnAttack: document.getElementById('vbtn-attack'),
+
+    runSummaryModal: document.getElementById('run-summary-modal'),
+    summaryRecordBadge: document.getElementById('summary-record-badge'),
+    summaryLead: document.getElementById('summary-lead'),
+    summaryMeters: document.getElementById('summary-meters'),
+    summaryKills: document.getElementById('summary-kills'),
+    summaryBosses: document.getElementById('summary-bosses'),
+    summaryCoins: document.getElementById('summary-coins'),
+    summaryPowerTip: document.getElementById('summary-power-tip'),
+    btnReturnRetry: document.getElementById('btn-return-retry'),
+
+    bestiaryModal: document.getElementById('bestiary-modal'),
+    btnCloseBestiary: document.getElementById('btn-close-bestiary'),
+    bestiaryTabMonsters: document.getElementById('bestiary-tab-monsters'),
+    bestiaryTabAch: document.getElementById('bestiary-tab-ach'),
+    bestiaryGrid: document.getElementById('bestiary-grid'),
+
+    dailyModal: document.getElementById('daily-modal'),
+    btnCloseDaily: document.getElementById('btn-close-daily'),
+    dailyStreakInfo: document.getElementById('daily-streak-info'),
+    dailyQuestsList: document.getElementById('daily-quests-list'),
+
+    roleModal: document.getElementById('role-modal'),
+    btnCloseRole: document.getElementById('btn-close-role'),
+    roleCoinsDisplay: document.getElementById('role-coins-display'),
+    roleCardsGrid: document.getElementById('role-cards-grid'),
+
+    shopModal: document.getElementById('shop-modal'),
+    btnCloseShop: document.getElementById('btn-close-shop'),
+    shopCoinsDisplay: document.getElementById('shop-coins-display'),
+    shopTabGear: document.getElementById('shop-tab-gear'),
+    shopTabPets: document.getElementById('shop-tab-pets'),
+    shopItemsGrid: document.getElementById('shop-items-grid'),
+
+    mapModal: document.getElementById('map-modal'),
+    btnCloseMap: document.getElementById('btn-close-map'),
+    mapChaptersList: document.getElementById('map-chapters-list'),
+
+    bossQuizModal: document.getElementById('boss-quiz-modal'),
+    btnCloseBossQuiz: document.getElementById('btn-close-boss-quiz'),
+    bqTitle: document.getElementById('bq-title'),
+    bqHeroSvg: document.getElementById('bq-hero-svg'),
+    bqHeroHearts: document.getElementById('bq-hero-hearts'),
+    bqBossSvg: document.getElementById('bq-boss-svg'),
+    bqBossName: document.getElementById('bq-boss-name'),
+    bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
+    bqBossHpText: document.getElementById('bq-boss-hp-text'),
+    bqQuestionTopic: document.getElementById('bq-question-topic'),
+    bqTimerText: document.getElementById('bq-timer-text'),
+    bqTimerBar: document.getElementById('bq-timer-bar'),
+    bqQuestionText: document.getElementById('bq-question-text'),
+    bqOpts: [0, 1, 2, 3].map((i) => document.getElementById(`bq-opt-${i}`)),
+    bqFeedback: document.getElementById('bq-feedback'),
+
+    parentModal: document.getElementById('parent-modal'),
+    btnCloseParent: document.getElementById('btn-close-parent'),
+    parentGate: document.getElementById('parent-gate'),
+    parentGatePrompt: document.getElementById('parent-gate-prompt'),
+    parentGateInput: document.getElementById('parent-gate-input'),
+    btnUnlockParent: document.getElementById('btn-unlock-parent'),
+    parentGateError: document.getElementById('parent-gate-error'),
+    parentDashboard: document.getElementById('parent-dashboard'),
+    toggleVipDemo: document.getElementById('toggle-vip-demo'),
+    vipCodeInput: document.getElementById('vip-code-input'),
+    btnActivateVipCode: document.getElementById('btn-activate-vip-code'),
+    vipCodeStatus: document.getElementById('vip-code-status'),
+    accuracyBars: document.getElementById('accuracy-bars'),
+    weaknessList: document.getElementById('weakness-list'),
+    customQForm: document.getElementById('custom-q-form'),
+    customQList: document.getElementById('custom-q-list'),
+    btnResetSave: document.getElementById('btn-reset-save'),
+
+    levelupToast: document.getElementById('levelup-toast')
+  };
+
+  function expNeeded(level) {
+    return Math.round(55 + (level - 1) * 30 + Math.pow(level - 1, 1.45) * 7);
+  }
+
+  function addExpAndCheckLevelUp(amount) {
+    state.exp += amount;
+    let leveledUp = false;
+    while (state.exp >= expNeeded(state.level)) {
+      state.exp -= expNeeded(state.level);
+      state.level += 1;
+      leveledUp = true;
+    }
+    return leveledUp;
+  }
+
+  function getActiveRole() {
+    const found = HERO_ROLES.find((r) => r.id === state.selectedRole);
+    if (!found) return HERO_ROLES[0];
+    if (found.vipOnly && !state.vipActive) return HERO_ROLES[0];
+    return found;
+  }
+
+  function getGearLevel(item) {
+    const lv = state.gearLevels[item.id] || 1;
+    return Math.min(10, Math.max(1, lv));
+  }
+
+  function getGearUpgradeCost(item, currentLv) {
+    const base = item.cost || item.upgradeBaseCost || 100;
+    return Math.round(base * currentLv * 0.85);
+  }
+
+  function getItemStatsAtLevel(item, lv) {
+    return {
+      atk: (item.baseAtk || 0) + (lv - 1) * (item.perLvAtk || 0),
+      hp: (item.baseHp || 0) + (lv - 1) * (item.perLvHp || 0),
+      speed: (item.baseSpeed || 0) + (lv - 1) * (item.perLvSpeed || 0),
+      coinsPct: (item.baseCoinsPct || 0) + (lv - 1) * (item.perLvCoinsPct || 0)
+    };
+  }
+
+  function getActivePet() {
+    const pid = state.equippedPet;
+    if (pid) {
+      const pet = PET_DEFS.find((p) => p.id === pid);
+      if (pet) {
+        if (pet.vipOnly && state.vipActive) {
+          return { pet, level: Math.min(10, Math.max(1, state.petLevels[pet.id] || 1)) };
+        }
+        if (!pet.vipOnly && state.ownedPets.includes(pet.id)) {
+          return { pet, level: Math.min(10, Math.max(1, state.petLevels[pet.id] || 1)) };
+        }
+      }
+    }
+    if (state.vipActive && state.dragonEquipped && state.equippedPet === '') {
+      return { pet: PET_DEFS[2], level: Math.min(10, Math.max(1, state.petLevels.vip_dragon || 1)) };
+    }
+    return null;
+  }
+
+  function getPetStageName(lv) {
+    if (lv >= 9) return '神獸完全體';
+    if (lv >= 5) return '覺醒期';
+    return '幼年期';
+  }
+
+  function getGearBonuses() {
+    const role = getActiveRole();
+    let hpBonus = role.hpBonus || 0;
+    let atkBonus = role.atkBonus || 0;
+    let speedBonus = role.speedBonus || 0;
+    let coinsPct = 0;
+
+    for (const item of SHOP_ITEMS) {
+      const lv = getGearLevel(item);
+      const st = getItemStatsAtLevel(item, lv);
+      if (item.vipOnly) {
+        if (!state.vipActive) continue;
+        if ((item.id === 'vip_thunder' && state.thunderSwordEquipped) || (item.id === 'vip_aegis' && state.aegisEquipped)) {
+          hpBonus += st.hp;
+          atkBonus += st.atk;
+          speedBonus += st.speed;
+          coinsPct += st.coinsPct;
+        }
+      } else if (state.equippedGear.includes(item.id)) {
+        hpBonus += st.hp;
+        atkBonus += st.atk;
+        speedBonus += st.speed;
+        coinsPct += st.coinsPct;
+      }
+    }
+    return { hpBonus, atkBonus, speedBonus, coinsPct };
+  }
+
+  function getHeroStats() {
+    const gear = getGearBonuses();
+    const maxHp = 100 + (state.level - 1) * 30 + gear.hpBonus;
+    const atk = 12 + (state.level - 1) * 7 + gear.atkBonus;
+    return { maxHp, atk, gear };
+  }
+
+  function getHeroTitle(lv) {
+    if (lv >= 45) return '小二至尊勇者王';
+    if (lv >= 38) return '時空超越者';
+    if (lv >= 30) return '聖光戰神';
+    if (lv >= 24) return '星夜大魔導';
+    if (lv >= 18) return '傳說龍騎士';
+    if (lv >= 13) return '黃金守護者';
+    if (lv >= 9) return '寒冰破陣師';
+    if (lv >= 5) return '烈焰劍聖';
+    if (lv >= 3) return '劍氣騎士';
+    return '見習勇者';
+  }
+
+  function getWeaponTierLabel(lv) {
+    const role = getActiveRole();
+    const petInfo = getActivePet();
+    const petText = petInfo ? ` · ${petInfo.pet.name}(Lv.${petInfo.level})` : '';
+    if (state.vipActive && state.thunderSwordEquipped) return `${role.skill} · ⚡ 雷霆貫穿波${petText}`;
+    if (role.id !== 'knight') return `${role.skill}${petText}`;
+    if (lv >= 6) return `劍技：⚡ 金色雷霆貫穿波${petText}`;
+    if (lv >= 4) return `劍技：🔥 烈焰雙重劍氣${petText}`;
+    if (lv >= 2) return `劍技：🌊 新月遠程劍氣波${petText}`;
+    return `劍技：基礎近戰斬擊（Lv.2 解鎖劍氣波！）${petText}`;
+  }
+
+  // ==================== Campaign Chapters ====================
+  function isChapterCleared(ch) {
+    return (
+      (state.totalAnsweredRight || 0) >= ch.targetAnswers &&
+      (state.bestMeters || 0) >= ch.targetMeters &&
+      Boolean((state.bossQuizCleared || {})[ch.id])
+    );
+  }
+
+  function isChapterUnlocked(ch) {
+    if (ch.id === 1) return true;
+    const prev = CHAPTER_DEFS.find((c) => c.id === ch.id - 1);
+    return prev ? isChapterCleared(prev) : false;
+  }
+
+  function getFrontierChapter() {
+    for (const ch of CHAPTER_DEFS) {
+      if (isChapterUnlocked(ch) && !isChapterCleared(ch)) return ch;
+    }
+    return CHAPTER_DEFS[CHAPTER_DEFS.length - 1];
+  }
+
+  function getSelectedStartChapter() {
+    const ch = CHAPTER_DEFS.find((c) => c.id === state.selectedStartChapter) || CHAPTER_DEFS[0];
+    return isChapterUnlocked(ch) ? ch : CHAPTER_DEFS[0];
+  }
+
+  function countMapClaimable() {
+    return CHAPTER_DEFS.filter((ch) => isChapterCleared(ch) && !state.chaptersClaimed.includes(ch.id)).length;
+  }
+
+  function countBestiaryClaimable() {
+    const mCount = BESTIARY_ENTRIES.filter((b) => (state.bestiaryKills[b.id] || 0) > 0 && !state.bestiaryClaimed.includes(b.id)).length;
+    const aCount = ACHIEVEMENT_DEFS.filter((a) => a.check(state) && !state.achievementsClaimed.includes(a.id)).length;
+    return mCount + aCount;
+  }
+
+  function countDailyClaimable() {
+    return DAILY_QUEST_DEFS.filter((q) => (state.daily[q.metric] || 0) >= q.target && !state.daily.claimed.includes(q.id)).length;
+  }
+
+  function renderChapterBanner() {
+    const frontier = getFrontierChapter();
+    const startCh = getSelectedStartChapter();
+    const ansOk = (state.totalAnsweredRight || 0) >= frontier.targetAnswers;
+    const metOk = (state.bestMeters || 0) >= frontier.targetMeters;
+    const bossOk = Boolean((state.bossQuizCleared || {})[frontier.id]);
+
+    el.chapterBannerTitle.textContent = `📍 ${frontier.title}`;
+    el.chapterStartPill.textContent = `🚩 出發點：${startCh.title.split('：')[1] || startCh.title}（${startCh.startMeter} 米）`;
+
+    el.chapterProgAns.textContent = `📝 累計答題：${Math.min(state.totalAnsweredRight || 0, frontier.targetAnswers)} / ${frontier.targetAnswers}`;
+    el.chapterProgAns.classList.toggle('done', ansOk);
+
+    el.chapterProgMeters.textContent = `🏃 遠征距離：${Math.min(state.bestMeters || 0, frontier.targetMeters)} / ${frontier.targetMeters} 米`;
+    el.chapterProgMeters.classList.toggle('done', metOk);
+
+    el.chapterProgBoss.textContent = bossOk ? '🏰 魔王問答：✅ 已擊敗' : `🏰 魔王問答：需答對 ${frontier.quizUnlockAnswers} 題`;
+    el.chapterProgBoss.classList.toggle('done', bossOk);
+
+    const mClaim = countMapClaimable();
+    el.mapDot.textContent = String(mClaim);
+    el.mapDot.classList.toggle('hidden', mClaim === 0);
+  }
+
+  function getDifficultyButtonLabel() {
+    if (state.difficultyMode === '1') return '🎯 難度：⭐ 初階';
+    if (state.difficultyMode === '2') return '🎯 難度：⭐⭐ 進階';
+    if (state.difficultyMode === '3') return '🎯 難度：⭐⭐⭐ 挑戰';
+    return '🎯 難度：自動';
+  }
+
+  function renderHeader() {
+    syncDailyRollover(state);
+    const role = getActiveRole();
+    const petInfo = getActivePet();
+    const { maxHp, atk } = getHeroStats();
+    const needed = expNeeded(state.level);
+    const pct = Math.min(100, Math.round((state.exp / needed) * 100));
+
+    el.heroLevelBadge.textContent = `Lv.${state.level}`;
+    el.heroTitleText.textContent = `${role.name} · ${getHeroTitle(state.level)}`;
+    el.dailyStreakBadge.textContent = `🔥 連續 ${state.studyStreak || 1} 日`;
+    el.vipStatusBadge.classList.toggle('hidden', !state.vipActive);
+
+    el.statMaxHp.textContent = String(maxHp);
+    el.statAtk.textContent = String(atk);
+    el.statBestMeters.textContent = `${state.bestMeters} 米`;
+    el.statCoins.textContent = String(state.coins);
+
+    el.expText.textContent = `${state.exp} / ${needed}`;
+    el.expBar.style.width = `${pct}%`;
+    el.heroWeaponTier.textContent = getWeaponTierLabel(state.level);
+    el.btnDifficultyMode.textContent = getDifficultyButtonLabel();
+
+    const totalQCount = (window.P2_QUESTIONS || []).length + (state.customQuestions || []).length;
+    el.questionCountBadge.textContent = String(totalQCount);
+
+    const weakCount = (state.reviewDeckIds || []).length;
+    el.weaknessCountPill.textContent = String(weakCount);
+    el.subjectWeaknessTab.classList.toggle('hidden', weakCount === 0);
+    el.subjectCustomTab.classList.toggle('hidden', state.customQuestions.length === 0);
+
+    const bClaim = countBestiaryClaimable();
+    el.bestiaryDot.textContent = String(bClaim);
+    el.bestiaryDot.classList.toggle('hidden', bClaim === 0);
+
+    const dClaim = countDailyClaimable();
+    el.dailyDot.textContent = String(dClaim);
+    el.dailyDot.classList.toggle('hidden', dClaim === 0);
+
+    el.heroAvatarBox.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 52, {
+      level: state.level,
+      vipActive: state.vipActive,
+      petId: petInfo ? petInfo.pet.id : '',
+      thunderSwordEquipped: state.thunderSwordEquipped
+    });
+
+    renderChapterBanner();
+  }
+
+  function showToast(msg) {
+    if (toastTimer) clearTimeout(toastTimer);
+    el.levelupToast.textContent = msg;
+    el.levelupToast.classList.remove('hidden');
+    toastTimer = setTimeout(() => {
+      el.levelupToast.classList.add('hidden');
+    }, 3400);
+  }
+
+  function getAllQuestions() {
+    return (window.P2_QUESTIONS || [])
+      .concat(state.customQuestions || [])
+      .concat(state.dynamicReviewQuestions || []);
+  }
+
+  function pickTargetStarsForAuto() {
+    const r = Math.random();
+    if (state.level <= 3) return r < 0.8 ? 1 : 2;
+    if (state.level <= 8) return r < 0.35 ? 1 : r < 0.8 ? 2 : 3;
+    return r < 0.15 ? 1 : r < 0.55 ? 2 : 3;
+  }
+
+  function pickNextQuestion() {
+    if (activeSubject === 'weakness') {
+      const idSet = new Set(state.reviewDeckIds || []);
+      const weakPool = getAllQuestions().filter((q) => idSet.has(q.id));
+      if (weakPool.length > 0) {
+        return weakPool[Math.floor(Math.random() * weakPool.length)];
+      }
+      activeSubject = 'all';
+      updateSubjectTabUI();
+    }
+
+    if (activeSubject === 'custom') {
+      const customPool = state.customQuestions || [];
+      if (customPool.length > 0) {
+        return customPool[Math.floor(Math.random() * customPool.length)];
+      }
+      activeSubject = 'all';
+      updateSubjectTabUI();
+    }
+
+    const fixedStar = state.difficultyMode === '1' ? 1 : state.difficultyMode === '2' ? 2 : state.difficultyMode === '3' ? 3 : null;
+    const desiredStar = fixedStar || pickTargetStarsForAuto();
+
+    // ~35% chance to draw fresh infinite procedural question on all / math / english
+    if (window.P2QuestionGenerator && (activeSubject === 'all' || activeSubject === 'math' || activeSubject === 'english')) {
+      if (Math.random() < 0.35) {
+        const dyn = window.P2QuestionGenerator.generate(activeSubject, desiredStar);
+        if (dyn) return dyn;
+      }
+    }
+
+    let pool = (window.P2_QUESTIONS || []).concat(state.customQuestions || []);
+    if (activeSubject !== 'all') {
+      pool = pool.filter((q) => q.subject === activeSubject);
+    }
+    const starred = pool.filter((q) => (q.stars || 1) === desiredStar);
+    const tierPool = starred.length > 0 ? starred : pool;
+    const fresh = tierPool.filter((q) => !recentQuestionIds.includes(q.id));
+    const candidates = fresh.length > 0 ? fresh : tierPool;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    recentQuestionIds.push(chosen.id);
+    if (recentQuestionIds.length > 50) recentQuestionIds.shift();
+    return chosen;
+  }
+
+  function updateSubjectTabUI() {
+    el.subjectTabs.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.subject === activeSubject);
+    });
+    el.weaknessModeBanner.classList.toggle('hidden', activeSubject !== 'weakness');
+  }
+
+  function renderStarBadge(stars) {
+    const s = stars === 3 ? 3 : stars === 2 ? 2 : 1;
+    el.questionStarsTag.textContent = s === 3 ? '⭐⭐⭐ 挑戰' : s === 2 ? '⭐⭐ 進階' : '⭐ 初階';
+  }
+
+  function renderQuestion(q, retryFlag = false) {
+    currentQuestion = q;
+    isRetryMode = retryFlag;
+    quizLocked = false;
+
+    const subjLabel = q.isCustom ? '⭐ 家長自訂' : (SUBJECT_LABELS[q.subject] || q.subject);
+    el.questionTopicTag.textContent = `${subjLabel} · ${q.topic}`;
+    renderStarBadge(q.stars || 1);
+    el.streakPill.textContent = `🔥 連中：${state.streak}`;
+    el.questionText.textContent = q.q;
+
+    el.retryBanner.classList.toggle('hidden', !retryFlag);
+    el.weaknessModeBanner.classList.toggle('hidden', activeSubject !== 'weakness' || retryFlag);
+    el.hintBox.classList.toggle('hidden', !(retryFlag && q.hint));
+    if (retryFlag && q.hint) {
+      el.hintText.textContent = q.hint;
+    }
+
+    el.quizFeedback.classList.add('hidden');
+    el.quizFeedback.className = 'quiz-feedback hidden';
+    el.quizFeedback.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    el.optionBtns.forEach((btn, idx) => {
+      btn.disabled = false;
+      btn.classList.remove('correct', 'wrong');
+      btn.querySelector('.option-letter').textContent = letters[idx];
+      btn.querySelector('.option-label').textContent = q.options[idx] || '';
+    });
+  }
+
+  function handleOptionClick(selectedIndex) {
+    if (quizLocked || !currentQuestion) return;
+    quizLocked = true;
+
+    const q = currentQuestion;
+    const isCorrect = selectedIndex === q.answer;
+    const subjKey = q.subject && state.statsBySubject[q.subject] ? q.subject : null;
+
+    if (subjKey) state.statsBySubject[subjKey].total += 1;
+    el.optionBtns.forEach((btn) => { btn.disabled = true; });
+
+    if (isCorrect) {
+      if (subjKey) state.statsBySubject[subjKey].right += 1;
+      el.optionBtns[selectedIndex].classList.add('correct');
+      window.GameAudio.playCorrect();
+
+      state.streak += 1;
+      state.maxQuizStreak = Math.max(state.maxQuizStreak || 0, state.streak);
+      state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
+      syncDailyRollover(state);
+      state.daily.answeredRight += 1;
+
+      const role = getActiveRole();
+      const petInfo = getActivePet();
+      const { gear } = getHeroStats();
+
+      const baseExp = 25 + Math.min((state.streak - 1) * 5, 25);
+      const vipMult = state.vipActive ? 1.25 : 1;
+      const roleMult = role.expMult || 1;
+      const petMult = petInfo ? (petInfo.pet.expMult || 1) : 1;
+      const starMult = q.stars === 3 ? 1.5 : q.stars === 2 ? 1.25 : 1.0;
+      const isWeaknessDrill = activeSubject === 'weakness';
+      const drillMult = isWeaknessDrill ? 2 : 1;
+      const earnedExp = Math.round(baseExp * vipMult * roleMult * petMult * starMult * drillMult);
+
+      const baseCoins = 10 + Math.min((state.streak - 1) * 2, 10);
+      const earnedCoins = Math.round(baseCoins * starMult * (1 + (gear.coinsPct || 0) / 100));
+
+      state.coins += earnedCoins;
+      const leveledUp = addExpAndCheckLevelUp(earnedExp);
+
+      if (pendingRetryQuestion && pendingRetryQuestion.id === q.id) {
+        pendingRetryQuestion = null;
+      }
+
+      let clearedDeck = false;
+      if (isWeaknessDrill) {
+        state.reviewDeckIds = (state.reviewDeckIds || []).filter((id) => id !== q.id);
+        state.dynamicReviewQuestions = (state.dynamicReviewQuestions || []).filter((dq) => dq.id !== q.id);
+        if (state.reviewDeckIds.length === 0) clearedDeck = true;
+      }
+
+      saveState();
+      renderHeader();
+
+      el.quizFeedback.className = 'quiz-feedback success';
+      const prefix = isWeaknessDrill ? '⚡ 錯題特訓雙倍 EXP！' : '✅ 答啱咗！';
+      el.quizFeedback.textContent = leveledUp
+        ? `🎉 ${prefix}獲得 +${earnedExp} EXP、+${earnedCoins} 金幣，勇者升到 Lv.${state.level} 啦！`
+        : `${prefix}+${earnedExp} EXP、+${earnedCoins} 💰`;
+      el.quizFeedback.classList.remove('hidden');
+
+      if (leveledUp) {
+        window.GameAudio.playLevelUp();
+        showToast(`🌟 恭喜升級！Lv.${state.level} ${getHeroTitle(state.level)}（體力與劍氣全面提升！）`);
+      } else if (clearedDeck) {
+        showToast('🎉 錯題本已經清零晒！所有弱點全部掌握！');
+      }
+
+      setTimeout(() => {
+        if (!el.quizScreen.classList.contains('hidden')) {
+          if (activeSubject === 'weakness' && state.reviewDeckIds.length === 0) {
+            activeSubject = 'all';
+            updateSubjectTabUI();
+          }
+          renderQuestion(pickNextQuestion(), false);
+        }
+      }, 950);
+    } else {
+      el.optionBtns[selectedIndex].classList.add('wrong');
+      window.GameAudio.playWrongAlert();
+
+      state.streak = 0;
+      pendingRetryQuestion = q;
+      if (!state.reviewDeckIds.includes(q.id)) {
+        state.reviewDeckIds.push(q.id);
+      }
+      if (q.isDynamic && !(state.dynamicReviewQuestions || []).some((dq) => dq.id === q.id)) {
+        state.dynamicReviewQuestions.unshift(q);
+        if (state.dynamicReviewQuestions.length > 30) state.dynamicReviewQuestions.length = 30;
+      }
+      state.weaknessLog.unshift({
+        id: q.id,
+        subject: q.subject,
+        topic: q.topic,
+        q: q.q,
+        timestamp: Date.now()
+      });
+      if (state.weaknessLog.length > 25) state.weaknessLog.length = 25;
+
+      saveState();
+      renderHeader();
+
+      el.quizFeedback.className = 'quiz-feedback sortie';
+      el.quizFeedback.innerHTML = `
+        <span>⚡ 唔中添！勇者即刻衝出去打怪獸同 BOSS 睇下跑到幾多米，返嚟再答過升級！</span>
+        <button id="btn-skip-sortie" type="button" class="btn btn-coral btn-sm">⚔️ 即刻出擊！</button>
+      `;
+      el.quizFeedback.classList.remove('hidden');
+
+      const skipBtn = document.getElementById('btn-skip-sortie');
+      skipBtn.addEventListener('click', () => {
+        if (sortieTimer) {
+          clearTimeout(sortieTimer);
+          sortieTimer = null;
+        }
+        startMonsterRun(true);
+      });
+
+      sortieTimer = setTimeout(() => {
+        sortieTimer = null;
+        startMonsterRun(true);
+      }, 1100);
+    }
+  }
+
+  // ==================== Monster Runner Integration ====================
+  const runner = new window.MonsterRunner(el.runnerCanvas, {
+    onHudUpdate(hud) {
+      el.hudBiomePill.textContent = `🗺️ ${hud.biomeName || '☀️ 陽光綠野森林'}`;
+      el.hudMeters.textContent = `${hud.meters} 米`;
+      el.hudBest.textContent = `${hud.bestMeters} 米`;
+      el.hudHpText.textContent = `${hud.hp}/${hud.maxHp}`;
+      const hpPct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
+      el.hudHpBar.style.width = `${hpPct}%`;
+      el.hudHpBar.classList.toggle('low', hpPct <= 30);
+      el.hudKills.textContent = String(hud.kills);
+      el.hudBosses.textContent = String(hud.bossesDefeated || 0);
+      el.hudCoins.textContent = String(hud.coinsEarned);
+
+      const ready = hud.skillCharge >= 100;
+      el.vbtnSkill.classList.toggle('ready', ready);
+      el.vbtnSkillPct.textContent = ready ? 'READY' : `${hud.skillCharge}%`;
+    },
+    onRunEnd(result) {
+      syncDailyRollover(state);
+      const prevBest = state.bestMeters;
+      if (result.meters > state.bestMeters) {
+        state.bestMeters = result.meters;
+      }
+      state.coins += result.coinsEarned;
+      state.daily.bestRunMeters = Math.max(state.daily.bestRunMeters || 0, result.meters);
+      state.daily.bossesDefeated = (state.daily.bossesDefeated || 0) + (result.bossesDefeated || 0);
+
+      if (result.killsByType) {
+        Object.keys(result.killsByType).forEach((k) => {
+          state.bestiaryKills[k] = (state.bestiaryKills[k] || 0) + result.killsByType[k];
+        });
+      }
+
+      saveState();
+      renderHeader();
+
+      el.summaryMeters.textContent = `${result.meters} 米`;
+      el.summaryKills.textContent = `${result.kills} 隻`;
+      el.summaryBosses.textContent = `${result.bossesDefeated || 0} 隻`;
+      el.summaryCoins.textContent = `+${result.coinsEarned} 💰`;
+      el.summaryRecordBadge.classList.toggle('hidden', !(result.meters > prevBest && result.meters > 0));
+
+      const nextHp = 100 + state.level * 30 + getGearBonuses().hpBonus;
+      const nextAtk = 12 + state.level * 7 + getGearBonuses().atkBonus;
+      el.summaryPowerTip.textContent = currentRunWasPenalty
+        ? `💡 小秘訣：返去答啱頭先嗰題升級做 Lv.${state.level + 1}，體力會升到 ${nextHp}、攻擊力升到 ${nextAtk}，仲可以鍛造神裝挑戰下一章節！`
+        : `🏃 試跑完成！答啱題目升級（下級體力 ${nextHp} · 攻擊 ${nextAtk}）或到「🗺️ 章節地圖」切換更高出發點！`;
+
+      el.summaryLead.textContent = currentRunWasPenalty
+        ? `勇者今次衝咗 ${result.meters} 米！依家返學堂再用貼士答過頭先嗰題升級啦！`
+        : `勇者試跑衝咗 ${result.meters} 米！準備好就返學堂繼續升級啦！`;
+
+      el.btnReturnRetry.textContent = currentRunWasPenalty
+        ? '🔄 返去再答過升級！'
+        : '📚 返去學堂繼續答題！';
+
+      el.runSummaryModal.classList.remove('hidden');
+    }
+  });
+
+  function startMonsterRun(isPenaltyRun) {
+    currentRunWasPenalty = isPenaltyRun;
+    if (sortieTimer) {
+      clearTimeout(sortieTimer);
+      sortieTimer = null;
+    }
+    document.body.classList.add('runner-active');
+    el.chapterBanner.classList.add('hidden');
+    el.quizScreen.classList.add('hidden');
+    el.runnerScreen.classList.remove('hidden');
+
+    const role = getActiveRole();
+    const { gear } = getHeroStats();
+    const petInfo = getActivePet();
+    const startCh = getSelectedStartChapter();
+
+    runner.start({
+      level: state.level,
+      bestMeters: state.bestMeters,
+      gearHpBonus: gear.hpBonus,
+      gearAtkBonus: gear.atkBonus,
+      gearSpeedBonus: gear.speedBonus,
+      vipActive: state.vipActive,
+      dragonEquipped: state.dragonEquipped,
+      thunderSwordEquipped: state.thunderSwordEquipped,
+      capeEquipped: state.equippedGear.includes('hero_cape'),
+      roleId: role.id,
+      petId: petInfo ? petInfo.pet.id : '',
+      petLevel: petInfo ? petInfo.level : 1,
+      startMeter: startCh.startMeter
+    });
+  }
+
+  // ==================== Chapter Map Modal ====================
+  function renderChapterMap() {
+    el.mapChaptersList.innerHTML = '';
+    CHAPTER_DEFS.forEach((ch) => {
+      const unlocked = isChapterUnlocked(ch);
+      const cleared = isChapterCleared(ch);
+      const claimed = state.chaptersClaimed.includes(ch.id);
+      const isStart = state.selectedStartChapter === ch.id;
+
+      const card = document.createElement('div');
+      card.className = 'chapter-card' + (isStart ? ' active-start' : '') + (!unlocked ? ' locked' : '');
+
+      const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+      const metOk = (state.bestMeters || 0) >= ch.targetMeters;
+      const bossOk = Boolean((state.bossQuizCleared || {})[ch.id]);
+
+      let actionsHtml = '';
+      if (!unlocked) {
+        actionsHtml = `<span style="font-size:0.8rem;font-weight:800;color:var(--text-muted);">🔒 需完成第 ${ch.id - 1} 章所有目標解鎖</span>`;
+      } else {
+        const startBtn = isStart
+          ? '<span class="chapter-pill done">🚩 目前出發點</span>'
+          : `<button type="button" class="btn btn-sm btn-primary" data-set-start="${ch.id}">🚩 設為出發點 (${ch.startMeter}m)</button>`;
+        const duelBtn = `<button type="button" class="btn btn-sm btn-coral" data-start-duel="${ch.id}">${bossOk ? '🏰 再戰魔王' : '🏰 挑戰魔王問答'}</button>`;
+        const claimBtn = cleared && !claimed
+          ? `<button type="button" class="btn btn-sm btn-amber" data-claim-chapter="${ch.id}">🎁 領取通關大獎 +${ch.rewardCoins}💰</button>`
+          : cleared
+            ? '<span style="font-size:0.78rem;font-weight:800;color:var(--green);">✅ 已通關領賞</span>'
+            : '';
+        actionsHtml = `${startBtn} ${duelBtn} ${claimBtn}`;
+      }
+
+      card.innerHTML = `
+        <div class="role-card-top">
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked)}</div>
+          <div>
+            <div class="shop-item-title">${ch.title}</div>
+            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m</div>
+          </div>
+        </div>
+        <div class="chapter-goal-list">
+          <span class="chapter-pill ${ansOk ? 'done' : ''}">📝 答題 ${Math.min(state.totalAnsweredRight || 0, ch.targetAnswers)}/${ch.targetAnswers}</span>
+          <span class="chapter-pill ${metOk ? 'done' : ''}">🏃 遠征 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m</span>
+          <span class="chapter-pill ${bossOk ? 'done' : ''}">🏰 魔王戰 ${bossOk ? '✅' : '未通過'}</span>
+        </div>
+        <div class="upgrade-row">${actionsHtml}</div>
+      `;
+      el.mapChaptersList.appendChild(card);
+    });
+  }
+
+  el.mapChaptersList.addEventListener('click', (e) => {
+    const startBtn = e.target.closest('button[data-set-start]');
+    if (startBtn) {
+      const id = Number(startBtn.dataset.setStart);
+      const ch = CHAPTER_DEFS.find((c) => c.id === id);
+      if (ch && isChapterUnlocked(ch)) {
+        state.selectedStartChapter = ch.id;
+        window.GameAudio.playCorrect();
+        saveState();
+        renderHeader();
+        renderChapterMap();
+        showToast(`🚩 已設定從「${ch.title}」(${ch.startMeter}m) 出發！`);
+      }
+      return;
+    }
+
+    const duelBtn = e.target.closest('button[data-start-duel]');
+    if (duelBtn) {
+      const id = Number(duelBtn.dataset.startDuel);
+      const ch = CHAPTER_DEFS.find((c) => c.id === id);
+      if (ch) {
+        el.mapModal.classList.add('hidden');
+        openBossQuiz(ch);
+      }
+      return;
+    }
+
+    const claimBtn = e.target.closest('button[data-claim-chapter]');
+    if (claimBtn) {
+      const id = Number(claimBtn.dataset.claimChapter);
+      const ch = CHAPTER_DEFS.find((c) => c.id === id);
+      if (!ch || !isChapterCleared(ch) || state.chaptersClaimed.includes(ch.id)) return;
+      state.chaptersClaimed.push(ch.id);
+      state.coins += ch.rewardCoins;
+      const leveledUp = addExpAndCheckLevelUp(ch.rewardExp);
+      window.GameAudio.playNewRecord();
+      saveState();
+      renderHeader();
+      renderChapterMap();
+      showToast(leveledUp ? `🎉 通關「${ch.title}」升級 Lv.${state.level}！` : `🎁 獲得章節通關大獎 +${ch.rewardCoins} 💰、+${ch.rewardExp} EXP！`);
+    }
+  });
+
+  // ==================== Boss Quiz Duel Modal ====================
+  function clearBossQuizTimer() {
+    if (bqState.timerId) {
+      clearInterval(bqState.timerId);
+      bqState.timerId = null;
+    }
+  }
+
+  function closeBossQuizModal() {
+    clearBossQuizTimer();
+    bqState.active = false;
+    el.bossQuizModal.classList.add('hidden');
+  }
+
+  function pickBossQuestion(ch) {
+    const basePool = (window.P2_QUESTIONS || []).filter((q) => (q.stars || 1) <= ch.quizStars);
+    if (window.P2QuestionGenerator && Math.random() < 0.35) {
+      const dyn = window.P2QuestionGenerator.generate('all', ch.quizStars);
+      if (dyn) return dyn;
+    }
+    const fresh = basePool.filter((q) => !bqState.usedIds.includes(q.id));
+    const list = fresh.length > 0 ? fresh : basePool;
+    const chosen = list[Math.floor(Math.random() * list.length)];
+    bqState.usedIds.push(chosen.id);
+    return chosen;
+  }
+
+  function renderBossQuizHud() {
+    const ch = bqState.chapter;
+    if (!ch) return;
+    const role = getActiveRole();
+    const petInfo = getActivePet();
+    el.bqTitle.textContent = `🏰 第 ${ch.id} 章魔王問答決戰`;
+    el.bqHeroSvg.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 52, {
+      level: state.level,
+      vipActive: state.vipActive,
+      petId: petInfo ? petInfo.pet.id : ''
+    });
+    el.bqHeroHearts.textContent = '❤️'.repeat(Math.max(0, bqState.heroHearts)) + '🤍'.repeat(Math.max(0, 3 - bqState.heroHearts));
+    el.bqBossSvg.innerHTML = window.HeroSprites.buildMonsterSvg(ch.bossKind, 56, false);
+    el.bqBossName.textContent = ch.bossName;
+    const hpPct = Math.max(0, Math.round((bqState.bossHp / bqState.bossMaxHp) * 100));
+    el.bqBossHpBar.style.width = `${hpPct}%`;
+    el.bqBossHpText.textContent = `HP ${Math.max(0, bqState.bossHp)} / ${bqState.bossMaxHp}`;
+  }
+
+  function nextBossQuizQuestion() {
+    if (!bqState.active) return;
+    clearBossQuizTimer();
+    const q = pickBossQuestion(bqState.chapter);
+    bqState.question = q;
+    bqState.locked = false;
+    bqState.timeLeft = 15;
+
+    const subjLabel = SUBJECT_LABELS[q.subject] || q.subject;
+    el.bqQuestionTopic.textContent = `${subjLabel} · ${q.topic}`;
+    el.bqQuestionText.textContent = q.q;
+    el.bqFeedback.classList.add('hidden');
+    el.bqFeedback.className = 'quiz-feedback hidden';
+    el.bqFeedback.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    el.bqOpts.forEach((btn, idx) => {
+      btn.disabled = false;
+      btn.classList.remove('correct', 'wrong');
+      btn.querySelector('.option-letter').textContent = letters[idx];
+      btn.querySelector('.option-label').textContent = q.options[idx] || '';
+    });
+
+    el.bqTimerText.textContent = '⏱️ 15 秒';
+    el.bqTimerBar.style.width = '100%';
+    el.bqTimerBar.classList.remove('urgent');
+
+    bqState.timerId = setInterval(() => {
+      if (!bqState.active || bqState.locked) return;
+      bqState.timeLeft = Math.max(0, bqState.timeLeft - 0.2);
+      const sec = Math.ceil(bqState.timeLeft);
+      el.bqTimerText.textContent = `⏱️ ${sec} 秒`;
+      el.bqTimerBar.style.width = `${(bqState.timeLeft / 15) * 100}%`;
+      el.bqTimerBar.classList.toggle('urgent', bqState.timeLeft <= 5);
+      if (bqState.timeLeft <= 0) {
+        handleBossQuizAnswer(-1);
+      }
+    }, 200);
+  }
+
+  function handleBossQuizAnswer(selectedIndex) {
+    if (!bqState.active || bqState.locked || !bqState.question) return;
+    bqState.locked = true;
+    clearBossQuizTimer();
+
+    const q = bqState.question;
+    const ch = bqState.chapter;
+    const isCorrect = selectedIndex === q.answer;
+    el.bqOpts.forEach((btn) => { btn.disabled = true; });
+
+    if (isCorrect) {
+      el.bqOpts[selectedIndex].classList.add('correct');
+      bqState.bossHp -= 1;
+      state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
+      renderBossQuizHud();
+
+      if (bqState.bossHp <= 0) {
+        // Boss Victory!
+        state.bossQuizCleared[ch.id] = true;
+        syncDailyRollover(state);
+        state.daily.bossesDefeated = (state.daily.bossesDefeated || 0) + 1;
+        const winCoins = 50 * ch.id;
+        const winExp = 40 * ch.id;
+        state.coins += winCoins;
+        const leveledUp = addExpAndCheckLevelUp(winExp);
+
+        // Auto advance selectedStartChapter if newly unlocked
+        const nextCh = CHAPTER_DEFS.find((c) => c.id === ch.id + 1);
+        if (nextCh && isChapterUnlocked(nextCh) && state.selectedStartChapter < nextCh.id) {
+          state.selectedStartChapter = nextCh.id;
+        }
+
+        window.GameAudio.playNewRecord();
+        saveState();
+        renderHeader();
+
+        el.bqFeedback.className = 'quiz-feedback success';
+        el.bqFeedback.innerHTML = `
+          <span>🏆 恭喜擊敗「${ch.bossName}」！獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
+          <button id="btn-bq-finish" type="button" class="btn btn-green btn-sm">🎉 完成試煉！</button>
+        `;
+        el.bqFeedback.classList.remove('hidden');
+        document.getElementById('btn-bq-finish').addEventListener('click', closeBossQuizModal);
+        return;
+      }
+
+      window.GameAudio.playMonsterHit();
+      saveState();
+      renderHeader();
+      el.bqFeedback.className = 'quiz-feedback success';
+      el.bqFeedback.textContent = `💥 命中魔王！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} HP！`;
+      el.bqFeedback.classList.remove('hidden');
+      setTimeout(() => nextBossQuizQuestion(), 850);
+    } else {
+      if (selectedIndex >= 0 && el.bqOpts[selectedIndex]) {
+        el.bqOpts[selectedIndex].classList.add('wrong');
+      }
+      window.GameAudio.playHurt();
+      bqState.heroHearts -= 1;
+      renderBossQuizHud();
+
+      if (bqState.heroHearts <= 0) {
+        el.bqFeedback.className = 'quiz-feedback sortie';
+        el.bqFeedback.innerHTML = `
+          <span>💔 勇者體力耗盡！正確答案係「${escapeHtml(q.options[q.answer])}」。💡 ${escapeHtml(q.hint || '')}</span>
+          <button id="btn-bq-retreat" type="button" class="btn btn-coral btn-sm">🔄 返去繼續練功！</button>
+        `;
+        el.bqFeedback.classList.remove('hidden');
+        document.getElementById('btn-bq-retreat').addEventListener('click', closeBossQuizModal);
+        return;
+      }
+
+      el.bqFeedback.className = 'quiz-feedback sortie';
+      el.bqFeedback.textContent = `${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王閃避成功！'}💡 貼士：${q.hint}`;
+      el.bqFeedback.classList.remove('hidden');
+      setTimeout(() => nextBossQuizQuestion(), 1350);
+    }
+  }
+
+  function openBossQuiz(targetChapter) {
+    const ch = targetChapter || getFrontierChapter();
+    if (!isChapterUnlocked(ch)) {
+      showToast(`🔒 請先解鎖「${ch.title}」！`);
+      return;
+    }
+    const rightCount = state.totalAnsweredRight || 0;
+    if (rightCount < ch.quizUnlockAnswers) {
+      showToast(`📚 再答啱 ${ch.quizUnlockAnswers - rightCount} 題（目前 ${rightCount}/${ch.quizUnlockAnswers}）即可挑戰「${ch.bossName}」問答決戰！`);
+      return;
+    }
+    clearBossQuizTimer();
+    bqState = {
+      active: true,
+      chapter: ch,
+      bossHp: ch.quizHits,
+      bossMaxHp: ch.quizHits,
+      heroHearts: 3,
+      timerId: null,
+      timeLeft: 15,
+      locked: false,
+      question: null,
+      usedIds: []
+    };
+    renderBossQuizHud();
+    el.bossQuizModal.classList.remove('hidden');
+    nextBossQuizQuestion();
+  }
+
+  // ==================== Bestiary & Achievements Modal ====================
+  function renderBestiaryModal() {
+    el.bestiaryTabMonsters.classList.toggle('active', activeBestiaryTab === 'monsters');
+    el.bestiaryTabAch.classList.toggle('active', activeBestiaryTab === 'ach');
+    el.bestiaryGrid.innerHTML = '';
+
+    if (activeBestiaryTab === 'ach') {
+      ACHIEVEMENT_DEFS.forEach((ach) => {
+        const done = ach.check(state);
+        const claimed = state.achievementsClaimed.includes(ach.id);
+        const card = document.createElement('div');
+        card.className = 'shop-item' + (done ? ' vip-item' : '');
+
+        let btnHtml = '';
+        if (claimed) {
+          btnHtml = '<span style="font-size:0.8rem;font-weight:800;color:var(--green);">✅ 已領取成就賞</span>';
+        } else if (done) {
+          btnHtml = `<button type="button" class="btn btn-sm btn-amber" data-claim-ach="${ach.id}">🎁 領取 +${ach.rewardCoins} 💰${ach.rewardExp > 0 ? ` · +${ach.rewardExp} EXP` : ''}</button>`;
+        } else {
+          btnHtml = `<span style="font-size:0.8rem;font-weight:800;color:var(--text-muted);">進度：${ach.progress(state)}</span>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="shop-item-title">${ach.title}</div>
+            <div class="shop-item-desc">${ach.desc}（賞 +${ach.rewardCoins} 💰${ach.rewardExp > 0 ? ` +${ach.rewardExp} EXP` : ''}）</div>
+          </div>
+          <div>${btnHtml}</div>
+        `;
+        el.bestiaryGrid.appendChild(card);
+      });
+      return;
+    }
+
+    BESTIARY_ENTRIES.forEach((entry) => {
+      const kills = state.bestiaryKills[entry.id] || 0;
+      const unlocked = kills > 0;
+      const claimed = state.bestiaryClaimed.includes(entry.id);
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (unlocked && entry.id.startsWith('boss_') ? ' vip-item' : '');
+
+      let btnHtml = '';
+      if (!unlocked) {
+        btnHtml = `<span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">🔒 條件：${entry.zone}</span>`;
+      } else if (!claimed) {
+        btnHtml = `<button type="button" class="btn btn-sm btn-amber" data-claim-bestiary="${entry.id}">🎁 領取首勝賞 +${entry.rewardCoins} 💰</button>`;
+      } else {
+        btnHtml = `<span style="font-size:0.8rem;font-weight:800;color:var(--green);">✅ 已收錄（已擊敗 ${kills} 次）</span>`;
+      }
+
+      card.innerHTML = `
+        <div class="role-card-top">
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(entry.id, 46, !unlocked)}</div>
+          <div>
+            <div class="shop-item-title">${unlocked ? entry.name : '❓ 神秘怪獸 (' + entry.zone + ')'}</div>
+            <div class="shop-item-desc">${unlocked ? entry.bio : '衝鋒遇見並擊敗一次即可點亮彩色圖鑑卡！'}</div>
+          </div>
+        </div>
+        <div>${btnHtml}</div>
+      `;
+      el.bestiaryGrid.appendChild(card);
+    });
+  }
+
+  el.bestiaryGrid.addEventListener('click', (e) => {
+    const bBtn = e.target.closest('button[data-claim-bestiary]');
+    if (bBtn) {
+      const entry = BESTIARY_ENTRIES.find((b) => b.id === bBtn.dataset.claimBestiary);
+      if (!entry || state.bestiaryClaimed.includes(entry.id) || (state.bestiaryKills[entry.id] || 0) <= 0) return;
+      state.bestiaryClaimed.push(entry.id);
+      state.coins += entry.rewardCoins;
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderBestiaryModal();
+      showToast(`📖 圖鑑首勝賞！獲得 +${entry.rewardCoins} 💰！`);
+      return;
+    }
+
+    const aBtn = e.target.closest('button[data-claim-ach]');
+    if (aBtn) {
+      const ach = ACHIEVEMENT_DEFS.find((a) => a.id === aBtn.dataset.claimAch);
+      if (!ach || state.achievementsClaimed.includes(ach.id) || !ach.check(state)) return;
+      state.achievementsClaimed.push(ach.id);
+      state.coins += ach.rewardCoins;
+      const leveledUp = ach.rewardExp > 0 ? addExpAndCheckLevelUp(ach.rewardExp) : false;
+      window.GameAudio.playNewRecord();
+      saveState();
+      renderHeader();
+      renderBestiaryModal();
+      showToast(leveledUp ? `🎉 完成「${ach.title}」並升級 Lv.${state.level}！` : `🏆 領取成就賞 +${ach.rewardCoins} 💰！`);
+    }
+  });
+
+  // ==================== Daily Quests Modal ====================
+  function renderDailyQuests() {
+    syncDailyRollover(state);
+    el.dailyStreakInfo.textContent = `🔥 已連續溫習 ${state.studyStreak || 1} 日！每日完成任務可賺取大量金幣同 EXP！`;
+    el.dailyQuestsList.innerHTML = '';
+
+    DAILY_QUEST_DEFS.forEach((q) => {
+      const val = state.daily[q.metric] || 0;
+      const done = val >= q.target;
+      const claimed = state.daily.claimed.includes(q.id);
+      const rewardStr = q.rewardExp > 0 ? `+${q.rewardCoins} 💰 · +${q.rewardExp} EXP` : `+${q.rewardCoins} 💰`;
+
+      const row = document.createElement('div');
+      row.className = 'daily-quest-card';
+
+      let btnHtml = '';
+      if (claimed) {
+        btnHtml = '<span style="font-size:0.82rem;font-weight:800;color:var(--green);">✅ 已領取</span>';
+      } else if (done) {
+        btnHtml = `<button type="button" class="btn btn-sm btn-green" data-claim-daily="${q.id}">🎁 領取獎勵</button>`;
+      } else {
+        btnHtml = `<span style="font-size:0.84rem;font-weight:800;color:var(--text-muted);">${Math.min(val, q.target)} / ${q.target}</span>`;
+      }
+
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:800;font-size:0.94rem;">${q.title}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">獎勵：${rewardStr}</div>
+        </div>
+        <div>${btnHtml}</div>
+      `;
+      el.dailyQuestsList.appendChild(row);
+    });
+  }
+
+  el.dailyQuestsList.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-claim-daily]');
+    if (!btn) return;
+    const q = DAILY_QUEST_DEFS.find((d) => d.id === btn.dataset.claimDaily);
+    if (!q || state.daily.claimed.includes(q.id) || (state.daily[q.metric] || 0) < q.target) return;
+
+    state.daily.claimed.push(q.id);
+    state.coins += q.rewardCoins;
+    const leveledUp = q.rewardExp > 0 ? addExpAndCheckLevelUp(q.rewardExp) : false;
+    window.GameAudio.playLevelUp();
+    saveState();
+    renderHeader();
+    renderDailyQuests();
+    showToast(leveledUp ? `🎉 任務完成並升級到 Lv.${state.level}！` : `🎁 已領取每日任務獎勵 +${q.rewardCoins} 💰！`);
+  });
+
+  // ==================== Role Gallery Modal ====================
+  function renderRoles() {
+    el.roleCoinsDisplay.textContent = String(state.coins);
+    el.roleCardsGrid.innerHTML = '';
+    const activeRole = getActiveRole();
+
+    HERO_ROLES.forEach((role) => {
+      const card = document.createElement('div');
+      const isSelected = activeRole.id === role.id;
+      const owned = !role.vipOnly && state.ownedRoles.includes(role.id);
+      card.className = 'shop-item' + (role.vipOnly ? ' vip-item' : '') + (isSelected ? ' selected-role' : '');
+
+      let btnHtml = '';
+      if (isSelected) {
+        btnHtml = `<button type="button" class="btn btn-sm btn-green" data-role-id="${role.id}" disabled>✅ 使用中</button>`;
+      } else if (role.vipOnly) {
+        if (state.vipActive) {
+          btnHtml = `<button type="button" class="btn btn-sm btn-primary" data-role-id="${role.id}">點擊切換使用</button>`;
+        } else {
+          btnHtml = `<button type="button" class="btn btn-sm btn-amber" data-role-id="${role.id}">👑 VIP 解鎖（HK$8/月起）</button>`;
+        }
+      } else if (owned) {
+        btnHtml = `<button type="button" class="btn btn-sm btn-primary" data-role-id="${role.id}">點擊切換使用</button>`;
+      } else {
+        btnHtml = `<button type="button" class="btn btn-sm btn-amber" data-role-id="${role.id}">解鎖角色 · ${role.cost} 💰</button>`;
+      }
+
+      card.innerHTML = `
+        <div class="role-card-top">
+          <div class="role-portrait">${window.HeroSprites.buildRoleSvg(role.id, 46, { level: state.level })}</div>
+          <div>
+            <div class="shop-item-title">${role.name}</div>
+            <div class="shop-item-desc">${role.perk}</div>
+            <div class="shop-item-desc" style="color:var(--coral);font-weight:700;">${role.skill}</div>
+          </div>
+        </div>
+        <div>${btnHtml}</div>
+      `;
+      el.roleCardsGrid.appendChild(card);
+    });
+  }
+
+  el.roleCardsGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-role-id]');
+    if (!btn) return;
+    const role = HERO_ROLES.find((r) => r.id === btn.dataset.roleId);
+    if (!role) return;
+
+    if (role.vipOnly) {
+      if (!state.vipActive) {
+        el.roleModal.classList.add('hidden');
+        openParentModal();
+        showToast('👑 去家長專區輸入激活碼（如 VIP48）或試開 VIP Demo 即可解鎖全部角色！');
+        return;
+      }
+      state.selectedRole = role.id;
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderRoles();
+      showToast(`🎭 已切換角色為「${role.name}」！`);
+      return;
+    }
+
+    if (state.ownedRoles.includes(role.id)) {
+      state.selectedRole = role.id;
+      window.GameAudio.playCorrect();
+      saveState();
+      renderHeader();
+      renderRoles();
+      showToast(`🎭 已切換角色為「${role.name}」！`);
+    } else if (state.coins >= role.cost) {
+      state.coins -= role.cost;
+      state.ownedRoles.push(role.id);
+      state.selectedRole = role.id;
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderRoles();
+      showToast(`🎉 成功解鎖並切換「${role.name}」！`);
+    } else {
+      window.GameAudio.playHurt();
+      showToast(`💰 金幣唔夠呀（仲差 ${role.cost - state.coins} 💰），答啱問題或打 Boss 就可以賺好多金幣！`);
+    }
+  });
+
+  // ==================== Blacksmith Forge & Pet Evolution Shop Modal ====================
+  function formatStatBonusStr(st) {
+    const parts = [];
+    if (st.atk > 0) parts.push(`⚔️ +${st.atk}`);
+    if (st.hp > 0) parts.push(`❤️ +${st.hp}`);
+    if (st.speed > 0) parts.push(`💨 +${st.speed}`);
+    if (st.coinsPct > 0) parts.push(`💰 +${st.coinsPct}%`);
+    return parts.join(' · ');
+  }
+
+  function renderShop() {
+    el.shopCoinsDisplay.textContent = String(state.coins);
+    el.shopTabGear.classList.toggle('active', activeShopTab === 'gear');
+    el.shopTabPets.classList.toggle('active', activeShopTab === 'pets');
+    el.shopItemsGrid.innerHTML = '';
+
+    if (activeShopTab === 'pets') {
+      PET_DEFS.forEach((pet) => {
+        const card = document.createElement('div');
+        const unlocked = pet.vipOnly ? state.vipActive : state.ownedPets.includes(pet.id);
+        const equipped = (getActivePet() && getActivePet().pet.id === pet.id);
+        const lv = Math.min(10, Math.max(1, state.petLevels[pet.id] || 1));
+        const evoCost = 110 * lv;
+        card.className = 'shop-item' + (pet.vipOnly ? ' vip-item' : '') + (equipped ? ' selected-role' : '');
+
+        let actionHtml = '';
+        if (!unlocked) {
+          if (pet.vipOnly) {
+            actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-pet-buy="${pet.id}">👑 VIP 專屬解鎖</button>`;
+          } else {
+            actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-pet-buy="${pet.id}">收養 · ${pet.cost} 💰</button>`;
+          }
+        } else {
+          const eqBtn = `<button type="button" class="btn btn-sm ${equipped ? 'btn-green' : 'btn-primary'}" data-pet-equip="${pet.id}">${equipped ? '✅ 伴隨出戰中' : '點擊攜帶出戰'}</button>`;
+          const evoBtn = lv >= 10
+            ? '<span class="lv-mini-badge">👑 完全體 MAX</span>'
+            : `<button type="button" class="btn btn-sm btn-amber" data-pet-upgrade="${pet.id}">🍎 進化升級 Lv.${lv + 1} · ${evoCost} 💰</button>`;
+          actionHtml = `${eqBtn} ${evoBtn}`;
+        }
+
+        card.innerHTML = `
+          <div class="role-card-top">
+            <div class="role-portrait">${window.HeroSprites.buildPetSvg(pet.id, 46, unlocked ? lv : 1)}</div>
+            <div>
+              <div class="shop-item-title">${pet.name} ${unlocked ? `<span class="lv-mini-badge">Lv.${lv} ${getPetStageName(lv)}</span>` : ''}</div>
+              <div class="shop-item-desc">${pet.desc}</div>
+            </div>
+          </div>
+          <div class="upgrade-row">${actionHtml}</div>
+        `;
+        el.shopItemsGrid.appendChild(card);
+      });
+      return;
+    }
+
+    SHOP_ITEMS.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (item.vipOnly ? ' vip-item' : '');
+      const owned = item.vipOnly ? state.vipActive : state.ownedGear.includes(item.id);
+      const lv = getGearLevel(item);
+      const stats = getItemStatsAtLevel(item, lv);
+      const upCost = getGearUpgradeCost(item, lv);
+
+      let actionHtml = '';
+      if (!owned) {
+        if (item.vipOnly) {
+          actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-shop-id="${item.id}">👑 VIP 專屬（HK$8/月起）</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-shop-id="${item.id}">購買 · ${item.cost} 💰</button>`;
+        }
+      } else {
+        const equipped = item.vipOnly
+          ? (item.id === 'vip_thunder' ? state.thunderSwordEquipped : state.aegisEquipped)
+          : state.equippedGear.includes(item.id);
+        const eqBtn = `<button type="button" class="btn btn-sm ${equipped ? 'btn-green' : 'btn-primary'}" data-shop-id="${item.id}">${equipped ? '✅ 裝備中' : '點擊裝備'}</button>`;
+        const forgeBtn = lv >= 10
+          ? '<span class="lv-mini-badge">✨ +10 MAX</span>'
+          : `<button type="button" class="btn btn-sm btn-amber" data-upgrade-gear="${item.id}">🔨 鍛造強化 +1 (${upCost} 💰)</button>`;
+        actionHtml = `${eqBtn} ${forgeBtn}`;
+      }
+
+      card.innerHTML = `
+        <div>
+          <div class="shop-item-title">${item.name} ${owned ? `<span class="lv-mini-badge">Lv.${lv}</span>` : ''}</div>
+          <div class="shop-item-desc">${item.desc}</div>
+          <div class="shop-item-desc" style="color:var(--coral);font-weight:800;">目前加成：${formatStatBonusStr(stats)}</div>
+        </div>
+        <div class="upgrade-row">${actionHtml}</div>
+      `;
+      el.shopItemsGrid.appendChild(card);
+    });
+  }
+
+  el.shopItemsGrid.addEventListener('click', (e) => {
+    // Gear Forge Upgrade
+    const forgeBtn = e.target.closest('button[data-upgrade-gear]');
+    if (forgeBtn) {
+      const item = SHOP_ITEMS.find((x) => x.id === forgeBtn.dataset.upgradeGear);
+      if (!item) return;
+      const lv = getGearLevel(item);
+      if (lv >= 10) return;
+      const cost = getGearUpgradeCost(item, lv);
+      if (state.coins < cost) {
+        window.GameAudio.playHurt();
+        showToast(`💰 金幣唔夠鍛造呀（仲差 ${cost - state.coins} 💰）！`);
+        return;
+      }
+      state.coins -= cost;
+      state.gearLevels[item.id] = lv + 1;
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderShop();
+      showToast(`🔨 鍛造成功！「${item.name}」強化至 Lv.${lv + 1}！`);
+      return;
+    }
+
+    // Pet Buy / Equip / Evolution
+    const petBuyBtn = e.target.closest('button[data-pet-buy]');
+    if (petBuyBtn) {
+      const pet = PET_DEFS.find((p) => p.id === petBuyBtn.dataset.petBuy);
+      if (!pet) return;
+      if (pet.vipOnly) {
+        el.shopModal.classList.add('hidden');
+        openParentModal();
+        showToast('👑 去家長專區開通 VIP 即可解鎖神獸小火龍與星光獨角獸！');
+        return;
+      }
+      if (state.coins < pet.cost) {
+        window.GameAudio.playHurt();
+        showToast(`💰 金幣唔夠收養（仲差 ${pet.cost - state.coins} 💰）！`);
+        return;
+      }
+      state.coins -= pet.cost;
+      state.ownedPets.push(pet.id);
+      state.petLevels[pet.id] = 1;
+      state.equippedPet = pet.id;
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderShop();
+      showToast(`🎉 成功收養「${pet.name}」並伴隨出戰！`);
+      return;
+    }
+
+    const petEqBtn = e.target.closest('button[data-pet-equip]');
+    if (petEqBtn) {
+      const pid = petEqBtn.dataset.petEquip;
+      state.equippedPet = state.equippedPet === pid ? '' : pid;
+      if (pid === 'vip_dragon') state.dragonEquipped = state.equippedPet === 'vip_dragon';
+      window.GameAudio.playCorrect();
+      saveState();
+      renderHeader();
+      renderShop();
+      return;
+    }
+
+    const petUpBtn = e.target.closest('button[data-pet-upgrade]');
+    if (petUpBtn) {
+      const pet = PET_DEFS.find((p) => p.id === petUpBtn.dataset.petUpgrade);
+      if (!pet) return;
+      const lv = Math.min(10, Math.max(1, state.petLevels[pet.id] || 1));
+      if (lv >= 10) return;
+      const cost = 110 * lv;
+      if (state.coins < cost) {
+        window.GameAudio.playHurt();
+        showToast(`💰 金幣唔夠進化呀（仲差 ${cost - state.coins} 💰）！`);
+        return;
+      }
+      state.coins -= cost;
+      state.petLevels[pet.id] = lv + 1;
+      window.GameAudio.playNewRecord();
+      saveState();
+      renderHeader();
+      renderShop();
+      showToast(`✨ 進化成功！「${pet.name}」升到 Lv.${lv + 1} (${getPetStageName(lv + 1)})！`);
+      return;
+    }
+
+    // Gear Buy / Equip
+    const btn = e.target.closest('button[data-shop-id]');
+    if (!btn) return;
+    const item = SHOP_ITEMS.find((x) => x.id === btn.dataset.shopId);
+    if (!item) return;
+
+    if (item.vipOnly) {
+      if (!state.vipActive) {
+        el.shopModal.classList.add('hidden');
+        openParentModal();
+        showToast('👑 去家長專區輸入激活碼（如 VIP48）或試開 VIP Demo 即可裝備神裝！');
+        return;
+      }
+      if (item.id === 'vip_thunder') state.thunderSwordEquipped = !state.thunderSwordEquipped;
+      if (item.id === 'vip_aegis') state.aegisEquipped = !state.aegisEquipped;
+      saveState();
+      renderHeader();
+      renderShop();
+      return;
+    }
+
+    if (state.ownedGear.includes(item.id)) {
+      if (state.equippedGear.includes(item.id)) {
+        state.equippedGear = state.equippedGear.filter((id) => id !== item.id);
+      } else {
+        state.equippedGear.push(item.id);
+      }
+      window.GameAudio.playCorrect();
+      saveState();
+      renderHeader();
+      renderShop();
+    } else if (state.coins >= item.cost) {
+      state.coins -= item.cost;
+      state.ownedGear.push(item.id);
+      state.gearLevels[item.id] = 1;
+      state.equippedGear.push(item.id);
+      window.GameAudio.playLevelUp();
+      saveState();
+      renderHeader();
+      renderShop();
+      showToast(`🛍️ 成功購買並裝備「${item.name}」！`);
+    } else {
+      window.GameAudio.playHurt();
+      showToast(`💰 金幣唔夠呀（仲差 ${item.cost - state.coins} 💰），答啱問題或打怪獸就可以賺金幣！`);
+    }
+  });
+
+  // ==================== Parent Zone Modal ====================
+  function openParentModal() {
+    if (!parentUnlocked) {
+      const pairs = [[12, 3], [14, 3], [15, 4], [16, 3]];
+      parentGatePair = pairs[Math.floor(Math.random() * pairs.length)];
+      el.parentGatePrompt.textContent = `${parentGatePair[0]} × ${parentGatePair[1]} = ?`;
+      el.parentGateInput.value = '';
+      el.parentGateError.classList.add('hidden');
+      el.parentGate.classList.remove('hidden');
+      el.parentDashboard.classList.add('hidden');
+    } else {
+      el.parentGate.classList.add('hidden');
+      el.parentDashboard.classList.remove('hidden');
+      renderParentDashboard();
+    }
+    el.parentModal.classList.remove('hidden');
+  }
+
+  function renderParentDashboard() {
+    el.toggleVipDemo.textContent = state.vipActive
+      ? '👑 VIP 體驗已開啟（點此關閉）'
+      : '🔓 一鍵試開 VIP 效果 (Demo)';
+
+    if (state.vipActive && state.vipPlanLabel) {
+      const expStr = state.vipExpiresAt ? `（有效期至 ${new Date(state.vipExpiresAt).toLocaleDateString('zh-HK')}）` : '';
+      el.vipCodeStatus.textContent = `✅ 已開通：${state.vipPlanLabel}${expStr}`;
+      el.vipCodeStatus.style.color = '#15803d';
+      el.vipCodeStatus.classList.remove('hidden');
+    } else {
+      el.vipCodeStatus.classList.add('hidden');
+    }
+
+    const keys = ['chinese', 'english', 'math', 'gs'];
+    el.accuracyBars.innerHTML = keys
+      .map((k) => {
+        const s = state.statsBySubject[k] || { right: 0, total: 0 };
+        const pct = s.total > 0 ? Math.round((s.right / s.total) * 100) : 0;
+        return `
+          <div class="acc-row">
+            <span class="acc-label">${SUBJECT_LABELS[k]}</span>
+            <div class="progress-track" style="flex:1;">
+              <div class="progress-fill hp" style="width:${pct}%;"></div>
+            </div>
+            <span class="acc-val">${s.total > 0 ? `${pct}% (${s.right}/${s.total})` : '未作答'}</span>
+          </div>
+        `;
+      })
+      .join('');
+
+    if (state.weaknessLog.length === 0) {
+      el.weaknessList.innerHTML = '<p style="margin:0;color:var(--text-muted);font-size:0.86rem;">暫時未有答錯紀錄，表現非常出色！</p>';
+    } else {
+      el.weaknessList.innerHTML = state.weaknessLog
+        .slice(0, 6)
+        .map(
+          (w) => `
+          <div class="weakness-item">
+            <strong>${SUBJECT_LABELS[w.subject] || '⭐ 自訂'} · ${escapeHtml(w.topic)}</strong>
+            <div style="color:var(--text-muted);margin-top:2px;">${escapeHtml(w.q)}</div>
+          </div>`
+        )
+        .join('');
+    }
+
+    if (state.customQuestions.length === 0) {
+      el.customQList.innerHTML = '<p style="margin:0;color:var(--text-muted);font-size:0.84rem;">未加入自訂題目。新增後題庫會出現「⭐ 家長自訂」分類！</p>';
+    } else {
+      el.customQList.innerHTML = state.customQuestions
+        .map(
+          (cq, idx) => `
+          <div class="weakness-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong>${SUBJECT_LABELS[cq.subject] || '自訂'} · ${escapeHtml(cq.topic)}</strong>
+              <div>${escapeHtml(cq.q)}（答案：${escapeHtml(cq.options[cq.answer])}）</div>
+            </div>
+            <button type="button" class="btn btn-sm" data-del-custom="${idx}">刪除</button>
+          </div>`
+        )
+        .join('');
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ==================== Event Bindings ====================
+  el.optionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => handleOptionClick(Number(btn.dataset.index)));
+  });
+
+  el.bqOpts.forEach((btn) => {
+    btn.addEventListener('click', () => handleBossQuizAnswer(Number(btn.dataset.bqIdx)));
+  });
+
+  el.subjectTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      if (isRetryMode && pendingRetryQuestion) {
+        showToast('💡 請先完成剛才遠征帶返嚟嘅題目升級再轉科喔！');
+        return;
+      }
+      activeSubject = tab.dataset.subject;
+      updateSubjectTabUI();
+      renderQuestion(pickNextQuestion(), false);
+    });
+  });
+
+  el.btnDifficultyMode.addEventListener('click', () => {
+    const order = ['auto', '1', '2', '3'];
+    const next = order[(order.indexOf(state.difficultyMode) + 1) % order.length];
+    state.difficultyMode = next;
+    saveState();
+    renderHeader();
+    if (!isRetryMode) {
+      renderQuestion(pickNextQuestion(), false);
+    }
+    showToast(`切換出題難度：${getDifficultyButtonLabel().replace('🎯 難度：', '')}`);
+  });
+
+  el.btnSpeakQuestion.addEventListener('click', () => {
+    if (!currentQuestion) return;
+    window.GameAudio.speakQuestion(currentQuestion.q, currentQuestion.lang || 'zh-HK');
+  });
+
+  el.btnMute.addEventListener('click', () => {
+    const nextMuted = !window.GameAudio.isMuted();
+    window.GameAudio.setMuted(nextMuted);
+    el.btnMute.textContent = nextMuted ? '🔇' : '🔊';
+  });
+
+  el.btnVoluntaryRun.addEventListener('click', () => {
+    if (!el.runnerScreen.classList.contains('hidden')) return;
+    startMonsterRun(false);
+  });
+
+  function bindVirtualBtn(btn, action) {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      btn.classList.add('pressed');
+      action();
+    });
+    const release = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('click', (e) => {
+      if (e.detail === 0) action();
+    });
+  }
+
+  bindVirtualBtn(el.vbtnJump, () => runner.jump());
+  bindVirtualBtn(el.vbtnAttack, () => runner.attack());
+  bindVirtualBtn(el.vbtnSkill, () => runner.useSkill());
+
+  el.btnReturnRetry.addEventListener('click', () => {
+    document.body.classList.remove('runner-active');
+    el.runSummaryModal.classList.add('hidden');
+    el.runnerScreen.classList.add('hidden');
+    el.chapterBanner.classList.remove('hidden');
+    el.quizScreen.classList.remove('hidden');
+
+    if (currentRunWasPenalty && pendingRetryQuestion) {
+      renderQuestion(pendingRetryQuestion, true);
+    } else if (!currentQuestion || quizLocked) {
+      renderQuestion(pickNextQuestion(), false);
+    }
+  });
+
+  el.btnOpenMap.addEventListener('click', () => {
+    renderChapterMap();
+    el.mapModal.classList.remove('hidden');
+  });
+  el.btnCloseMap.addEventListener('click', () => el.mapModal.classList.add('hidden'));
+
+  el.btnBossQuiz.addEventListener('click', () => openBossQuiz(getFrontierChapter()));
+  el.btnCloseBossQuiz.addEventListener('click', closeBossQuizModal);
+
+  el.btnOpenBestiary.addEventListener('click', () => {
+    renderBestiaryModal();
+    el.bestiaryModal.classList.remove('hidden');
+  });
+  el.btnCloseBestiary.addEventListener('click', () => el.bestiaryModal.classList.add('hidden'));
+  el.bestiaryTabMonsters.addEventListener('click', () => {
+    activeBestiaryTab = 'monsters';
+    renderBestiaryModal();
+  });
+  el.bestiaryTabAch.addEventListener('click', () => {
+    activeBestiaryTab = 'ach';
+    renderBestiaryModal();
+  });
+
+  el.btnOpenDaily.addEventListener('click', () => {
+    renderDailyQuests();
+    el.dailyModal.classList.remove('hidden');
+  });
+  el.btnCloseDaily.addEventListener('click', () => el.dailyModal.classList.add('hidden'));
+
+  el.btnOpenRoles.addEventListener('click', () => {
+    renderRoles();
+    el.roleModal.classList.remove('hidden');
+  });
+  el.btnCloseRole.addEventListener('click', () => el.roleModal.classList.add('hidden'));
+
+  el.btnOpenShop.addEventListener('click', () => {
+    renderShop();
+    el.shopModal.classList.remove('hidden');
+  });
+  el.btnCloseShop.addEventListener('click', () => el.shopModal.classList.add('hidden'));
+  el.shopTabGear.addEventListener('click', () => {
+    activeShopTab = 'gear';
+    renderShop();
+  });
+  el.shopTabPets.addEventListener('click', () => {
+    activeShopTab = 'pets';
+    renderShop();
+  });
+
+  el.btnOpenParent.addEventListener('click', openParentModal);
+  el.btnCloseParent.addEventListener('click', () => el.parentModal.classList.add('hidden'));
+
+  el.btnUnlockParent.addEventListener('click', () => {
+    const val = Number(el.parentGateInput.value.trim());
+    const expected = parentGatePair[0] * parentGatePair[1];
+    if (val === expected) {
+      parentUnlocked = true;
+      el.parentGate.classList.add('hidden');
+      el.parentDashboard.classList.remove('hidden');
+      renderParentDashboard();
+    } else {
+      el.parentGateError.textContent = `答案唔啱呀，請再心算 ${parentGatePair[0]} × ${parentGatePair[1]} 試試！`;
+      el.parentGateError.classList.remove('hidden');
+    }
+  });
+
+  function activateVipBenefits(planLabel, expiresAt) {
+    state.vipActive = true;
+    state.vipPlanLabel = planLabel;
+    state.vipExpiresAt = expiresAt;
+    state.dragonEquipped = true;
+    state.thunderSwordEquipped = true;
+    state.aegisEquipped = true;
+    if (!state.equippedPet) state.equippedPet = 'vip_dragon';
+  }
+
+  el.btnActivateVipCode.addEventListener('click', () => {
+    const res = validateVipCode(el.vipCodeInput.value);
+    if (!res.valid) {
+      el.vipCodeStatus.textContent = '❌ 激活碼無效，請檢查大細階或測試碼 VIP8 / VIP48。';
+      el.vipCodeStatus.style.color = '#dc2626';
+      el.vipCodeStatus.classList.remove('hidden');
+      window.GameAudio.playHurt();
+      return;
+    }
+    activateVipBenefits(res.label, Date.now() + res.days * 86400000);
+    el.vipCodeInput.value = '';
+    window.GameAudio.playLevelUp();
+    saveState();
+    renderHeader();
+    renderParentDashboard();
+    showToast(`👑 已透過激活碼開通「${res.label}」！全套英雄與神獸已解鎖！`);
+  });
+
+  el.toggleVipDemo.addEventListener('click', () => {
+    if (!state.vipActive) {
+      activateVipBenefits('VIP Demo 試用體驗', null);
+      window.GameAudio.playLevelUp();
+      showToast('👑 已開啟 VIP 體驗！4 位限定英雄角色及雙神獸已解鎖！');
+    } else {
+      state.vipActive = false;
+      state.vipPlanLabel = '';
+      state.vipExpiresAt = null;
+      const currentRole = HERO_ROLES.find((r) => r.id === state.selectedRole);
+      if (currentRole && currentRole.vipOnly) state.selectedRole = 'knight';
+      const currentPet = PET_DEFS.find((p) => p.id === state.equippedPet);
+      if (currentPet && currentPet.vipOnly) state.equippedPet = '';
+      showToast('已關閉 VIP Demo 預覽，恢復免費版狀態。');
+    }
+    saveState();
+    renderHeader();
+    renderParentDashboard();
+  });
+
+  el.customQForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const subject = document.getElementById('custom-subject').value;
+    const topic = document.getElementById('custom-topic').value.trim();
+    const qText = document.getElementById('custom-q').value.trim();
+    const ans = document.getElementById('custom-ans').value.trim();
+    const d1 = document.getElementById('custom-d1').value.trim();
+    const d2 = document.getElementById('custom-d2').value.trim();
+    const d3 = document.getElementById('custom-d3').value.trim();
+    const hint = document.getElementById('custom-hint').value.trim() || '加油呀！回想一下學校溫習過嘅內容！';
+
+    if (!topic || !qText || !ans || !d1 || !d2 || !d3) return;
+
+    const rawOptions = [
+      { text: ans, correct: true },
+      { text: d1, correct: false },
+      { text: d2, correct: false },
+      { text: d3, correct: false }
+    ];
+    for (let i = rawOptions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rawOptions[i], rawOptions[j]] = [rawOptions[j], rawOptions[i]];
+    }
+    const answerIdx = rawOptions.findIndex((o) => o.correct);
+
+    const newQ = {
+      id: 'custom-' + Date.now(),
+      subject,
+      topic,
+      lang: subject === 'english' ? 'en-GB' : 'zh-HK',
+      stars: 2,
+      q: qText,
+      options: rawOptions.map((o) => o.text),
+      answer: answerIdx,
+      hint,
+      isCustom: true
+    };
+
+    state.customQuestions.unshift(newQ);
+    saveState();
+    renderHeader();
+    renderParentDashboard();
+    el.customQForm.reset();
+    showToast('✅ 已成功加入家長自訂題目！可點選「⭐ 家長自訂」即刻試玩！');
+  });
+
+  el.customQList.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-del-custom]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.delCustom);
+    state.customQuestions.splice(idx, 1);
+    saveState();
+    renderHeader();
+    renderParentDashboard();
+  });
+
+  el.btnResetSave.addEventListener('click', () => {
+    document.body.classList.remove('runner-active');
+    state = defaultState();
+    pendingRetryQuestion = null;
+    activeSubject = 'all';
+    saveState();
+    renderHeader();
+    updateSubjectTabUI();
+    renderQuestion(pickNextQuestion(), false);
+    renderParentDashboard();
+    showToast('🗑️ 已重設勇者進度為 Lv.1');
+  });
+
+  // Register PWA Service Worker when served over http/https
+  if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Boot Game
+  renderHeader();
+  updateSubjectTabUI();
+  renderQuestion(pickNextQuestion(), false);
+})();

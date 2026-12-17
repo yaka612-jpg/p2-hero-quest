@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小二勇者遠征團｜香港小二教學遊戲：300題＋無限題庫・六大章節魔王戰・鍛造進化</title>
+  <meta
+    name="description"
+    content="專為香港小學二年級學生設計的Q版卡通繪本風純觸控教學遊戲。內置300條中英數常分級題庫與無限動態出題、六大章節地圖與魔王問答戰、裝備鍛造＋10、寵物進化、12圖鑑與16項勇者成就！"
+  />
+  <meta name="theme-color" content="#F59E0B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="小二勇者" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Hero Status Bar -->
+    <header class="hero-header">
+      <div class="header-top-row">
+        <div class="brand-group">
+          <div id="hero-avatar-box" class="hero-avatar-box" aria-hidden="true"></div>
+          <div class="brand-title-wrap">
+            <h1>小二勇者遠征團</h1>
+            <div class="hero-rank-row">
+              <span id="hero-level-badge" class="lv-pill">Lv.1</span>
+              <span id="hero-title-text" class="hero-title-text">🗡️ 見習小劍士 · 見習勇者</span>
+              <span id="daily-streak-badge" class="streak-pill">🔥 連續 1 日</span>
+              <span id="vip-status-badge" class="vip-badge hidden">👑 星級 VIP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm">🏃 試跑</button>
+          <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
+          <button id="btn-open-bestiary" type="button" class="btn btn-sm">📖 圖鑑成就 <span id="bestiary-dot" class="notif-pill hidden">0</span></button>
+          <button id="btn-open-daily" type="button" class="btn btn-sm">📅 任務 <span id="daily-dot" class="notif-pill hidden">0</span></button>
+          <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">⚒️ 鍛造寵物</button>
+          <button id="btn-open-parent" type="button" class="btn btn-sm">👨‍👩‍👧 家長</button>
+          <button id="btn-mute" type="button" class="btn btn-sm" aria-label="開關音效">🔊</button>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-chip">
+          <span class="stat-label">❤️ 遠征體力上限</span>
+          <span id="stat-max-hp" class="stat-val">100</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">⚔️ 勇者攻擊力</span>
+          <span id="stat-atk" class="stat-val">12</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">🏆 最遠紀錄</span>
+          <span id="stat-best-meters" class="stat-val">0 米</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">💰 勇者金幣</span>
+          <span id="stat-coins" class="stat-val">0</span>
+        </div>
+      </div>
+
+      <div class="exp-row">
+        <div class="exp-track-wrap">
+          <div class="exp-meta">
+            <span>⭐ 升級經驗值 (EXP)</span>
+            <span id="exp-text">0 / 55</span>
+          </div>
+          <div class="progress-track">
+            <div id="exp-bar" class="progress-fill"></div>
+          </div>
+        </div>
+        <div id="hero-weapon-tier" class="hero-title-text">劍技：基礎近戰斬擊（Lv.2 解鎖劍氣波！）</div>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main>
+      <!-- Campaign Chapter Banner (hidden during runner) -->
+      <section id="chapter-banner" class="chapter-banner" style="margin-bottom:14px;" aria-label="遠征章節進度">
+        <div class="chapter-banner-top">
+          <div>
+            <div id="chapter-banner-title" class="chapter-banner-title">📍 第 1 章：☀️ 陽光綠野森林</div>
+            <div id="chapter-start-pill" style="font-size:0.78rem;font-weight:700;color:#78350f;margin-top:2px;">🚩 出發點：0 米</div>
+          </div>
+          <div class="chapter-banner-actions">
+            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm">🏰 魔王問答戰</button>
+            <button id="btn-open-map" type="button" class="btn btn-amber btn-sm">🗺️ 章節地圖 <span id="map-dot" class="notif-pill hidden">0</span></button>
+          </div>
+        </div>
+        <div class="chapter-prog-row">
+          <span id="chapter-prog-ans" class="chapter-pill">📝 累計答題：0 / 10</span>
+          <span id="chapter-prog-meters" class="chapter-pill">🏃 遠征距離：0 / 100 米</span>
+          <span id="chapter-prog-boss" class="chapter-pill">🏰 魔王問答：未擊敗</span>
+        </div>
+      </section>
+
+      <!-- Screen 1: Quiz Hub -->
+      <section id="quiz-screen" class="stage-card" aria-label="小二答題學堂">
+        <nav class="subject-strip" aria-label="科目篩選">
+          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active">🌟 全部混合</button>
+          <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab">📖 中文</button>
+          <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab">🔤 English</button>
+          <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab">🔢 數學</button>
+          <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab">🌍 常識</button>
+          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden">📚 錯題特訓 (<span id="weakness-count-pill">0</span>) ⚡2xEXP</button>
+          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden">⭐ 家長自訂</button>
+        </nav>
+
+        <div id="weakness-mode-banner" class="weakness-banner hidden">
+          ⚡ 錯題特訓模式：憑自己實力答啱之前答錯嘅題目，即時賺取【雙倍 EXP】並清除錯題！
+        </div>
+
+        <div id="retry-banner" class="retry-banner hidden">
+          <span>🔄 遠征歸來再挑戰！記住剛才跑咗幾遠，今次答中就賺返經驗值升級！</span>
+        </div>
+
+        <div id="hint-box" class="hint-box hidden">
+          <strong>💡 小二學習小貼士：</strong>
+          <span id="hint-text"></span>
+        </div>
+
+        <div class="question-meta-row">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
+            <span id="question-stars-tag" class="stars-pill">⭐ 初階</span>
+            <span class="bank-count-pill">📚 題庫：<span id="question-count-badge">300</span> 題 + ♾️</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 難度：自動</button>
+            <span id="streak-pill" class="hero-title-text">🔥 連中：0</span>
+            <button id="btn-speak-question" type="button" class="btn btn-sm">🔊 讀出題目</button>
+          </div>
+        </div>
+
+        <p id="question-text" class="question-prompt">題目載入中……</p>
+
+        <div id="options-grid" class="options-grid">
+          <button id="option-btn-0" type="button" class="option-btn" data-index="0">
+            <span class="option-letter">A</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-1" type="button" class="option-btn" data-index="1">
+            <span class="option-letter">B</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-2" type="button" class="option-btn" data-index="2">
+            <span class="option-letter">C</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-3" type="button" class="option-btn" data-index="3">
+            <span class="option-letter">D</span><span class="option-label"></span>
+          </button>
+        </div>
+
+        <div id="quiz-feedback" class="quiz-feedback hidden" role="status"></div>
+      </section>
+
+      <!-- Screen 2: Monster Dash Battle Runner with Overlaid Virtual Buttons -->
+      <section id="runner-screen" class="stage-card hidden" aria-label="勇者打怪獸衝刺">
+        <div class="runner-top-row">
+          <span id="hud-biome-pill" class="biome-pill">🗺️ ☀️ 陽光綠野森林</span>
+          <span style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">90m / 210m / 350m / 520m / 730m / 980m+ 挑戰六大世界與首領！</span>
+        </div>
+
+        <div class="runner-hud">
+          <div class="hud-box">
+            <div class="hud-box-label">🏃 遠征距離</div>
+            <div id="hud-meters" class="hud-box-val">0 米</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">🏆 最高紀錄</div>
+            <div id="hud-best" class="hud-box-val">0 米</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">❤️ 體力 (<span id="hud-hp-text">100/100</span>)</div>
+            <div class="progress-track" style="margin-top:4px;">
+              <div id="hud-hp-bar" class="progress-fill hp" style="width:100%;"></div>
+            </div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">👾 怪獸 / 首領 / 💰</div>
+            <div class="hud-box-val"><span id="hud-kills">0</span>隻 · <span id="hud-bosses">0</span>王 · <span id="hud-coins">0</span>💰</div>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="runner-canvas" aria-label="勇者跑酷打怪獸遊戲畫面"></canvas>
+
+          <div class="virtual-controls-overlay">
+            <button id="vbtn-jump" type="button" class="vbtn vbtn-jump" aria-label="跳躍與二段跳">
+              <span class="vbtn-icon">⬆️</span>
+              <span class="vbtn-lbl">跳躍</span>
+              <span class="vbtn-sub">二段</span>
+            </button>
+
+            <button id="vbtn-skill" type="button" class="vbtn vbtn-skill" aria-label="角色必殺技">
+              <span class="vbtn-icon">✨</span>
+              <span class="vbtn-lbl">必殺</span>
+              <span id="vbtn-skill-pct" class="vbtn-sub">50%</span>
+            </button>
+
+            <button id="vbtn-attack" type="button" class="vbtn vbtn-attack" aria-label="揮劍攻擊">
+              <span class="vbtn-icon">⚔️</span>
+              <span class="vbtn-lbl">攻擊</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="runner-tips">🕹️ 虛擬按鍵：左手撳「跳躍」（連撳二段跳）・右手撳「攻擊」及「✨必殺技」（90m 起有六大章節首領 BOSS 出現！）</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Run Expedition Summary Modal -->
+  <div id="run-summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="summary-title">🚩 勇者遠征結算！</h2>
+        <span id="summary-record-badge" class="vip-badge hidden">🎉 刷新最高紀錄！</span>
+      </div>
+      <p id="summary-lead" style="margin:0;font-weight:700;color:var(--text-main);">
+        勇者已經盡力衝刺啦！返去答啱問題升 Lv，下次可以衝得更遠！
+      </p>
+      <div class="summary-stats-grid">
+        <div class="summary-stat">
+          <div id="summary-meters" class="summary-stat-num">0 米</div>
+          <div class="summary-stat-lbl">奔跑距離</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-kills" class="summary-stat-num">0 隻</div>
+          <div class="summary-stat-lbl">擊敗怪獸</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-bosses" class="summary-stat-num">0 隻</div>
+          <div class="summary-stat-lbl">擊破首領</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-coins" class="summary-stat-num">+0 💰</div>
+          <div class="summary-stat-lbl">執到金幣</div>
+        </div>
+      </div>
+      <p id="summary-power-tip" class="hint-box" style="margin-bottom:14px;"></p>
+      <button id="btn-return-retry" type="button" class="btn btn-green" style="width:100%;padding:13px;font-size:1.05rem;">
+        🔄 返去再答過升級！
+      </button>
+    </div>
+  </div>
+
+  <!-- Bestiary & Achievements Modal -->
+  <div id="bestiary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bestiary-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bestiary-title">📖 怪獸圖鑑 &amp; 🏆 勇者成就</h2>
+        <button id="btn-close-bestiary" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="bestiary-tab-monsters" type="button" class="modal-tab active">📖 怪獸圖鑑 (12)</button>
+        <button id="bestiary-tab-ach" type="button" class="modal-tab">🏆 勇者成就 (16)</button>
+      </div>
+      <div id="bestiary-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Daily Quests Modal -->
+  <div id="daily-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="daily-title">📅 每日溫習小任務</h2>
+        <button id="btn-close-daily" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p id="daily-streak-info" style="margin:0 0 12px;font-weight:800;color:var(--coral);font-size:0.9rem;"></p>
+      <div id="daily-quests-list"></div>
+    </div>
+  </div>
+
+  <!-- Role Gallery Modal -->
+  <div id="role-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="role-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="role-title">🎭 勇者角色館（切換人物 &amp; 必殺技）</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:800;">💰 <span id="role-coins-display">0</span></span>
+          <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
+        </div>
+      </div>
+      <div id="role-cards-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Blacksmith Forge & Pet Evolution Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shop-title">⚒️ 鐵匠鋪鍛造 &amp; 🐣 寵物進化</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:800;">💰 <span id="shop-coins-display">0</span></span>
+          <button id="btn-close-shop" type="button" class="btn btn-sm">關閉</button>
+        </div>
+      </div>
+      <div class="modal-tabs">
+        <button id="shop-tab-gear" type="button" class="modal-tab active">⚒️ 裝備鍛造</button>
+        <button id="shop-tab-pets" type="button" class="modal-tab">🐣 寵物進化</button>
+      </div>
+      <div id="shop-items-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Parent Zone Modal -->
+  <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="parent-title">👨‍👩‍👧 家長專區 · 學習報告與會員</h2>
+        <button id="btn-close-parent" type="button" class="btn btn-sm">關閉</button>
+      </div>
+
+      <!-- Parent Math Gate -->
+      <div id="parent-gate">
+        <p style="margin-top:0;font-weight:700;">為免小朋友誤改設定，請先回答家長算式鎖：</p>
+        <p id="parent-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:8px 0 10px;"></p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="parent-gate-input" type="number" class="form-field" style="max-width:160px;" placeholder="輸入答案數字" />
+          <button id="btn-unlock-parent" type="button" class="btn btn-primary">解鎖進入</button>
+        </div>
+        <p id="parent-gate-error" class="hidden" style="color:var(--red);font-weight:700;margin:8px 0 0;"></p>
+      </div>
+
+      <!-- Unlocked Parent Dashboard -->
+      <div id="parent-dashboard" class="hidden">
+        <div class="vip-plan-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:1.02rem;color:#92400e;">👑 星級家長通行證（溫習神器）</strong>
+            <button id="toggle-vip-demo" type="button" class="btn btn-amber btn-sm">🔓 一鍵試開 VIP 效果 (Demo)</button>
+          </div>
+          <p style="margin:6px 0;font-size:0.86rem;color:#78350f;">
+            解鎖：🎭 4 位限定英雄角色（星光小魔女、未來機甲、烈焰忍者、功夫熊貓）、🐉 神獸小火龍 ＋ 🦄 星光獨角獸、⚡ 雷霆聖劍 ＋ 🛡️ 聖龍守護神鎧及答題 EXP +25%！
+          </p>
+          <div class="pricing-pills">
+            <div class="price-option">
+              <div class="price-amount">HK$8 / 月</div>
+              <div class="price-sub">PayMe / FPS 轉數快月費</div>
+            </div>
+            <div class="price-option">
+              <div class="price-amount">HK$48 / 年</div>
+              <div class="price-sub">全年超值通行證（平均 HK$4/月）</div>
+            </div>
+          </div>
+
+          <div class="vip-code-row">
+            <input id="vip-code-input" type="text" class="form-field" style="flex:1;min-width:160px;text-transform:uppercase;" placeholder="輸入 VIP 激活碼（例：VIP8 / VIP48 / HKP2-...）" />
+            <button id="btn-activate-vip-code" type="button" class="btn btn-green btn-sm">🔑 兌換開通 VIP</button>
+          </div>
+          <p id="vip-code-status" class="hidden" style="margin:6px 0 0;font-size:0.84rem;font-weight:800;"></p>
+          <p class="pwa-tip">📲 貼士：用手機／iPad 瀏覽器點選「加入主畫面」，即可變身無網址列全屏學習 App！</p>
+        </div>
+
+        <div class="parent-section">
+          <h3>📊 四科答題準確率</h3>
+          <div id="accuracy-bars"></div>
+        </div>
+
+        <div class="parent-section">
+          <h3>📝 最近答錯弱點題目（自動重溫清單）</h3>
+          <div id="weakness-list"></div>
+        </div>
+
+        <div class="parent-section">
+          <h3>📸 家長自訂默書 / 校內溫習出題器</h3>
+          <form id="custom-q-form" class="form-grid">
+            <select id="custom-subject" class="form-field">
+              <option value="chinese">中文默書 / 詞語</option>
+              <option value="english">English Dictation / Grammar</option>
+              <option value="math">數學應用 / 算式</option>
+              <option value="gs">常識溫習</option>
+            </select>
+            <input id="custom-topic" type="text" class="form-field" placeholder="主題（例如：第5課默書）" required />
+            <input id="custom-q" type="text" class="form-field full" placeholder="題目內容（例如：「勤力」的英文點串？）" required />
+            <input id="custom-ans" type="text" class="form-field" placeholder="正確答案（必填）" required />
+            <input id="custom-d1" type="text" class="form-field" placeholder="干擾選項 1（必填）" required />
+            <input id="custom-d2" type="text" class="form-field" placeholder="干擾選項 2（必填）" required />
+            <input id="custom-d3" type="text" class="form-field" placeholder="干擾選項 3（必填）" required />
+            <input id="custom-hint" type="text" class="form-field full" placeholder="小貼士（答錯衝鋒返嚟時顯示）" />
+            <button id="btn-add-custom-q" type="submit" class="btn btn-green full">➕ 加入題庫立即給小朋友試玩</button>
+          </form>
+          <div id="custom-q-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="parent-section" style="display:flex;justify-content:flex-end;">
+          <button id="btn-reset-save" type="button" class="btn btn-sm" style="color:var(--red);">🗑️ 重設遊戲進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Campaign Map Modal -->
+  <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="map-title">🗺️ 六大世界章節地圖 &amp; 無盡時空裂縫</h2>
+        <button id="btn-close-map" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.86rem;font-weight:700;color:var(--text-muted);">
+        完成每章「答題數＋遠征距離＋魔王問答戰」三大目標即解鎖下一世界！解鎖後可隨時設定出發點直接傳送！
+      </p>
+      <div id="map-chapters-list" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Boss Quiz Duel Modal -->
+  <div id="boss-quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bq-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bq-title">🏰 第 1 章魔王問答決戰</h2>
+        <button id="btn-close-boss-quiz" type="button" class="btn btn-sm">撤退</button>
+      </div>
+
+      <div class="boss-battle-stage">
+        <div class="boss-fighter">
+          <div id="bq-hero-svg"></div>
+          <div style="font-weight:800;font-size:0.85rem;">勇者小隊</div>
+          <div id="bq-hero-hearts" style="font-size:1.1rem;letter-spacing:2px;">❤️❤️❤️</div>
+        </div>
+        <div class="boss-vs-badge">VS</div>
+        <div class="boss-fighter">
+          <div id="bq-boss-svg"></div>
+          <div id="bq-boss-name" style="font-weight:800;font-size:0.85rem;">👑 巨型史萊姆國王</div>
+          <div class="boss-hp-track">
+            <div id="bq-boss-hp-bar" class="boss-hp-fill" style="width:100%;"></div>
+          </div>
+          <div id="bq-boss-hp-text" style="font-size:0.78rem;font-weight:800;color:var(--red);">HP 4 / 4</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
+        <span id="bq-question-topic" class="topic-tag">🔢 數學決戰</span>
+        <span id="bq-timer-text" style="color:var(--coral);">⏱️ 15 秒</span>
+      </div>
+      <div class="timer-track">
+        <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>
+      </div>
+
+      <p id="bq-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.08rem;">題目載入中……</p>
+
+      <div id="bq-options-grid" class="options-grid">
+        <button id="bq-opt-0" type="button" class="option-btn" data-bq-idx="0"><span class="option-letter">A</span><span class="option-label"></span></button>
+        <button id="bq-opt-1" type="button" class="option-btn" data-bq-idx="1"><span class="option-letter">B</span><span class="option-label"></span></button>
+        <button id="bq-opt-2" type="button" class="option-btn" data-bq-idx="2"><span class="option-letter">C</span><span class="option-label"></span></button>
+        <button id="bq-opt-3" type="button" class="option-btn" data-bq-idx="3"><span class="option-letter">D</span><span class="option-label"></span></button>
+      </div>
+
+      <div id="bq-feedback" class="quiz-feedback hidden" role="status" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Floating Level-Up Celebration Toast -->
+  <div id="levelup-toast" class="toast-banner hidden" role="alert"></div>
+
+  <script src="questions.js"></script>
+  <script src="audio.js"></script>
+  <script src="sprites.js"></script>
+  <script src="runner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

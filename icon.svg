@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#FFFDF7"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="#FEF3C7" stroke="#F59E0B" stroke-width="16"/>
+  <!-- Crown -->
+  <polygon points="184,116 210,60 256,102 302,60 328,116" fill="#FACC15" stroke="#1E293B" stroke-width="12" stroke-linejoin="round"/>
+  <!-- Helmet Wing -->
+  <polygon points="146,196 86,138 134,234" fill="#F8FAFC" stroke="#1E293B" stroke-width="12" stroke-linejoin="round"/>
+  <!-- Chibi Head -->
+  <circle cx="256" cy="216" r="96" fill="#FDE68A" stroke="#1E293B" stroke-width="14"/>
+  <!-- Helmet -->
+  <path d="M156 196 A102 102 0 0 1 356 196 Z" fill="#2563EB" stroke="#1E293B" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M188 158 Q224 128 272 132" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.65"/>
+  <!-- Eyes & Blush -->
+  <ellipse cx="226" cy="222" rx="14" ry="18" fill="#0F172A"/>
+  <ellipse cx="286" cy="222" rx="14" ry="18" fill="#0F172A"/>
+  <circle cx="231" cy="215" r="5.5" fill="#FFFFFF"/>
+  <circle cx="291" cy="215" r="5.5" fill="#FFFFFF"/>
+  <ellipse cx="198" cy="248" rx="18" ry="11" fill="#FB7185" opacity="0.65"/>
+  <ellipse cx="314" cy="248" rx="18" ry="11" fill="#FB7185" opacity="0.65"/>
+  <path d="M238 256 Q256 274 274 256" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="round"/>
+  <!-- Body Armor -->
+  <rect x="176" y="316" width="160" height="124" rx="40" fill="#3B82F6" stroke="#1E293B" stroke-width="14"/>
+  <!-- Shield -->
+  <circle cx="172" cy="378" r="52" fill="#0EA5E9" stroke="#1E293B" stroke-width="12"/>
+  <circle cx="172" cy="378" r="22" fill="#FEF3C7"/>
+  <!-- Golden Sword -->
+  <polygon points="364,158 386,120 408,158 408,326 364,326" fill="#FACC15" stroke="#1E293B" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="342" y="320" width="88" height="32" rx="10" fill="#B45309" stroke="#1E293B" stroke-width="10"/>
+</svg>

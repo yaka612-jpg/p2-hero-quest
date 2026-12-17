@@ -1,0 +1,18 @@
+{
+  "name": "小二勇者遠征團",
+  "short_name": "小二勇者",
+  "description": "香港小二教學遊戲：300題＋無限題庫、六大世界魔王戰、鍛造進化與圖鑑成就",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFDF7",
+  "theme_color": "#F59E0B",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
