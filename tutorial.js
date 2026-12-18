@@ -11,11 +11,11 @@ window.P2Tutorial = (function () {
     },
     {
       title: '2. 儲能打怪',
-      caption: '第二步：答啱夠 3 題就可以出擊森林打怪獸！左手撳「⬆️ 跳躍（連撳二段跳）」跨過障礙，右手撳「⚔️ 攻擊」射劍氣！'
+      caption: '第二步：答啱夠 3 題滿格亮燈就可以出擊森林打怪獸！左手撳「⬆️ 跳躍（連撳二段跳）」跨過障礙，右手撳「⚔️ 攻擊」射劍氣！'
     },
     {
-      title: '3. 小休破王',
-      caption: '第三步：答錯會即刻顯示「💡 小貼士」；如果連續答錯 3 題會小休 30 秒冷靜溫習再戰！儲夠條件仲可挑戰六大章節魔王！'
+      title: '3. 思考補答',
+      caption: '第三步：答錯一題會即刻顯示「💡 小貼士」並等 20 秒思考，倒數完再補答呢題過關！條件齊備後仲會亮燈提示挑戰魔王！'
     },
     {
       title: '4. 鍛造進化',
@@ -267,9 +267,9 @@ window.P2Tutorial = (function () {
     ctx.fillStyle = '#92400E';
     ctx.font = '900 14px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('💡 小貼士：連錯 3 題會休息 30 秒溫習，答啱 3 題隨時出擊！', 44, 52);
+    ctx.fillText('💡 小貼士：答錯睇貼士等 20 秒補答；答啱 3 題亮燈即可出擊！', 44, 52);
     ctx.fillStyle = '#16A34A';
-    ctx.fillText('🏰 魔王問答戰：連續答中打破 👑 巨型史萊姆國王護盾！', 44, 78);
+    ctx.fillText('🏰 魔王問答戰：跑步＋答題條件齊備即亮燈提示挑機！', 44, 78);
   }
 
   function drawScene3(ctx, w, h, t) {

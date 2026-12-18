@@ -56,7 +56,7 @@
       </div>
 
       <div class="primary-actions-dock" aria-label="常用冒險捷徑">
-        <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm">🔒 出擊 (0/3)</button>
+        <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm sortie-locked"><span id="p2-sortie-label">🔒 出擊 (0/3)</span><span id="sortie-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
         <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">⚒️ 鍛造</button>
         <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
         <button id="btn-open-map" type="button" class="btn btn-sm icon-top-btn">🗺️ 地圖<span id="map-dot" class="red-dot hidden"></span></button>
@@ -114,7 +114,7 @@
             <div id="chapter-start-pill" class="chapter-start-sub">🚩 出發點：0 米</div>
           </div>
           <div class="chapter-banner-actions">
-            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm">🏰 魔王戰</button>
+            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm icon-top-btn"><span id="p2-boss-btn-label">🏰 魔王戰</span><span id="boss-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
           </div>
         </div>
         <div class="chapter-prog-row">
@@ -146,8 +146,8 @@
 
         <div id="rest-cooldown-box" class="rest-cooldown-box hidden" role="status">
           <div class="rest-cooldown-head">
-            <span>🛌 連續 3 題唔中，勇者小休冷靜思考一下（唔好亂撳呀！）</span>
-            <strong id="rest-timer-sec">30s</strong>
+            <span>🛌 答錯咗！睇實下面小貼士思考 20 秒，倒數完再補答呢題！</span>
+            <strong id="rest-timer-sec">20s</strong>
           </div>
           <div class="progress-track">
             <div id="rest-timer-bar" class="progress-fill rest" style="width:100%;"></div>
@@ -315,8 +315,9 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="role-title">🎭 勇者角色館（切換人物 &amp; 必殺技）</h2>
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <span style="font-weight:800;">💰 <span id="role-coins-display">0</span></span>
+          <button id="btn-role-reset" type="button" class="btn btn-sm btn-reset-danger">🔄 重設角色</button>
           <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
         </div>
       </div>
@@ -352,7 +353,7 @@
 
       <!-- Parent Math Gate -->
       <div id="parent-gate">
-        <p style="margin-top:0;font-weight:700;">為免小朋友誤改設定，請先回答家長算式鎖：</p>
+        <p style="margin-top:0;font-weight:700;">為免小朋友誤改設定，請先回答家長三位數乘法算式鎖：</p>
         <p id="parent-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:8px 0 10px;"></p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <input id="parent-gate-input" type="number" class="form-field" style="max-width:160px;" placeholder="輸入答案數字" />
@@ -531,6 +532,7 @@
         <button id="btn-open-tutorial" type="button" class="btn btn-primary">🎬 動畫玩法教學</button>
         <button id="btn-mute" type="button" class="btn" aria-label="開關音效">🔊 音效：開</button>
         <button id="btn-open-parent" type="button" class="btn">👨‍👩‍👧 家長專區 / VIP 會員</button>
+        <button id="btn-open-reset" type="button" class="btn btn-reset-danger">🔄 重設角色進度</button>
       </div>
     </div>
   </div>
@@ -556,6 +558,24 @@
         <button id="btn-download-showoff" type="button" class="btn btn-amber">📥 儲存相片到本地 (PNG)</button>
         <button id="btn-share-showoff" type="button" class="btn btn-primary hidden">📤 分享相片</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Character Reset Confirmation Modal (3-digit × 3-digit Math Lock) -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="reset-modal-title">🔄 重設勇者角色進度</h2>
+        <button id="btn-close-reset" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p style="margin:0 0 8px;font-weight:700;color:#7f1d1d;">注意：此操作會重設目前勇者等級、金幣、裝備、寵物與章節進度為 Lv.1！</p>
+      <p style="margin:0 0 6px;font-weight:700;">為防止小朋友誤觸，請先完成三位數乘三位數驗證題：</p>
+      <p id="reset-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:6px 0 10px;color:#0f172a;"></p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="reset-gate-input" type="number" class="form-field" style="max-width:170px;" placeholder="輸入三位數乘法積" />
+        <button id="btn-confirm-reset" type="button" class="btn btn-reset-danger">🗑️ 確認重設為 Lv.1</button>
+      </div>
+      <p id="reset-gate-error" class="hidden" style="color:#dc2626;font-weight:800;margin:8px 0 0;"></p>
     </div>
   </div>
 

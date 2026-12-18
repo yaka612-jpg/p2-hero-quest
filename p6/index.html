@@ -57,7 +57,7 @@
       </div>
 
       <div class="primary-actions-dock" aria-label="常用出擊與強化捷徑">
-        <button id="btn-launch-sortie" type="button" class="btn btn-cyan btn-sm">🔒 出擊 <span id="sortie-btn-charge">(0/3)</span></button>
+        <button id="btn-launch-sortie" type="button" class="btn btn-cyan btn-sm sortie-locked">🔒 出擊 <span id="sortie-btn-charge">(0/3)</span><span id="sortie-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
         <button id="btn-mock-exam" type="button" class="btn btn-violet btn-sm">🏆 模擬考</button>
         <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">🔧 武裝</button>
         <button id="btn-open-roles" type="button" class="btn btn-sm">⚡ 職業</button>
@@ -117,7 +117,7 @@
             <div id="chapter-start-pill" class="chapter-start-sub">🚩 傳送座標：0 米</div>
           </div>
           <div class="chapter-banner-actions">
-            <button id="btn-boss-quiz" type="button" class="btn btn-rose btn-sm">👹 魔神戰</button>
+            <button id="btn-boss-quiz" type="button" class="btn btn-rose btn-sm icon-top-btn"><span id="p6-boss-btn-label">👹 魔神戰</span><span id="boss-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
             <button id="btn-open-map" type="button" class="btn btn-amber btn-sm icon-top-btn">🗺️ 戰區<span id="map-dot" class="red-dot hidden"></span></button>
           </div>
         </div>
@@ -397,8 +397,9 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="role-title">⚡ 覺醒職業資料庫（切換角色 &amp; 奧義）</h2>
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <span style="font-weight:800;">💠 <span id="role-coins-display">0</span></span>
+          <button id="btn-role-reset" type="button" class="btn btn-sm btn-reset-danger">🔄 重設角色</button>
           <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
         </div>
       </div>
@@ -433,7 +434,7 @@
       </div>
 
       <div id="parent-gate">
-        <p style="margin-top:0;font-weight:700;">為免誤改高階設定，請先回答家長驗證鎖：</p>
+        <p style="margin-top:0;font-weight:700;">為免誤改高階設定，請先回答家長三位數乘法驗證鎖：</p>
         <p id="parent-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:8px 0 10px;"></p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <input id="parent-gate-input" type="number" class="form-field" style="max-width:160px;" placeholder="輸入答案數字" />
@@ -611,6 +612,7 @@
         <button id="btn-open-tutorial" type="button" class="btn btn-cyan">🎬 戰術動畫教學</button>
         <button id="btn-mute" type="button" class="btn" aria-label="開關音效">🔊 音效：開</button>
         <button id="btn-open-parent" type="button" class="btn">👨‍👩‍👧 家長專區 / VIP 會員</button>
+        <button id="btn-open-reset" type="button" class="btn btn-reset-danger">🔄 重設角色進度</button>
       </div>
     </div>
   </div>
@@ -636,6 +638,24 @@
         <button id="btn-download-showoff" type="button" class="btn btn-violet">📥 儲存相片到本地 (PNG)</button>
         <button id="btn-share-showoff" type="button" class="btn btn-cyan hidden">📤 分享相片</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Character Reset Confirmation Modal (3-digit × 3-digit Math Lock) -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="reset-modal-title">🔄 重設學員角色進度</h2>
+        <button id="btn-close-reset" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p style="margin:0 0 8px;font-weight:700;color:#be123c;">注意：此操作會將目前小六呈分版等級、星穹晶幣、武裝與戰區進度重設為 Lv.1！</p>
+      <p style="margin:0 0 6px;font-weight:700;">為防止誤觸重設，請先完成三位數乘三位數驗證題：</p>
+      <p id="reset-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:6px 0 10px;color:#0f172a;font-family:var(--font-mono);"></p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="reset-gate-input" type="number" class="form-field" style="max-width:170px;" placeholder="輸入三位數乘法積" />
+        <button id="btn-confirm-reset" type="button" class="btn btn-reset-danger">🗑️ 確認重設為 Lv.1</button>
+      </div>
+      <p id="reset-gate-error" class="hidden" style="color:#e11d48;font-weight:800;margin:8px 0 0;"></p>
     </div>
   </div>
 

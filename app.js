@@ -335,6 +335,9 @@
       wrongStreak: 0,
       sortieCharge: 0,
       restUntil: 0,
+      pendingMakeupQuestion: null,
+      eliminatedIndices: [],
+      bossReadyNotified: {},
       maxQuizStreak: 0,
       totalAnsweredRight: 0,
       studyStreak: 1,
@@ -406,7 +409,15 @@
     }
     if (typeof st.wrongStreak !== 'number') st.wrongStreak = 0;
     if (typeof st.sortieCharge !== 'number') st.sortieCharge = 0;
+    st.sortieCharge = Math.max(0, Math.min(3, st.sortieCharge));
     if (typeof st.restUntil !== 'number') st.restUntil = 0;
+    if (!st.pendingMakeupQuestion || typeof st.pendingMakeupQuestion !== 'object' || !Array.isArray(st.pendingMakeupQuestion.options)) {
+      st.pendingMakeupQuestion = null;
+    }
+    if (!Array.isArray(st.eliminatedIndices)) st.eliminatedIndices = [];
+    if (!st.bossReadyNotified || typeof st.bossReadyNotified !== 'object') {
+      st.bossReadyNotified = {};
+    }
     if (!st.gearLevels || typeof st.gearLevels !== 'object') st.gearLevels = {};
     (st.ownedGear || []).forEach((id) => {
       if (!st.gearLevels[id]) st.gearLevels[id] = 1;
@@ -511,12 +522,24 @@
     chapterProgMeters: document.getElementById('chapter-prog-meters'),
     chapterProgBoss: document.getElementById('chapter-prog-boss'),
     btnBossQuiz: document.getElementById('btn-boss-quiz'),
+    p2BossBtnLabel: document.getElementById('p2-boss-btn-label'),
+    bossReadyDot: document.getElementById('boss-ready-dot'),
     btnOpenMap: document.getElementById('btn-open-map'),
     mapDot: document.getElementById('map-dot'),
 
     btnOpenShowoff: document.getElementById('btn-open-showoff'),
     btnOpenMore: document.getElementById('btn-open-more'),
     btnVoluntaryRun: document.getElementById('btn-voluntary-run'),
+    p2SortieLabel: document.getElementById('p2-sortie-label'),
+    sortieReadyDot: document.getElementById('sortie-ready-dot'),
+    btnRoleReset: document.getElementById('btn-role-reset'),
+    btnOpenReset: document.getElementById('btn-open-reset'),
+    resetModal: document.getElementById('reset-modal'),
+    btnCloseReset: document.getElementById('btn-close-reset'),
+    resetGatePrompt: document.getElementById('reset-gate-prompt'),
+    resetGateInput: document.getElementById('reset-gate-input'),
+    btnConfirmReset: document.getElementById('btn-confirm-reset'),
+    resetGateError: document.getElementById('reset-gate-error'),
     btnOpenRoles: document.getElementById('btn-open-roles'),
     btnOpenBestiary: document.getElementById('btn-open-bestiary'),
     bestiaryDot: document.getElementById('bestiary-dot'),
@@ -815,12 +838,34 @@
     return DAILY_QUEST_DEFS.filter((q) => (state.daily[q.metric] || 0) >= q.target && !state.daily.claimed.includes(q.id)).length;
   }
 
+  function isChapterBossReady(ch) {
+    if (!ch) return false;
+    const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+    const metOk = (state.bestMeters || 0) >= ch.targetMeters;
+    const bossOk = Boolean((state.bossQuizCleared || {})[ch.id]);
+    return ansOk && metOk && !bossOk;
+  }
+
+  function checkBossReadyToast() {
+    const frontier = getFrontierChapter();
+    if (!frontier || !isChapterBossReady(frontier)) return false;
+    if (!state.bossReadyNotified || typeof state.bossReadyNotified !== 'object') {
+      state.bossReadyNotified = {};
+    }
+    if (state.bossReadyNotified[frontier.id]) return false;
+    state.bossReadyNotified[frontier.id] = true;
+    saveState();
+    showToast(`🔥 條件已達標！隨時可撳「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`);
+    return true;
+  }
+
   function renderChapterBanner() {
     const frontier = getFrontierChapter();
     const startCh = getSelectedStartChapter();
     const ansOk = (state.totalAnsweredRight || 0) >= frontier.targetAnswers;
     const metOk = (state.bestMeters || 0) >= frontier.targetMeters;
     const bossOk = Boolean((state.bossQuizCleared || {})[frontier.id]);
+    const bossReady = ansOk && metOk && !bossOk;
 
     el.chapterBannerTitle.textContent = `📍 ${frontier.title}`;
     el.chapterStartPill.textContent = `🚩 出發點：${startCh.title.split('：')[1] || startCh.title}（${startCh.startMeter} 米）`;
@@ -831,8 +876,17 @@
     el.chapterProgMeters.textContent = `🏃 ${Math.min(state.bestMeters || 0, frontier.targetMeters)}/${frontier.targetMeters}m`;
     el.chapterProgMeters.classList.toggle('done', metOk);
 
-    el.chapterProgBoss.textContent = bossOk ? '🏰 ✅' : `🏰 ${frontier.quizUnlockAnswers}題戰王`;
+    el.chapterProgBoss.textContent = bossOk ? '🏰 ✅' : bossReady ? '🔥 條件已齊！' : '🏰 待達標';
     el.chapterProgBoss.classList.toggle('done', bossOk);
+
+    el.chapterBanner.classList.toggle('boss-ready-banner', bossReady);
+    el.btnBossQuiz.classList.toggle('boss-ready-glow', bossReady);
+    if (el.p2BossBtnLabel) {
+      el.p2BossBtnLabel.textContent = bossReady ? '🔥 可戰魔王！' : '🏰 魔王戰';
+    }
+    if (el.bossReadyDot) {
+      el.bossReadyDot.classList.toggle('hidden', !bossReady);
+    }
 
     const mClaim = countMapClaimable();
     el.mapDot.textContent = '';
@@ -853,7 +907,8 @@
     const { maxHp, atk } = getHeroStats();
     const needed = expNeeded(state.level);
     const pct = Math.min(100, Math.round((state.exp / needed) * 100));
-    const charge = Math.min(5, state.sortieCharge || 0);
+    const charge = Math.min(3, Math.max(0, state.sortieCharge || 0));
+    const sortieReady = charge >= 3;
 
     el.playerNameText.textContent = (state.playerName && state.playerName.trim()) || '小勇者';
     el.heroLevelBadge.textContent = `Lv.${state.level}`;
@@ -869,10 +924,18 @@
     el.expText.textContent = `${state.exp}/${needed}`;
     el.expBar.style.width = `${pct}%`;
 
-    el.p2ChargeText.textContent = charge < 3 ? `${charge}/3 題出擊` : `${charge}/5 已備戰`;
-    el.p2ChargeBar.style.width = `${Math.min(100, Math.round((charge / 5) * 100))}%`;
-    el.btnVoluntaryRun.textContent = charge < 3 ? `🔒 出擊 (${charge}/3)` : charge >= 5 ? '🔥 滿載出擊' : `🏃 出擊 (${charge}/5)`;
-    el.btnVoluntaryRun.style.opacity = charge < 3 ? '0.82' : '1';
+    el.p2ChargeText.textContent = sortieReady ? '⚡ 3/3 已滿格（可出擊！）' : `${charge}/3 題出擊`;
+    el.p2ChargeBar.style.width = `${Math.min(100, Math.round((charge / 3) * 100))}%`;
+    el.p2ChargeBar.classList.toggle('charge-ready', sortieReady);
+    if (el.p2SortieLabel) {
+      el.p2SortieLabel.textContent = sortieReady ? '🔥 出擊！ (3/3)' : `🔒 出擊 (${charge}/3)`;
+    }
+    el.btnVoluntaryRun.classList.toggle('sortie-locked', !sortieReady);
+    el.btnVoluntaryRun.classList.toggle('sortie-ready-glow', sortieReady);
+    el.btnVoluntaryRun.style.opacity = '';
+    if (el.sortieReadyDot) {
+      el.sortieReadyDot.classList.toggle('hidden', !sortieReady);
+    }
 
     el.heroWeaponTier.textContent = getWeaponTierLabel(state.level);
     el.btnDifficultyMode.textContent = getDifficultyButtonLabel();
@@ -982,6 +1045,10 @@
     el.questionStarsTag.textContent = s === 3 ? '⭐⭐⭐ 挑戰' : s === 2 ? '⭐⭐ 進階' : '⭐ 初階';
   }
 
+  function hasActiveMakeup() {
+    return Boolean(state.pendingMakeupQuestion && Array.isArray(state.pendingMakeupQuestion.options));
+  }
+
   function isResting() {
     return (state.restUntil || 0) > Date.now();
   }
@@ -1001,20 +1068,26 @@
       nextAfterMissTimer = null;
     }
     el.restCooldownBox.classList.remove('hidden');
+    el.retryBanner.classList.add('hidden');
     el.optionBtns.forEach((btn) => { btn.disabled = true; });
     const tick = () => {
       const remMs = Math.max(0, (state.restUntil || 0) - Date.now());
       const sec = Math.ceil(remMs / 1000);
       el.restTimerSec.textContent = `${sec}s`;
-      el.restTimerBar.style.width = `${Math.max(0, Math.min(100, (remMs / 30000) * 100))}%`;
+      el.restTimerBar.style.width = `${Math.max(0, Math.min(100, (remMs / 20000) * 100))}%`;
       if (remMs <= 0) {
         clearRestCooldown();
         state.restUntil = 0;
         saveState();
         renderHeader();
         window.GameAudio.playCorrect();
-        showToast('✨ 休息完畢，勇者充滿力量再出發！');
-        renderQuestion(pickNextQuestion(), false);
+        if (hasActiveMakeup()) {
+          showToast('💡 20 秒提示思考完畢！請補答呢題過關！');
+          renderQuestion(state.pendingMakeupQuestion, true);
+        } else {
+          showToast('✨ 休息完畢，繼續答題吧！');
+          renderQuestion(pickNextQuestion(), false);
+        }
       }
     };
     tick();
@@ -1027,7 +1100,8 @@
       nextAfterMissTimer = null;
     }
     currentQuestion = q;
-    isRetryMode = retryFlag;
+    const makeupMode = Boolean(retryFlag || hasActiveMakeup());
+    isRetryMode = makeupMode;
     const restingNow = isResting();
     quizLocked = restingNow;
 
@@ -1037,11 +1111,13 @@
     el.streakPill.textContent = `🔥 ${state.streak}`;
     el.questionText.textContent = q.q;
 
-    el.retryBanner.classList.toggle('hidden', !retryFlag);
-    el.weaknessModeBanner.classList.toggle('hidden', activeSubject !== 'weakness' || retryFlag);
-    el.hintBox.classList.toggle('hidden', !(retryFlag && q.hint));
-    if (retryFlag && q.hint) {
-      el.hintText.textContent = q.hint;
+    el.retryBanner.textContent = '💡 補答時間！睇實下面小貼士，揀選正確答案過關！';
+    el.retryBanner.classList.toggle('hidden', restingNow || !makeupMode);
+    el.weaknessModeBanner.classList.toggle('hidden', activeSubject !== 'weakness' || makeupMode);
+    const showHint = Boolean(makeupMode || restingNow);
+    el.hintBox.classList.toggle('hidden', !showHint);
+    if (showHint) {
+      el.hintText.textContent = q.hint || '再細心諗一諗題目關鍵字！';
     }
 
     el.quizFeedback.classList.add('hidden');
@@ -1049,9 +1125,12 @@
     el.quizFeedback.innerHTML = '';
 
     const letters = ['A', 'B', 'C', 'D'];
+    const eliminated = makeupMode && Array.isArray(state.eliminatedIndices) ? state.eliminatedIndices : [];
     el.optionBtns.forEach((btn, idx) => {
-      btn.disabled = restingNow;
+      const wasWrong = eliminated.includes(idx);
       btn.classList.remove('correct', 'wrong');
+      if (wasWrong) btn.classList.add('wrong');
+      btn.disabled = restingNow || wasWrong;
       btn.querySelector('.option-letter').textContent = letters[idx];
       btn.querySelector('.option-label').textContent = q.options[idx] || '';
     });
@@ -1075,7 +1154,11 @@
 
       state.streak += 1;
       state.wrongStreak = 0;
-      state.sortieCharge = Math.min(5, (state.sortieCharge || 0) + 1);
+      state.pendingMakeupQuestion = null;
+      state.eliminatedIndices = [];
+      state.restUntil = 0;
+      pendingRetryQuestion = null;
+      state.sortieCharge = Math.min(3, (state.sortieCharge || 0) + 1);
       state.maxQuizStreak = Math.max(state.maxQuizStreak || 0, state.streak);
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
       syncDailyRollover(state);
@@ -1113,6 +1196,7 @@
 
       saveState();
       renderHeader();
+      const bossJustReady = checkBossReadyToast();
 
       el.quizFeedback.className = 'quiz-feedback success';
       const prefix = isWeaknessDrill ? '⚡ 錯題特訓雙倍 EXP！' : '✅ 答啱咗！';
@@ -1126,10 +1210,8 @@
         showToast(`🌟 恭喜升級！Lv.${state.level} ${getHeroTitle(state.level)}（體力與劍氣全面提升！）`);
       } else if (clearedDeck) {
         showToast('🎉 錯題本已經清零晒！所有弱點全部掌握！');
-      } else if (state.sortieCharge === 3) {
-        showToast('🏃 已答啱 3 題儲滿出擊能量！隨時撳「🏃 出擊」打怪獸啦！');
-      } else if (state.sortieCharge >= 5) {
-        showToast('🔥 能量滿載 5/5！下場出擊直接滿必殺技開局！');
+      } else if (state.sortieCharge >= 3 && !bossJustReady) {
+        showToast('🔥 已答啱 3 題儲滿出擊能量！隨時撳發光「🔥 出擊！」衝去打怪獸啦！');
       }
 
       setTimeout(() => {
@@ -1143,12 +1225,18 @@
       }, 950);
     } else {
       el.optionBtns[selectedIndex].classList.add('wrong');
-      if (el.optionBtns[q.answer]) el.optionBtns[q.answer].classList.add('correct');
       window.GameAudio.playWrongAlert();
 
       state.streak = 0;
       state.wrongStreak = (state.wrongStreak || 0) + 1;
       pendingRetryQuestion = null;
+
+      if (!Array.isArray(state.eliminatedIndices)) state.eliminatedIndices = [];
+      if (!state.eliminatedIndices.includes(selectedIndex)) {
+        state.eliminatedIndices.push(selectedIndex);
+      }
+      state.pendingMakeupQuestion = q;
+      state.restUntil = Date.now() + 20000;
 
       if (!state.reviewDeckIds.includes(q.id)) {
         state.reviewDeckIds.push(q.id);
@@ -1157,55 +1245,27 @@
         state.dynamicReviewQuestions.unshift(q);
         if (state.dynamicReviewQuestions.length > 30) state.dynamicReviewQuestions.length = 30;
       }
-      state.weaknessLog.unshift({
-        id: q.id,
-        subject: q.subject,
-        topic: q.topic,
-        q: q.q,
-        timestamp: Date.now()
-      });
-      if (state.weaknessLog.length > 25) state.weaknessLog.length = 25;
-
-      if (q.hint) {
-        el.hintText.textContent = q.hint;
-        el.hintBox.classList.remove('hidden');
+      if (!state.weaknessLog[0] || state.weaknessLog[0].id !== q.id) {
+        state.weaknessLog.unshift({
+          id: q.id,
+          subject: q.subject,
+          topic: q.topic,
+          q: q.q,
+          timestamp: Date.now()
+        });
+        if (state.weaknessLog.length > 25) state.weaknessLog.length = 25;
       }
 
-      if (state.wrongStreak >= 3) {
-        state.wrongStreak = 0;
-        state.restUntil = Date.now() + 30000;
-        saveState();
-        renderHeader();
-
-        el.quizFeedback.className = 'quiz-feedback sortie';
-        el.quizFeedback.innerHTML = `<span>🛌 正確答案：「${escapeHtml(q.options[q.answer])}」！已連錯 3 題，先小休 30 秒睇貼士再答！</span>`;
-        el.quizFeedback.classList.remove('hidden');
-        startRestCooldown();
-        return;
-      }
+      el.hintText.textContent = q.hint || '再細心諗一諗題目關鍵字！';
+      el.hintBox.classList.remove('hidden');
+      el.retryBanner.classList.add('hidden');
+      el.quizFeedback.classList.add('hidden');
+      el.quizFeedback.className = 'quiz-feedback hidden';
+      el.quizFeedback.innerHTML = '';
 
       saveState();
       renderHeader();
-
-      el.quizFeedback.className = 'quiz-feedback sortie';
-      el.quizFeedback.innerHTML = `
-        <span>❌ 正確答案：「${escapeHtml(q.options[q.answer])}」（連錯 ${state.wrongStreak}/3 題）</span>
-        <button id="btn-next-after-miss" type="button" class="btn btn-primary btn-sm">➡️ 下一題</button>
-      `;
-      el.quizFeedback.classList.remove('hidden');
-
-      const goNext = () => {
-        if (nextAfterMissTimer) {
-          clearTimeout(nextAfterMissTimer);
-          nextAfterMissTimer = null;
-        }
-        if (!el.quizScreen.classList.contains('hidden') && !isResting()) {
-          renderQuestion(pickNextQuestion(), false);
-        }
-      };
-      const nextBtn = document.getElementById('btn-next-after-miss');
-      if (nextBtn) nextBtn.addEventListener('click', goNext);
-      nextAfterMissTimer = setTimeout(goNext, 2500);
+      startRestCooldown();
     }
   }
 
@@ -1245,6 +1305,7 @@
 
       saveState();
       renderHeader();
+      checkBossReadyToast();
 
       el.summaryMeters.textContent = `${result.meters} 米`;
       el.summaryKills.textContent = `${result.kills} 隻`;
@@ -1254,7 +1315,12 @@
 
       const nextHp = 100 + state.level * 30 + getGearBonuses().hpBonus;
       const nextAtk = 12 + state.level * 7 + getGearBonuses().atkBonus;
-      el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題又可以衝刺（下級體力 ${nextHp} · 攻擊 ${nextAtk}），仲可以鍛造強化裝備！`;
+      const frontier = getFrontierChapter();
+      if (isChapterBossReady(frontier)) {
+        el.summaryPowerTip.textContent = `🔥 跑步與答題條件已齊備！返學堂撳發光「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`;
+      } else {
+        el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題儲滿能量又可以衝刺（下級體力 ${nextHp} · 攻擊 ${nextAtk}），仲可以鍛造強化裝備！`;
+      }
 
       el.summaryLead.textContent = `勇者今次衝咗 ${result.meters} 米！返學堂繼續答題賺 EXP 升級啦！`;
 
@@ -1270,7 +1336,7 @@
       clearTimeout(sortieTimer);
       sortieTimer = null;
     }
-    const wasMaxCharge = (state.sortieCharge || 0) >= 5;
+    const wasMaxCharge = (state.sortieCharge || 0) >= 3;
     state.sortieCharge = 0;
     saveState();
     renderHeader();
@@ -1326,7 +1392,8 @@
         const startBtn = isStart
           ? '<span class="chapter-pill done">🚩 目前出發點</span>'
           : `<button type="button" class="btn btn-sm btn-primary" data-set-start="${ch.id}">🚩 設為出發點 (${ch.startMeter}m)</button>`;
-        const duelBtn = `<button type="button" class="btn btn-sm btn-coral" data-start-duel="${ch.id}">${bossOk ? '🏰 再戰魔王' : '🏰 挑戰魔王問答'}</button>`;
+        const bossReady = ansOk && metOk && !bossOk;
+        const duelBtn = `<button type="button" class="btn btn-sm btn-coral${bossReady ? ' boss-ready-glow' : ''}" data-start-duel="${ch.id}">${bossOk ? '🏰 再戰魔王' : bossReady ? '🔥 可戰魔王！' : '🏰 挑戰魔王問答'}</button>`;
         const claimBtn = cleared && !claimed
           ? `<button type="button" class="btn btn-sm btn-amber" data-claim-chapter="${ch.id}">🎁 領取通關大獎 +${ch.rewardCoins}💰</button>`
           : cleared
@@ -1564,7 +1631,11 @@
 
   function openBossQuiz(targetChapter) {
     if (isResting()) {
-      showToast(`🛌 小休溫習中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒先可以挑戰魔王戰！`);
+      showToast(`🛌 睇緊提示思考中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，倒數完再補答先可以挑戰魔王戰！`);
+      return;
+    }
+    if (hasActiveMakeup()) {
+      showToast('💡 請先完成目前呢題補答，再挑戰魔王戰！');
       return;
     }
     const ch = targetChapter || getFrontierChapter();
@@ -1572,9 +1643,10 @@
       showToast(`🔒 請先解鎖「${ch.title}」！`);
       return;
     }
-    const rightCount = state.totalAnsweredRight || 0;
-    if (rightCount < ch.quizUnlockAnswers) {
-      showToast(`📚 再答啱 ${ch.quizUnlockAnswers - rightCount} 題（目前 ${rightCount}/${ch.quizUnlockAnswers}）即可挑戰「${ch.bossName}」問答決戰！`);
+    const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+    const metOk = (state.bestMeters || 0) >= ch.targetMeters;
+    if ((!ansOk || !metOk) && !(state.bossQuizCleared || {})[ch.id]) {
+      showToast(`🏰 需先達成跑步及答題目標（📝 ${Math.min(state.totalAnsweredRight || 0, ch.targetAnswers)}/${ch.targetAnswers} · 🏃 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m），達標後會亮燈提示挑戰「${ch.bossName}」！`);
       return;
     }
     clearBossQuizTimer();
@@ -2052,11 +2124,30 @@
     }
   });
 
-  // ==================== Parent Zone Modal ====================
+  // ==================== Parent Zone & Character Reset Lock (3-digit x 3-digit) ====================
+  let resetGatePair = [123, 456];
+
+  function generate3DigitPair() {
+    const pick = () => {
+      let n = 112 + Math.floor(Math.random() * 788);
+      if (n % 10 === 0) n += 3;
+      return n;
+    };
+    return [pick(), pick()];
+  }
+
+  function openResetModal() {
+    if (!el.resetModal) return;
+    resetGatePair = generate3DigitPair();
+    el.resetGatePrompt.textContent = `${resetGatePair[0]} × ${resetGatePair[1]} = ?`;
+    el.resetGateInput.value = '';
+    el.resetGateError.classList.add('hidden');
+    el.resetModal.classList.remove('hidden');
+  }
+
   function openParentModal() {
     if (!parentUnlocked) {
-      const pairs = [[12, 3], [14, 3], [15, 4], [16, 3]];
-      parentGatePair = pairs[Math.floor(Math.random() * pairs.length)];
+      parentGatePair = generate3DigitPair();
       el.parentGatePrompt.textContent = `${parentGatePair[0]} × ${parentGatePair[1]} = ?`;
       el.parentGateInput.value = '';
       el.parentGateError.classList.add('hidden');
@@ -2153,8 +2244,12 @@
 
   el.subjectTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
-      if (isRetryMode && pendingRetryQuestion) {
-        showToast('💡 請先完成剛才遠征帶返嚟嘅題目升級再轉科喔！');
+      if (isResting()) {
+        showToast(`🛌 睇緊提示思考中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，倒數完再補答先轉科！`);
+        return;
+      }
+      if (hasActiveMakeup() || (isRetryMode && pendingRetryQuestion)) {
+        showToast('💡 請先完成目前呢題補答再轉科喔！');
         return;
       }
       activeSubject = tab.dataset.subject;
@@ -2164,6 +2259,10 @@
   });
 
   el.btnDifficultyMode.addEventListener('click', () => {
+    if (isResting() || hasActiveMakeup()) {
+      showToast('💡 請先完成目前題目補答再切換難度喔！');
+      return;
+    }
     const order = ['auto', '1', '2', '3'];
     const next = order[(order.indexOf(state.difficultyMode) + 1) % order.length];
     state.difficultyMode = next;
@@ -2189,7 +2288,11 @@
   el.btnVoluntaryRun.addEventListener('click', () => {
     if (!el.runnerScreen.classList.contains('hidden')) return;
     if (isResting()) {
-      showToast(`🛌 小休倒數仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，休息完先出擊！`);
+      showToast(`🛌 睇緊提示思考中（仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒），倒數完補答先可以出擊！`);
+      return;
+    }
+    if (hasActiveMakeup()) {
+      showToast('💡 請先完成呢一題補答再出擊打怪獸呀！');
       return;
     }
     if ((state.sortieCharge || 0) < 3) {
@@ -2227,7 +2330,9 @@
     el.chapterBanner.classList.remove('hidden');
     el.quizScreen.classList.remove('hidden');
 
-    if (currentRunWasPenalty && pendingRetryQuestion) {
+    if (hasActiveMakeup()) {
+      renderQuestion(state.pendingMakeupQuestion, true);
+    } else if (currentRunWasPenalty && pendingRetryQuestion) {
       renderQuestion(pendingRetryQuestion, true);
     } else if (!currentQuestion || quizLocked) {
       renderQuestion(pickNextQuestion(), false);
@@ -2290,15 +2395,16 @@
   el.btnCloseParent.addEventListener('click', () => el.parentModal.classList.add('hidden'));
 
   el.btnUnlockParent.addEventListener('click', () => {
-    const val = Number(el.parentGateInput.value.trim());
+    const raw = el.parentGateInput.value.trim();
+    const val = Number(raw);
     const expected = parentGatePair[0] * parentGatePair[1];
-    if (val === expected) {
+    if (raw !== '' && Number.isFinite(val) && val === expected) {
       parentUnlocked = true;
       el.parentGate.classList.add('hidden');
       el.parentDashboard.classList.remove('hidden');
       renderParentDashboard();
     } else {
-      el.parentGateError.textContent = `答案唔啱呀，請再心算 ${parentGatePair[0]} × ${parentGatePair[1]} 試試！`;
+      el.parentGateError.textContent = `答案唔啱呀，請確認 ${parentGatePair[0]} × ${parentGatePair[1]} 的積！（可用直式或計數機）`;
       el.parentGateError.classList.remove('hidden');
     }
   });
@@ -2414,18 +2520,58 @@
   });
 
   el.btnResetSave.addEventListener('click', () => {
-    document.body.classList.remove('runner-active');
-    clearRestCooldown();
-    state = defaultState();
-    pendingRetryQuestion = null;
-    activeSubject = 'all';
-    saveState();
-    renderHeader();
-    updateSubjectTabUI();
-    renderQuestion(pickNextQuestion(), false);
-    renderParentDashboard();
-    showToast('🗑️ 已重設勇者進度為 Lv.1');
+    el.parentModal.classList.add('hidden');
+    openResetModal();
   });
+
+  if (el.btnOpenReset) {
+    el.btnOpenReset.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
+      openResetModal();
+    });
+  }
+
+  if (el.btnRoleReset) {
+    el.btnRoleReset.addEventListener('click', () => {
+      if (el.roleModal) el.roleModal.classList.add('hidden');
+      openResetModal();
+    });
+  }
+
+  if (el.btnCloseReset) {
+    el.btnCloseReset.addEventListener('click', () => {
+      el.resetModal.classList.add('hidden');
+    });
+  }
+
+  if (el.btnConfirmReset) {
+    el.btnConfirmReset.addEventListener('click', () => {
+      const raw = el.resetGateInput.value.trim();
+      const val = Number(raw);
+      const expected = resetGatePair[0] * resetGatePair[1];
+      if (raw === '' || !Number.isFinite(val) || val !== expected) {
+        el.resetGateError.textContent = `❌ 答案唔啱！請重新計算 ${resetGatePair[0]} × ${resetGatePair[1]} 先可以重設角色！`;
+        el.resetGateError.classList.remove('hidden');
+        window.GameAudio.playHurt();
+        return;
+      }
+      el.resetModal.classList.add('hidden');
+      document.body.classList.remove('runner-active');
+      clearRestCooldown();
+      state = defaultState();
+      pendingRetryQuestion = null;
+      activeSubject = 'all';
+      saveState();
+      renderHeader();
+      updateSubjectTabUI();
+      renderQuestion(pickNextQuestion(), false);
+      if (el.parentDashboard && !el.parentDashboard.classList.contains('hidden')) {
+        renderParentDashboard();
+      }
+      window.GameAudio.playLevelUp();
+      showToast('🗑️ 驗證通過！已重設勇者角色進度為 Lv.1');
+    });
+  }
 
   // ==================== More Menu & Showoff Poster (Rename + Local PNG) ====================
   function drawShowoffRect(ctx, x, y, w, h, r) {
@@ -2773,9 +2919,17 @@
   // Boot Game
   renderHeader();
   updateSubjectTabUI();
-  renderQuestion(pickNextQuestion(), false);
-  if (isResting()) {
-    startRestCooldown();
+  if (hasActiveMakeup()) {
+    renderQuestion(state.pendingMakeupQuestion, true);
+    if (isResting()) {
+      startRestCooldown();
+    }
+  } else {
+    if (isResting()) {
+      state.restUntil = 0;
+      saveState();
+    }
+    renderQuestion(pickNextQuestion(), false);
   }
   if (!state.tutorialSeen && window.P2Tutorial) {
     state.tutorialSeen = true;

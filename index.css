@@ -255,6 +255,7 @@ a.btn {
 
 /* Tactile 3D Candy Pill Buttons */
 .btn {
+  position: relative;
   appearance: none;
   border: 2.5px solid #94a3b8;
   background: #ffffff;
@@ -488,6 +489,11 @@ a.btn {
   background: repeating-linear-gradient(-45deg, #0ea5e9 0 10px, #38bdf8 10px 20px);
 }
 
+.progress-fill.charge.charge-ready {
+  background: repeating-linear-gradient(-45deg, #22c55e 0 10px, #4ade80 10px 20px);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
 .progress-fill.rest {
   background: repeating-linear-gradient(-45deg, #8b5cf6 0 10px, #a78bfa 10px 20px);
 }
@@ -498,6 +504,78 @@ a.btn {
 
 .progress-fill.hp.low {
   background: repeating-linear-gradient(-45deg, #dc2626 0 10px, #fb7185 10px 20px);
+}
+
+/* High-Visibility Sortie & Boss Ready Glows + Reset Danger Button */
+.btn.sortie-locked {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #64748b;
+  text-shadow: none;
+  box-shadow: 0 3px 0 #cbd5e1;
+}
+
+@keyframes sortieReadyPulse {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 4px 0 #15803d, 0 0 0 0 rgba(34, 197, 94, 0.55);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.03);
+    box-shadow: 0 4px 0 #15803d, 0 0 14px 4px rgba(34, 197, 94, 0.55);
+  }
+}
+
+.btn.sortie-ready-glow {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  border-color: #14532d;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(20, 83, 45, 0.55);
+  animation: sortieReadyPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ctaPulseGlow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 4px 0 #b45309, 0 0 0 0 rgba(245, 158, 11, 0.65);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 4px 0 #b45309, 0 0 16px 5px rgba(245, 158, 11, 0.65);
+  }
+}
+
+.btn.boss-ready-glow {
+  background: linear-gradient(180deg, #facc15 0%, #f97316 100%);
+  border-color: #b45309;
+  color: #451a03;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  animation: ctaPulseGlow 1.3s ease-in-out infinite;
+}
+
+.chapter-banner.boss-ready-banner {
+  background: linear-gradient(135deg, #fef08a 0%, #fde047 45%, #fed7aa 100%);
+  border-color: #ea580c;
+  box-shadow: 0 5px 0 #c2410c, 0 0 18px rgba(249, 115, 22, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.btn-reset-danger {
+  background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+  border-color: #ef4444;
+  color: #b91c1c;
+  box-shadow: 0 3px 0 #fca5a5;
+}
+
+.btn-reset-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+}
+
+.btn-reset-danger:active:not(:disabled) {
+  box-shadow: 0 1px 0 #fca5a5;
+}
+
+.option-btn.wrong:disabled {
+  opacity: 0.72;
 }
 
 /* 30s Rest Cooldown Box */

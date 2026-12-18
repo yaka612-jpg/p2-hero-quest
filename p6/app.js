@@ -367,6 +367,7 @@
       vipExpiresAt: null,
       selectedStartChapter: 1,
       bossQuizCleared: {},
+      bossReadyNotified: {},
       chaptersClaimed: [],
       achievementsClaimed: [],
       difficultyMode: 'auto',
@@ -422,6 +423,9 @@
           st.vipExpiresAt = sibling.vipExpiresAt || null;
         }
       }
+      if (!st.bossReadyNotified || typeof st.bossReadyNotified !== 'object') {
+        st.bossReadyNotified = {};
+      }
       return st;
     } catch (_) {
       return defaultState();
@@ -441,7 +445,8 @@
   let currentSpeedMult = 1.5;
   let recentIds = [];
   let parentUnlocked = false;
-  let parentGatePair = [18, 7];
+  let parentGatePair = [123, 456];
+  let resetGatePair = [123, 456];
   let activeShopTab = 'gear';
   let activeBestiaryTab = 'monsters';
 
@@ -489,8 +494,10 @@
     btnOpenMore: document.getElementById('btn-open-more'),
     btnLaunchSortie: document.getElementById('btn-launch-sortie'),
     sortieBtnCharge: document.getElementById('sortie-btn-charge'),
+    sortieReadyDot: document.getElementById('sortie-ready-dot'),
     btnMockExam: document.getElementById('btn-mock-exam'),
     btnOpenRoles: document.getElementById('btn-open-roles'),
+    btnRoleReset: document.getElementById('btn-role-reset'),
     btnOpenShop: document.getElementById('btn-open-shop'),
     btnOpenBestiary: document.getElementById('btn-open-bestiary'),
     bestiaryDot: document.getElementById('bestiary-dot'),
@@ -501,6 +508,13 @@
     moreModal: document.getElementById('more-modal'),
     btnCloseMore: document.getElementById('btn-close-more'),
     btnMoreRename: document.getElementById('btn-more-rename'),
+    btnOpenReset: document.getElementById('btn-open-reset'),
+    resetModal: document.getElementById('reset-modal'),
+    btnCloseReset: document.getElementById('btn-close-reset'),
+    resetGatePrompt: document.getElementById('reset-gate-prompt'),
+    resetGateInput: document.getElementById('reset-gate-input'),
+    btnConfirmReset: document.getElementById('btn-confirm-reset'),
+    resetGateError: document.getElementById('reset-gate-error'),
     showoffModal: document.getElementById('showoff-modal'),
     btnCloseShowoff: document.getElementById('btn-close-showoff'),
     playerNameInput: document.getElementById('player-name-input'),
@@ -521,6 +535,8 @@
     chapterBannerTitle: document.getElementById('chapter-banner-title'),
     chapterStartPill: document.getElementById('chapter-start-pill'),
     btnBossQuiz: document.getElementById('btn-boss-quiz'),
+    p6BossBtnLabel: document.getElementById('p6-boss-btn-label'),
+    bossReadyDot: document.getElementById('boss-ready-dot'),
     btnOpenMap: document.getElementById('btn-open-map'),
     mapDot: document.getElementById('map-dot'),
     chapterProgAns: document.getElementById('chapter-prog-ans'),
@@ -724,6 +740,7 @@
 
       saveState();
       renderHeader();
+      checkBossReadyToast();
 
       el.summaryRecordBadge.classList.toggle('hidden', !isNewRecord);
       el.summaryMeters.textContent = `${res.meters} 米`;
@@ -732,7 +749,12 @@
       el.summaryBosses.textContent = `${res.bossesDefeated} 王`;
       el.summaryCoins.textContent = `+${res.coins} 💠`;
       el.summaryLead.textContent = `作戰完成！戰場表現額外獲得 +${bonusExp} ⭐ EXP！`;
-      el.summaryPowerTip.textContent = `戰術提示：答題速度越快疊加高連擊倍率，出擊即可解鎖 Tier III–IV 貫穿劍氣；見敵人紅光時按下「💨 彈反」可慢動作破盾並即時回盾！`;
+      const activeWz = getActiveWarzone();
+      if (isWarzoneBossReady(activeWz)) {
+        el.summaryPowerTip.textContent = `🔥 戰區條件已達標！返答題廳撳發光「🔥 可破魔神！」挑戰「${activeWz.bossName}」（非強制）！`;
+      } else {
+        el.summaryPowerTip.textContent = `戰術提示：答題速度越快疊加高連擊倍率，出擊即可解鎖 Tier III–IV 貫穿劍氣；見敵人紅光時按下「💨 彈反」可慢動作破盾並即時回盾！`;
+      }
 
       const canRevenge = Boolean(lastMissedQuestion && (res.nemesisDefeated || isRevengeMode));
       el.btnRevengeQuiz.classList.toggle('hidden', !canRevenge);
@@ -866,6 +888,27 @@
     return WARZONES.filter((w) => isWarzoneCleared(w) && !state.chaptersClaimed.includes(w.id)).length;
   }
 
+  function isWarzoneBossReady(wz) {
+    if (!wz) return false;
+    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const metOk = (state.bestMeters || 0) >= wz.targetMeters;
+    const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
+    return ansOk && metOk && !bossDone;
+  }
+
+  function checkBossReadyToast() {
+    const wz = getActiveWarzone();
+    if (!wz || !isWarzoneBossReady(wz)) return false;
+    if (!state.bossReadyNotified || typeof state.bossReadyNotified !== 'object') {
+      state.bossReadyNotified = {};
+    }
+    if (state.bossReadyNotified[wz.id]) return false;
+    state.bossReadyNotified[wz.id] = true;
+    saveState();
+    showToast(`🔥 戰區條件已達標！可隨時撳發光「🔥 可破魔神！」挑戰「${wz.bossName}」（非強制）！`);
+    return true;
+  }
+
   function renderHeader() {
     const stats = getHeroStats();
     const od = getOverdriveInfo();
@@ -889,33 +932,53 @@
     el.expBar.style.width = `${Math.min(100, Math.round((state.exp / need) * 100))}%`;
 
     const sortieLocked = state.sortieCharge < 3;
+    const sortieReady = !sortieLocked;
     el.chargeText.textContent = `${Math.min(5, state.sortieCharge)}/5 · ${od.label}`;
     el.chargeBar.style.width = `${Math.min(100, Math.round((state.sortieCharge / 5) * 100))}%`;
+    el.chargeBar.classList.toggle('charge-ready', sortieReady);
     el.btnLaunchSortie.firstChild.nodeValue = sortieLocked
       ? '🔒 出擊 '
       : state.sortieCharge >= 5
         ? '🔥 滿載 '
-        : '⚔️ 出擊 ';
+        : '🔥 出擊！ ';
     el.sortieBtnCharge.textContent = sortieLocked
       ? `(${state.sortieCharge}/3)`
       : state.sortieCharge >= 5
         ? '(MAX)'
         : `(${state.sortieCharge}/5)`;
-    el.btnLaunchSortie.style.opacity = sortieLocked ? '0.82' : '1';
+    el.btnLaunchSortie.classList.toggle('sortie-locked', sortieLocked);
+    el.btnLaunchSortie.classList.toggle('sortie-ready-glow', sortieReady);
+    el.btnLaunchSortie.style.opacity = '';
+    if (el.sortieReadyDot) {
+      el.sortieReadyDot.classList.toggle('hidden', sortieLocked);
+    }
     el.heroWeaponTier.textContent = `連擊倍率 x${od.critMult} · 武裝型態 ${od.label}`;
     el.runnerOverdriveBadge.textContent = `⚡ ${od.label} · 暴擊 x${od.critMult}`;
 
     // Warzone Banner
     const wz = getActiveWarzone();
+    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const metOk = state.bestMeters >= wz.targetMeters;
+    const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
+    const bossReady = ansOk && metOk && !bossDone;
+
     el.chapterBannerTitle.textContent = `📍 ${wz.title}`;
     el.chapterStartPill.textContent = `🚩 傳送座標：${wz.startMeter} 米`;
     el.chapterProgAns.textContent = `📝 ${Math.min(wz.targetAnswers, state.totalAnsweredRight || 0)}/${wz.targetAnswers}`;
-    el.chapterProgAns.classList.toggle('done', (state.totalAnsweredRight || 0) >= wz.targetAnswers);
+    el.chapterProgAns.classList.toggle('done', ansOk);
     el.chapterProgMeters.textContent = `🏃 ${Math.min(wz.targetMeters, state.bestMeters)}/${wz.targetMeters}m`;
-    el.chapterProgMeters.classList.toggle('done', state.bestMeters >= wz.targetMeters);
-    const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
-    el.chapterProgBoss.textContent = bossDone ? '👹 ✅' : '👹 未破盾';
+    el.chapterProgMeters.classList.toggle('done', metOk);
+    el.chapterProgBoss.textContent = bossDone ? '👹 ✅' : bossReady ? '🔥 條件已齊！' : '👹 未破盾';
     el.chapterProgBoss.classList.toggle('done', bossDone);
+
+    el.chapterBanner.classList.toggle('boss-ready-banner', bossReady);
+    el.btnBossQuiz.classList.toggle('boss-ready-glow', bossReady);
+    if (el.p6BossBtnLabel) {
+      el.p6BossBtnLabel.textContent = bossReady ? '🔥 可破魔神！' : '👹 魔神戰';
+    }
+    if (el.bossReadyDot) {
+      el.bossReadyDot.classList.toggle('hidden', !bossReady);
+    }
 
     // Pure Red Notification Dots & Weakness/Custom Tabs
     const achReady = countUnclaimedAchievements();
@@ -1108,6 +1171,7 @@
       grantExp(earnedExp);
       saveState();
       renderHeader();
+      const bossJustReady = checkBossReadyToast();
 
       if (window.GameAudio) {
         if (state.streak >= 2) window.GameAudio.playComboHit(state.streak);
@@ -1118,10 +1182,12 @@
       el.quizFeedback.textContent = `✅ 精準破題！+${earnedExp} EXP · +${earnedCoins} 💠 晶幣（速答 x${currentSpeedMult}${revMult > 1 ? ' · 2x 復仇加倍！' : ''}）`;
       el.quizFeedback.classList.remove('hidden');
 
-      if (state.sortieCharge === 3) {
-        showToast('⚔️ 已儲夠 3/5 題！可隨時按上方「⚔️ 出擊討伐」進入戰場！');
-      } else if (state.sortieCharge >= 5) {
-        showToast('⚡ 出擊充能已滿 MAX！可隨時按上方「🔥 滿載出擊」帶全火力殺入戰場！');
+      if (!bossJustReady) {
+        if (state.sortieCharge === 3) {
+          showToast('🔥 已儲夠 3/5 題！可隨時按發光「🔥 出擊！」殺入戰場！');
+        } else if (state.sortieCharge >= 5) {
+          showToast('⚡ 出擊充能已滿 MAX！可隨時按上方「🔥 滿載」全火力出擊！');
+        }
       }
 
       setTimeout(() => {
@@ -1368,6 +1434,16 @@
   // ==================== Boss Shield-Break Quiz Duel ====================
   function openBossQuizModal(wzId) {
     const wz = WARZONES.find((w) => w.id === wzId) || getActiveWarzone();
+    if (wz.id > 1 && !isWarzoneCleared(WARZONES[wz.id - 2])) {
+      showToast('🔒 請先完成上一戰區所有目標！');
+      return;
+    }
+    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const metOk = (state.bestMeters || 0) >= wz.targetMeters;
+    if ((!ansOk || !metOk) && !(state.bossQuizCleared || {})[wz.id]) {
+      showToast(`👹 需先達成突進及答題目標（📝 ${Math.min(state.totalAnsweredRight || 0, wz.targetAnswers)}/${wz.targetAnswers} · 🏃 ${Math.min(state.bestMeters || 0, wz.targetMeters)}/${wz.targetMeters}m），達標後會亮燈提示挑戰「${wz.bossName}」！`);
+      return;
+    }
     const stats = getHeroStats();
     bqState = {
       active: true,
@@ -1453,6 +1529,10 @@
           state.coins += bqState.chapter.rewardCoins;
           grantExp(bqState.chapter.rewardExp);
         }
+        const nextWz = WARZONES.find((w) => w.id === bqState.chapter.id + 1);
+        if (nextWz && isWarzoneCleared(bqState.chapter) && state.selectedStartChapter < nextWz.id) {
+          state.selectedStartChapter = nextWz.id;
+        }
         saveState();
         renderHeader();
         setTimeout(() => {
@@ -1484,8 +1564,9 @@
   function renderMapModal() {
     el.mapChaptersList.innerHTML = '';
     WARZONES.forEach((wz, idx) => {
-      const prevCleared = idx === 0 || Boolean((state.bossQuizCleared || {})[WARZONES[idx - 1].id]);
+      const prevCleared = idx === 0 || isWarzoneCleared(WARZONES[idx - 1]);
       const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
+      const bossReady = isWarzoneBossReady(wz);
       const isSelected = state.selectedStartChapter === wz.id;
 
       const card = document.createElement('div');
@@ -1500,7 +1581,7 @@
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
           <button type="button" class="btn btn-sm btn-cyan" data-map-select="${wz.id}" ${!prevCleared ? 'disabled' : ''}>${isSelected ? '✅ 當前出發點' : '🚩 設為出發點'}</button>
-          <button type="button" class="btn btn-sm btn-rose" data-map-boss="${wz.id}" ${!prevCleared ? 'disabled' : ''}>👹 挑戰魔神</button>
+          <button type="button" class="btn btn-sm btn-rose${bossReady ? ' boss-ready-glow' : ''}" data-map-boss="${wz.id}" ${!prevCleared ? 'disabled' : ''}>${bossDone ? '👹 再戰魔神' : bossReady ? '🔥 可破魔神！' : '👹 挑戰魔神'}</button>
         </div>`;
       el.mapChaptersList.appendChild(card);
     });
@@ -1673,12 +1754,28 @@
     } catch (_) {}
   }
 
+  function generate3DigitPair() {
+    const pick = () => {
+      let n = 112 + Math.floor(Math.random() * 788);
+      if (n % 10 === 0) n += 3;
+      return n;
+    };
+    return [pick(), pick()];
+  }
+
+  function openResetModal() {
+    if (!el.resetModal) return;
+    resetGatePair = generate3DigitPair();
+    el.resetGatePrompt.textContent = `${resetGatePair[0]} × ${resetGatePair[1]} = ?`;
+    el.resetGateInput.value = '';
+    el.resetGateError.classList.add('hidden');
+    el.resetModal.classList.remove('hidden');
+  }
+
   function openParentModal() {
     if (!parentUnlocked) {
-      const a = 12 + Math.floor(Math.random() * 9);
-      const b = 6 + Math.floor(Math.random() * 8);
-      parentGatePair = [a, b];
-      el.parentGatePrompt.textContent = `請計算：${a} × ${b} = ?`;
+      parentGatePair = generate3DigitPair();
+      el.parentGatePrompt.textContent = `請計算：${parentGatePair[0]} × ${parentGatePair[1]} = ?`;
       el.parentGateInput.value = '';
       el.parentGateError.classList.add('hidden');
       el.parentGate.classList.remove('hidden');
@@ -2025,14 +2122,15 @@
   });
   el.btnCloseParent.addEventListener('click', () => el.parentModal.classList.add('hidden'));
   el.btnUnlockParent.addEventListener('click', () => {
-    const ans = Number(el.parentGateInput.value);
-    if (ans === parentGatePair[0] * parentGatePair[1]) {
+    const raw = el.parentGateInput.value.trim();
+    const ans = Number(raw);
+    if (raw !== '' && Number.isFinite(ans) && ans === parentGatePair[0] * parentGatePair[1]) {
       parentUnlocked = true;
       el.parentGate.classList.add('hidden');
       el.parentDashboard.classList.remove('hidden');
       renderParentDashboard();
     } else {
-      el.parentGateError.textContent = `計算唔啱，請重新心算 ${parentGatePair[0]} × ${parentGatePair[1]}！`;
+      el.parentGateError.textContent = `計算唔啱，請確認 ${parentGatePair[0]} × ${parentGatePair[1]} 的積！（可用直式或計數機）`;
       el.parentGateError.classList.remove('hidden');
     }
   });
@@ -2104,14 +2202,58 @@
   });
 
   el.btnResetSave.addEventListener('click', () => {
-    localStorage.removeItem(SAVE_KEY);
-    state = defaultState();
-    saveState();
-    renderHeader();
-    renderParentDashboard();
-    loadNextQuestion();
-    showToast('🗑️ 小六呈分版進度已重設');
+    el.parentModal.classList.add('hidden');
+    openResetModal();
   });
+
+  if (el.btnOpenReset) {
+    el.btnOpenReset.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
+      openResetModal();
+    });
+  }
+
+  if (el.btnRoleReset) {
+    el.btnRoleReset.addEventListener('click', () => {
+      if (el.roleModal) el.roleModal.classList.add('hidden');
+      openResetModal();
+    });
+  }
+
+  if (el.btnCloseReset) {
+    el.btnCloseReset.addEventListener('click', () => {
+      el.resetModal.classList.add('hidden');
+    });
+  }
+
+  if (el.btnConfirmReset) {
+    el.btnConfirmReset.addEventListener('click', () => {
+      const raw = el.resetGateInput.value.trim();
+      const val = Number(raw);
+      const expected = resetGatePair[0] * resetGatePair[1];
+      if (raw === '' || !Number.isFinite(val) || val !== expected) {
+        el.resetGateError.textContent = `❌ 答案唔啱！請重新計算 ${resetGatePair[0]} × ${resetGatePair[1]} 先可以重設角色！`;
+        el.resetGateError.classList.remove('hidden');
+        if (window.GameAudio) window.GameAudio.playHurt();
+        return;
+      }
+      el.resetModal.classList.add('hidden');
+      localStorage.removeItem(SAVE_KEY);
+      state = defaultState();
+      lastMissedQuestion = null;
+      isRevengeMode = false;
+      activeSubject = 'all';
+      document.querySelectorAll('.subject-tab').forEach((b) => b.classList.toggle('active', b.dataset.subject === 'all'));
+      saveState();
+      renderHeader();
+      if (el.parentDashboard && !el.parentDashboard.classList.contains('hidden')) {
+        renderParentDashboard();
+      }
+      loadNextQuestion();
+      if (window.GameAudio) window.GameAudio.playLevelUp();
+      showToast('🗑️ 驗證通過！小六呈分版角色進度已重設為 Lv.1');
+    });
+  }
 
   // ==================== More Menu & Showoff Poster (Rename + Local PNG) ====================
   function drawShowoffRect(ctx, x, y, w, h, r) {
