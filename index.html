@@ -24,44 +24,59 @@
         <div class="brand-group">
           <div id="hero-avatar-box" class="hero-avatar-box" aria-hidden="true"></div>
           <div class="brand-title-wrap">
-            <h1>小二勇者遠征團</h1>
+            <div class="title-streak-row">
+              <h1>小二勇者遠征團</h1>
+              <span id="daily-streak-badge" class="streak-pill">🔥 1日</span>
+              <span id="vip-status-badge" class="vip-badge hidden">👑 VIP</span>
+            </div>
             <div class="hero-rank-row">
+              <button id="btn-edit-name" type="button" class="name-edit-pill" aria-label="更改勇者名字與炫耀卡片">
+                <span id="player-name-text">小勇者</span> ✏️
+              </button>
               <span id="hero-level-badge" class="lv-pill">Lv.1</span>
               <span id="hero-title-text" class="hero-title-text">🗡️ 見習小劍士 · 見習勇者</span>
-              <span id="daily-streak-badge" class="streak-pill">🔥 連續 1 日</span>
-              <span id="vip-status-badge" class="vip-badge hidden">👑 星級 VIP</span>
             </div>
           </div>
         </div>
 
-        <div class="header-actions">
-          <a id="link-to-p6" href="p6/" class="btn btn-p6-switch btn-sm">⚡ 小六呈分版</a>
-          <button id="btn-open-tutorial" type="button" class="btn btn-amber btn-sm">🎬 教學</button>
-          <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm">🏃 試跑</button>
-          <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
-          <button id="btn-open-bestiary" type="button" class="btn btn-sm">📖 圖鑑成就 <span id="bestiary-dot" class="notif-pill hidden">0</span></button>
-          <button id="btn-open-daily" type="button" class="btn btn-sm">📅 任務 <span id="daily-dot" class="notif-pill hidden">0</span></button>
-          <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">⚒️ 鍛造寵物</button>
-          <button id="btn-open-parent" type="button" class="btn btn-sm">👨‍👩‍👧 家長</button>
-          <button id="btn-mute" type="button" class="btn btn-sm" aria-label="開關音效">🔊</button>
+        <div class="header-top-right">
+          <button id="btn-open-showoff" type="button" class="btn btn-amber btn-sm icon-top-btn" aria-label="炫耀成績與改名">
+            📸<span class="top-btn-lbl"> 炫耀</span>
+          </button>
+          <button id="btn-open-bestiary" type="button" class="btn btn-sm icon-top-btn" aria-label="圖鑑與成就">
+            🏆<span class="top-btn-lbl"> 成就</span><span id="bestiary-dot" class="red-dot hidden"></span>
+          </button>
+          <button id="btn-open-daily" type="button" class="btn btn-sm icon-top-btn" aria-label="每日任務">
+            📅<span class="top-btn-lbl"> 任務</span><span id="daily-dot" class="red-dot hidden"></span>
+          </button>
+          <button id="btn-open-more" type="button" class="btn btn-sm icon-top-btn" aria-label="更多功能與轉班">
+            ⚙️<span class="top-btn-lbl"> 更多</span>
+          </button>
         </div>
+      </div>
+
+      <div class="primary-actions-dock" aria-label="常用冒險捷徑">
+        <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm">🔒 出擊 (0/3)</button>
+        <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">⚒️ 鍛造</button>
+        <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
+        <button id="btn-open-map" type="button" class="btn btn-sm icon-top-btn">🗺️ 地圖<span id="map-dot" class="red-dot hidden"></span></button>
       </div>
 
       <div class="stats-strip">
         <div class="stat-chip">
-          <span class="stat-label">❤️ 遠征體力上限</span>
+          <span class="stat-label">❤️<span class="stat-lbl-full"> 遠征體力</span></span>
           <span id="stat-max-hp" class="stat-val">100</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-label">⚔️ 勇者攻擊力</span>
+          <span class="stat-label">⚔️<span class="stat-lbl-full"> 勇者攻擊</span></span>
           <span id="stat-atk" class="stat-val">12</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-label">🏆 最遠紀錄</span>
+          <span class="stat-label">🏆<span class="stat-lbl-full"> 最遠紀錄</span></span>
           <span id="stat-best-meters" class="stat-val">0 米</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-label">💰 勇者金幣</span>
+          <span class="stat-label">💰<span class="stat-lbl-full"> 勇者金幣</span></span>
           <span id="stat-coins" class="stat-val">0</span>
         </div>
       </div>
@@ -69,11 +84,20 @@
       <div class="exp-row">
         <div class="exp-track-wrap">
           <div class="exp-meta">
-            <span>⭐ 升級經驗值 (EXP)</span>
+            <span>⭐ EXP</span>
             <span id="exp-text">0 / 55</span>
           </div>
           <div class="progress-track">
             <div id="exp-bar" class="progress-fill"></div>
+          </div>
+        </div>
+        <div class="charge-track-wrap">
+          <div class="exp-meta">
+            <span>⚡ 出擊儲能</span>
+            <span id="p2-charge-text">0 / 3 題出擊</span>
+          </div>
+          <div class="progress-track">
+            <div id="p2-charge-bar" class="progress-fill charge"></div>
           </div>
         </div>
         <div id="hero-weapon-tier" class="hero-title-text">劍技：基礎近戰斬擊（Lv.2 解鎖劍氣波！）</div>
@@ -83,59 +107,68 @@
     <!-- Main Interactive Stage -->
     <main>
       <!-- Campaign Chapter Banner (hidden during runner) -->
-      <section id="chapter-banner" class="chapter-banner" style="margin-bottom:14px;" aria-label="遠征章節進度">
+      <section id="chapter-banner" class="chapter-banner" aria-label="遠征章節進度">
         <div class="chapter-banner-top">
-          <div>
+          <div class="chapter-banner-info">
             <div id="chapter-banner-title" class="chapter-banner-title">📍 第 1 章：☀️ 陽光綠野森林</div>
-            <div id="chapter-start-pill" style="font-size:0.78rem;font-weight:700;color:#78350f;margin-top:2px;">🚩 出發點：0 米</div>
+            <div id="chapter-start-pill" class="chapter-start-sub">🚩 出發點：0 米</div>
           </div>
           <div class="chapter-banner-actions">
-            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm">🏰 魔王問答戰</button>
-            <button id="btn-open-map" type="button" class="btn btn-amber btn-sm">🗺️ 章節地圖 <span id="map-dot" class="notif-pill hidden">0</span></button>
+            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm">🏰 魔王戰</button>
           </div>
         </div>
         <div class="chapter-prog-row">
-          <span id="chapter-prog-ans" class="chapter-pill">📝 累計答題：0 / 10</span>
-          <span id="chapter-prog-meters" class="chapter-pill">🏃 遠征距離：0 / 100 米</span>
-          <span id="chapter-prog-boss" class="chapter-pill">🏰 魔王問答：未擊敗</span>
+          <span id="chapter-prog-ans" class="chapter-pill">📝 0 / 10</span>
+          <span id="chapter-prog-meters" class="chapter-pill">🏃 0 / 100 米</span>
+          <span id="chapter-prog-boss" class="chapter-pill">🏰 未擊敗</span>
         </div>
       </section>
 
       <!-- Screen 1: Quiz Hub -->
       <section id="quiz-screen" class="stage-card" aria-label="小二答題學堂">
         <nav class="subject-strip" aria-label="科目篩選">
-          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active">🌟 全部混合</button>
+          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active">🌟 全部</button>
           <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab">📖 中文</button>
           <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab">🔤 English</button>
           <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab">🔢 數學</button>
           <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab">🌍 常識</button>
-          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden">📚 錯題特訓 (<span id="weakness-count-pill">0</span>) ⚡2xEXP</button>
-          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden">⭐ 家長自訂</button>
+          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden">📚 錯題(<span id="weakness-count-pill">0</span>)</button>
+          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden">⭐ 自訂</button>
         </nav>
 
         <div id="weakness-mode-banner" class="weakness-banner hidden">
-          ⚡ 錯題特訓模式：憑自己實力答啱之前答錯嘅題目，即時賺取【雙倍 EXP】並清除錯題！
+          ⚡ 錯題特訓模式：答啱以前答錯嘅題目賺【雙倍 EXP】並清除錯題！
         </div>
 
         <div id="retry-banner" class="retry-banner hidden">
-          <span>🔄 遠征歸來再挑戰！記住剛才跑咗幾遠，今次答中就賺返經驗值升級！</span>
+          <span>🔄 遠征歸來再挑戰！今次答中就賺返經驗值升級！</span>
+        </div>
+
+        <div id="rest-cooldown-box" class="rest-cooldown-box hidden" role="status">
+          <div class="rest-cooldown-head">
+            <span>🛌 連續 3 題唔中，勇者小休冷靜思考一下（唔好亂撳呀！）</span>
+            <strong id="rest-timer-sec">30s</strong>
+          </div>
+          <div class="progress-track">
+            <div id="rest-timer-bar" class="progress-fill rest" style="width:100%;"></div>
+          </div>
         </div>
 
         <div id="hint-box" class="hint-box hidden">
-          <strong>💡 小二學習小貼士：</strong>
+          <strong>💡 小貼士：</strong>
           <span id="hint-text"></span>
         </div>
 
         <div class="question-meta-row">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
             <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
             <span id="question-stars-tag" class="stars-pill">⭐ 初階</span>
-            <span class="bank-count-pill">📚 題庫：<span id="question-count-badge">300</span> 題 + ♾️</span>
+            <span class="bank-count-pill">📚 <span id="question-count-badge">300</span> 題 + ♾️</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 難度：自動</button>
-            <span id="streak-pill" class="hero-title-text">🔥 連中：0</span>
-            <button id="btn-speak-question" type="button" class="btn btn-sm">🔊 讀出題目</button>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 自動</button>
+            <span id="streak-pill" class="hero-title-text">🔥 0</span>
+            <button id="btn-speak-question" type="button" class="btn btn-sm">🔊</button>
           </div>
         </div>
 
@@ -482,6 +515,47 @@
       <button id="btn-tutorial-start" type="button" class="btn btn-green" style="width:100%;margin-top:12px;padding:11px;font-size:0.98rem;">
         🚀 立即開始冒險！
       </button>
+    </div>
+  </div>
+
+  <!-- Secondary Actions Modal (轉班 / 教學 / 家長 / 音效) -->
+  <div id="more-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="more-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="more-title">⚙️ 更多功能與切換班級</h2>
+        <button id="btn-close-more" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="more-menu-grid">
+        <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
+        <button id="btn-more-rename" type="button" class="btn btn-amber">✏️ 更改勇者名字 / 炫耀海報</button>
+        <button id="btn-open-tutorial" type="button" class="btn btn-primary">🎬 動畫玩法教學</button>
+        <button id="btn-mute" type="button" class="btn" aria-label="開關音效">🔊 音效：開</button>
+        <button id="btn-open-parent" type="button" class="btn">👨‍👩‍👧 家長專區 / VIP 會員</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Rename & Local PNG Showoff Poster Modal -->
+  <div id="showoff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="showoff-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="showoff-title">📸 勇者名片 &amp; 成績炫耀海報</h2>
+        <button id="btn-close-showoff" type="button" class="btn btn-sm">關閉</button>
+      </div>
+
+      <div class="showoff-rename-row">
+        <input id="player-name-input" type="text" class="form-field" maxlength="12" placeholder="輸入你的勇者名字（最多 12 字）" />
+        <button id="btn-save-name" type="button" class="btn btn-green btn-sm">💾 儲存名字</button>
+      </div>
+
+      <div class="showoff-canvas-wrap">
+        <canvas id="showoff-canvas" width="720" height="920" aria-label="小二勇者成績與成就海報"></canvas>
+      </div>
+
+      <div class="showoff-actions-row">
+        <button id="btn-download-showoff" type="button" class="btn btn-amber">📥 儲存相片到本地 (PNG)</button>
+        <button id="btn-share-showoff" type="button" class="btn btn-primary hidden">📤 分享相片</button>
+      </div>
     </div>
   </div>
 

@@ -237,7 +237,7 @@ window.MonsterRunner = class MonsterRunner {
     this.bossesDefeated = 0;
     this.killsByType = {};
     this.coinsEarned = 0;
-    this.skillCharge = 50;
+    this.skillCharge = typeof config.initialSkillCharge === 'number' ? config.initialSkillCharge : 50;
     this.passedBestFlag = this.config.bestMeters <= 0 || this.startMeter > this.config.bestMeters;
     this.isNewRecord = false;
     this.running = true;

@@ -309,6 +309,22 @@
     };
   }
 
+  const SHARED_NAME_KEY = 'hk_shared_player_name_v1';
+
+  function readSharedPlayerName() {
+    try {
+      return String(localStorage.getItem(SHARED_NAME_KEY) || '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function writeSharedPlayerName(name) {
+    try {
+      localStorage.setItem(SHARED_NAME_KEY, String(name || '').trim());
+    } catch (_) {}
+  }
+
   function readSiblingVip() {
     try {
       const shared = JSON.parse(localStorage.getItem(SHARED_VIP_KEY) || 'null');
@@ -326,6 +342,7 @@
   function defaultState() {
     const today = getTodayKey();
     return {
+      playerName: readSharedPlayerName(),
       level: 1,
       exp: 0,
       coins: 0,
@@ -382,6 +399,9 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+      if (typeof st.playerName !== 'string' || !st.playerName.trim()) {
+        st.playerName = readSharedPlayerName();
+      }
       const today = getTodayKey();
       if (!st.daily || st.daily.date !== today) {
         st.daily = { date: today, answeredRight: 0, parries: 0, bestRunMeters: 0, claimed: [] };
@@ -458,11 +478,15 @@
 
   const el = {
     heroAvatarBox: document.getElementById('hero-avatar-box'),
+    btnEditName: document.getElementById('btn-edit-name'),
+    playerNameText: document.getElementById('player-name-text'),
     heroLevelBadge: document.getElementById('hero-level-badge'),
     heroTitleText: document.getElementById('hero-title-text'),
     sspaBandBadge: document.getElementById('sspa-band-badge'),
     dailyStreakBadge: document.getElementById('daily-streak-badge'),
     vipStatusBadge: document.getElementById('vip-status-badge'),
+    btnOpenShowoff: document.getElementById('btn-open-showoff'),
+    btnOpenMore: document.getElementById('btn-open-more'),
     btnLaunchSortie: document.getElementById('btn-launch-sortie'),
     sortieBtnCharge: document.getElementById('sortie-btn-charge'),
     btnMockExam: document.getElementById('btn-mock-exam'),
@@ -474,6 +498,16 @@
     dailyDot: document.getElementById('daily-dot'),
     btnOpenParent: document.getElementById('btn-open-parent'),
     btnMute: document.getElementById('btn-mute'),
+    moreModal: document.getElementById('more-modal'),
+    btnCloseMore: document.getElementById('btn-close-more'),
+    btnMoreRename: document.getElementById('btn-more-rename'),
+    showoffModal: document.getElementById('showoff-modal'),
+    btnCloseShowoff: document.getElementById('btn-close-showoff'),
+    playerNameInput: document.getElementById('player-name-input'),
+    btnSaveName: document.getElementById('btn-save-name'),
+    showoffCanvas: document.getElementById('showoff-canvas'),
+    btnDownloadShowoff: document.getElementById('btn-download-showoff'),
+    btnShareShowoff: document.getElementById('btn-share-showoff'),
     statMaxHp: document.getElementById('stat-max-hp'),
     statAtk: document.getElementById('stat-atk'),
     statBestMeters: document.getElementById('stat-best-meters'),
@@ -837,36 +871,37 @@
     const od = getOverdriveInfo();
     const band = computePredictedBand();
 
-    el.heroAvatarBox.innerHTML = window.P6Sprites.getRoleSvg(stats.role.id, 48);
+    el.heroAvatarBox.innerHTML = window.P6Sprites.getRoleSvg(stats.role.id, 44);
+    el.playerNameText.textContent = (state.playerName && state.playerName.trim()) || '星穹學員';
     el.heroLevelBadge.textContent = `Lv.${state.level}`;
     el.heroTitleText.textContent = `${stats.role.name} · 呈分覺醒者`;
     el.sspaBandBadge.textContent = band.tag;
-    el.dailyStreakBadge.textContent = `🔥 連續 ${state.studyStreak || 1} 日`;
+    el.dailyStreakBadge.textContent = `🔥 ${state.studyStreak || 1}日`;
     el.vipStatusBadge.classList.toggle('hidden', !state.vipActive);
 
     el.statMaxHp.textContent = String(stats.maxHp);
     el.statAtk.textContent = String(stats.atk);
-    el.statBestMeters.textContent = `${state.bestMeters} 米`;
+    el.statBestMeters.textContent = `${state.bestMeters}米`;
     el.statCoins.textContent = String(state.coins);
 
     const need = getExpNeeded(state.level);
-    el.expText.textContent = `${state.exp} / ${need}`;
+    el.expText.textContent = `${state.exp}/${need}`;
     el.expBar.style.width = `${Math.min(100, Math.round((state.exp / need) * 100))}%`;
 
     const sortieLocked = state.sortieCharge < 3;
-    el.chargeText.textContent = `${Math.min(5, state.sortieCharge)} / 5 題（滿 3 題可出擊）· ${od.label}`;
+    el.chargeText.textContent = `${Math.min(5, state.sortieCharge)}/5 · ${od.label}`;
     el.chargeBar.style.width = `${Math.min(100, Math.round((state.sortieCharge / 5) * 100))}%`;
     el.btnLaunchSortie.firstChild.nodeValue = sortieLocked
-      ? '🔒 儲能出擊 '
+      ? '🔒 出擊 '
       : state.sortieCharge >= 5
-        ? '🔥 滿載出擊 '
-        : '⚔️ 出擊討伐 ';
+        ? '🔥 滿載 '
+        : '⚔️ 出擊 ';
     el.sortieBtnCharge.textContent = sortieLocked
       ? `(${state.sortieCharge}/3)`
       : state.sortieCharge >= 5
         ? '(MAX)'
         : `(${state.sortieCharge}/5)`;
-    el.btnLaunchSortie.style.opacity = sortieLocked ? '0.8' : '1';
+    el.btnLaunchSortie.style.opacity = sortieLocked ? '0.82' : '1';
     el.heroWeaponTier.textContent = `連擊倍率 x${od.critMult} · 武裝型態 ${od.label}`;
     el.runnerOverdriveBadge.textContent = `⚡ ${od.label} · 暴擊 x${od.critMult}`;
 
@@ -874,25 +909,25 @@
     const wz = getActiveWarzone();
     el.chapterBannerTitle.textContent = `📍 ${wz.title}`;
     el.chapterStartPill.textContent = `🚩 傳送座標：${wz.startMeter} 米`;
-    el.chapterProgAns.textContent = `📝 答題：${Math.min(wz.targetAnswers, state.totalAnsweredRight || 0)}/${wz.targetAnswers}`;
+    el.chapterProgAns.textContent = `📝 ${Math.min(wz.targetAnswers, state.totalAnsweredRight || 0)}/${wz.targetAnswers}`;
     el.chapterProgAns.classList.toggle('done', (state.totalAnsweredRight || 0) >= wz.targetAnswers);
-    el.chapterProgMeters.textContent = `🏃 距離：${Math.min(wz.targetMeters, state.bestMeters)}/${wz.targetMeters}m`;
+    el.chapterProgMeters.textContent = `🏃 ${Math.min(wz.targetMeters, state.bestMeters)}/${wz.targetMeters}m`;
     el.chapterProgMeters.classList.toggle('done', state.bestMeters >= wz.targetMeters);
     const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
-    el.chapterProgBoss.textContent = bossDone ? '👹 魔神：已破盾' : '👹 魔神：未破盾';
+    el.chapterProgBoss.textContent = bossDone ? '👹 ✅' : '👹 未破盾';
     el.chapterProgBoss.classList.toggle('done', bossDone);
 
-    // Notification Badges & Weakness/Custom Tabs
+    // Pure Red Notification Dots & Weakness/Custom Tabs
     const achReady = countUnclaimedAchievements();
-    el.bestiaryDot.textContent = String(achReady);
+    el.bestiaryDot.textContent = '';
     el.bestiaryDot.classList.toggle('hidden', achReady === 0);
 
     const dailyReady = countClaimableDaily();
-    el.dailyDot.textContent = String(dailyReady);
+    el.dailyDot.textContent = '';
     el.dailyDot.classList.toggle('hidden', dailyReady === 0);
 
     const mapReady = countClaimableWarzones();
-    el.mapDot.textContent = String(mapReady);
+    el.mapDot.textContent = '';
     el.mapDot.classList.toggle('hidden', mapReady === 0);
 
     const weakCount = (state.reviewDeckIds || []).length;
@@ -966,7 +1001,7 @@
       if (freezeSeconds > 0) {
         freezeSeconds = Math.max(0, freezeSeconds - 0.25);
         currentSpeedMult = 1.5;
-        el.speedTimerText.textContent = `❄️ 時停鎖定 x1.5 (${Math.ceil(freezeSeconds)}s)`;
+        el.speedTimerText.textContent = `❄️ 時停 x1.5 (${Math.ceil(freezeSeconds)}s)`;
         el.speedTimerBar.classList.add('frozen');
         el.speedTimerBar.classList.remove('urgent');
         return;
@@ -984,15 +1019,15 @@
     el.speedTimerBar.style.width = `${pct}%`;
     el.speedTimerBar.classList.remove('urgent');
     if (speedTimeLeft <= 0) {
-      el.speedTimerText.textContent = '📘 安心思考 x1.0（不限時・慢慢計）';
+      el.speedTimerText.textContent = '📘 安心計 x1.0 (慢慢思考)';
       return;
     }
     const label =
       currentSpeedMult >= 1.5
-        ? '⚡ 速答暴擊 x1.5'
+        ? '⚡ 速答 x1.5'
         : currentSpeedMult >= 1.25
-          ? '🔥 穩定發揮 x1.25'
-          : '📘 細心審題 x1.1';
+          ? '🔥 穩定 x1.25'
+          : '📘 細心 x1.1';
     el.speedTimerText.textContent = `${label} · ${Math.ceil(speedTimeLeft)}s`;
   }
 
@@ -1006,11 +1041,11 @@
     el.breakdownBox.classList.add('hidden');
     el.quizFeedback.classList.add('hidden');
 
-    const starNames = { 1: '⭐ 基礎固本', 2: '⭐⭐ 呈分實戰', 3: '⭐⭐⭐ Band 1 挑戰' };
+    const starNames = { 1: '⭐ 基礎固本', 2: '⭐⭐ 呈分實戰', 3: '⭐⭐⭐ Band 1' };
     el.questionTopicTag.textContent = `${SUBJECT_LABELS[currentQuestion.subject] || '📘'} · ${currentQuestion.topic}`;
     el.questionStarsTag.textContent = starNames[currentQuestion.stars || 1];
     el.questionCountBadge.textContent = String((window.P6_QUESTIONS || []).length + (state.customQuestions || []).length);
-    el.streakPill.textContent = `🔥 COMBO x${state.streak}`;
+    el.streakPill.textContent = `🔥 ${state.streak}`;
     el.tpCount.textContent = String(state.tp);
 
     el.btnSkill5050.disabled = state.tp < 1;
@@ -1714,7 +1749,7 @@
 
   el.btnDifficultyMode.addEventListener('click', () => {
     const order = ['auto', '1', '2', '3'];
-    const labels = { auto: '🎯 難度：自動', 1: '⭐ 1★ 基礎固本', 2: '⭐⭐ 2★ 呈分實戰', 3: '⭐⭐⭐ 3★ Band 1' };
+    const labels = { auto: '🎯 自動', 1: '⭐ 1★', 2: '⭐⭐ 2★', 3: '⭐⭐⭐ 3★' };
     const next = order[(order.indexOf(String(state.difficultyMode)) + 1) % order.length];
     state.difficultyMode = next;
     el.btnDifficultyMode.textContent = labels[next];
@@ -1732,7 +1767,7 @@
     if (!window.GameAudio) return;
     const next = !window.GameAudio.isMuted();
     window.GameAudio.setMuted(next);
-    el.btnMute.textContent = next ? '🔇' : '🔊';
+    el.btnMute.textContent = next ? '🔇 音效：關' : '🔊 音效：開';
   });
 
   el.btnLaunchSortie.addEventListener('click', () => {
@@ -1984,7 +2019,10 @@
   });
 
   // Parent Modal Bindings
-  el.btnOpenParent.addEventListener('click', openParentModal);
+  el.btnOpenParent.addEventListener('click', () => {
+    if (el.moreModal) el.moreModal.classList.add('hidden');
+    openParentModal();
+  });
   el.btnCloseParent.addEventListener('click', () => el.parentModal.classList.add('hidden'));
   el.btnUnlockParent.addEventListener('click', () => {
     const ans = Number(el.parentGateInput.value);
@@ -2075,9 +2113,337 @@
     showToast('🗑️ 小六呈分版進度已重設');
   });
 
+  // ==================== More Menu & Showoff Poster (Rename + Local PNG) ====================
+  function drawShowoffRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
+  function renderShowoffCanvas() {
+    if (!el.showoffCanvas) return;
+    const ctx = el.showoffCanvas.getContext('2d');
+    const w = 720;
+    const h = 920;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Bright Daylight Aero-Glass Background
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#BAE6FD');
+    bg.addColorStop(0.35, '#E0F2FE');
+    bg.addColorStop(0.75, '#F0F7FF');
+    bg.addColorStop(1, '#DBEAFE');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = 6;
+    drawShowoffRect(ctx, 18, 18, w - 36, h - 36, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#93C5FD';
+    ctx.lineWidth = 2.5;
+    drawShowoffRect(ctx, 28, 28, w - 56, h - 56, 18);
+    ctx.stroke();
+
+    // Championship Header Ribbon
+    const hdrGrad = ctx.createLinearGradient(36, 36, w - 36, 90);
+    hdrGrad.addColorStop(0, '#0284C7');
+    hdrGrad.addColorStop(0.65, '#0EA5E9');
+    hdrGrad.addColorStop(1, '#F59E0B');
+    ctx.fillStyle = hdrGrad;
+    drawShowoffRect(ctx, 36, 36, w - 72, 54, 14);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 23px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏆 呈分覺醒：星穹學園 · 榮譽成績證書 🏆', w / 2, 71);
+
+    // Hero Aero Showcase Banner
+    const stats = getHeroStats();
+    const od = getOverdriveInfo();
+    const band = computePredictedBand();
+
+    ctx.fillStyle = '#F0F7FF';
+    ctx.strokeStyle = '#7DD3FC';
+    ctx.lineWidth = 2.5;
+    drawShowoffRect(ctx, 36, 104, w - 72, 182, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mini 3D Sky-Bridge Pedestal + Live P6 Hero & Summon
+    ctx.fillStyle = '#BAE6FD';
+    drawShowoffRect(ctx, 56, 244, 162, 18, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = 2;
+    drawShowoffRect(ctx, 56, 244, 162, 18, 9);
+    ctx.stroke();
+
+    if (window.P6Sprites && window.P6Sprites.drawHeroCanvas) {
+      ctx.save();
+      ctx.translate(142, 246);
+      ctx.scale(1.45, 1.45);
+      if (stats.summonInfo && window.P6Sprites.drawSummonCanvas) {
+        window.P6Sprites.drawSummonCanvas(ctx, stats.summonInfo.summon.id, stats.summonInfo.level, -32, -50, 0.9);
+      }
+      window.P6Sprites.drawHeroCanvas(ctx, stats.role.id, state.level, 0, 0, {
+        elapsed: 0.9,
+        groundY: 0,
+        grounded: true,
+        overdriveTier: od.tier
+      });
+      ctx.restore();
+    }
+
+    const displayName = (state.playerName && state.playerName.trim()) || '星穹學員';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '900 32px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(displayName, 242, 148);
+
+    // Banding Badge Pill
+    ctx.fillStyle = '#FEF3C7';
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2;
+    drawShowoffRect(ctx, 242, 162, 206, 32, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#B45309';
+    ctx.font = '900 17px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`${band.tag} (${band.pct}%)`, 254, 184);
+
+    ctx.fillStyle = '#0369A1';
+    ctx.font = '800 18px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`Lv.${state.level} ${stats.role.name} · 攻擊 ${stats.atk} · 護盾 ${stats.maxHp}`, 242, 224);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 15px ui-monospace, "PingFang HK", sans-serif';
+    ctx.fillText(`🔥 連續備戰 ${state.studyStreak || 1} 日${state.vipActive ? ' · 👑 星穹 VIP' : ''} · 📅 ${getTodayKey()}`, 242, 258);
+
+    // 4 KPI Metric Tiles
+    const kpis = [
+      { lbl: '預測段位', val: `${band.pct}%`, bg: '#FEF3C7', bd: '#F59E0B', fg: '#B45309' },
+      { lbl: '累計破題', val: `${state.totalAnsweredRight || 0} 題`, bg: '#DCFCE7', bd: '#10B981', fg: '#047857' },
+      { lbl: '最高連擊', val: `x${Math.max(state.maxQuizStreak || 0, state.streak || 0)}`, bg: '#E0F2FE', bd: '#38BDF8', fg: '#0369A1' },
+      { lbl: '突進/彈反', val: `${state.bestMeters || 0}m·${state.totalParries || 0}反`, bg: '#FFE4E6', bd: '#FB7185', fg: '#BE123C' }
+    ];
+    const cardW = 152;
+    kpis.forEach((k, idx) => {
+      const cx = 36 + idx * (cardW + 14);
+      const cy = 302;
+      ctx.fillStyle = k.bg;
+      ctx.strokeStyle = k.bd;
+      ctx.lineWidth = 2;
+      drawShowoffRect(ctx, cx, cy, cardW, 100, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#475569';
+      ctx.font = '800 15px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.fillText(k.lbl, cx + cardW / 2, cy + 34);
+      ctx.fillStyle = k.fg;
+      ctx.font = '900 22px ui-monospace, "PingFang HK", sans-serif';
+      ctx.fillText(k.val, cx + cardW / 2, cy + 72);
+    });
+
+    // Weighted SSPA 4-Subject Mastery Panel
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#BAE6FD';
+    ctx.lineWidth = 2;
+    drawShowoffRect(ctx, 36, 418, w - 72, 214, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '900 19px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText('📊 香港呈分四科實戰表現（中9 : 英9 : 數9 : 常6）', 56, 452);
+
+    const subjMeta = [
+      { k: 'chinese', name: '📖 中文 (×9)', col: '#0EA5E9' },
+      { k: 'english', name: '🔤 English (×9)', col: '#2563EB' },
+      { k: 'math', name: '🔢 數學 (×9)', col: '#F59E0B' },
+      { k: 'gs', name: '🌍 常識 (×6)', col: '#10B981' }
+    ];
+    subjMeta.forEach((m, i) => {
+      const s = (state.statsBySubject || {})[m.k] || { right: 0, total: 0 };
+      const pct = s.total > 0 ? Math.round((s.right / s.total) * 100) : 0;
+      const ry = 472 + i * 38;
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '800 16px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(m.name, 56, ry + 18);
+
+      ctx.fillStyle = '#E2E8F0';
+      drawShowoffRect(ctx, 204, ry + 4, 344, 18, 9);
+      ctx.fill();
+      if (pct > 0) {
+        ctx.fillStyle = m.col;
+        drawShowoffRect(ctx, 204, ry + 4, Math.max(18, (344 * pct) / 100), 18, 9);
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 15px ui-monospace, "PingFang HK", sans-serif';
+      ctx.fillText(s.total > 0 ? `${pct}% (${s.right}/${s.total})` : '未作答', w - 56, ry + 18);
+    });
+
+    // Unlocked Achievements Showcase
+    const unlockedAch = ACHIEVEMENTS.filter((a) => a.check(state));
+    const unlockedBestiary = BESTIARY_DEFS.filter((m) => ((state.bestiaryKills || {})[m.kind] || 0) > 0).length;
+
+    ctx.fillStyle = '#F0F9FF';
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2;
+    drawShowoffRect(ctx, 36, 648, w - 72, 212, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0369A1';
+    ctx.font = '900 19px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`🏆 學園成就 (${unlockedAch.length}/${ACHIEVEMENTS.length}) · 📡 魔神圖鑑 (${unlockedBestiary}/${BESTIARY_DEFS.length}) · 模擬考 ${state.mockExamsDone || 0} 次`, 56, 682);
+
+    if (unlockedAch.length === 0) {
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 17px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 持續答題、彈反魔神與完成模擬呈分試，解鎖全套 16 項榮譽勳章！', w / 2, 764);
+    } else {
+      unlockedAch.slice(0, 6).forEach((ach, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const bx = 56 + col * 312;
+        const by = 700 + row * 48;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.lineWidth = 2;
+        drawShowoffRect(ctx, bx, by, 298, 40, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 16px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(ach.title, bx + 12, by + 26);
+      });
+    }
+
+    // Footer Seal
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0369A1';
+    ctx.font = '800 15px "Inter", "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText('🎖️ 香港小六呈分試《呈分覺醒：星穹學園》專屬紀念成績證書', w / 2, 886);
+  }
+
+  function openShowoffModal(focusName = false) {
+    if (el.moreModal) el.moreModal.classList.add('hidden');
+    if (el.playerNameInput) {
+      el.playerNameInput.value = state.playerName || '';
+    }
+    renderShowoffCanvas();
+    if (el.btnShareShowoff) {
+      const canNativeShare = Boolean(navigator.share && navigator.canShare);
+      el.btnShareShowoff.classList.toggle('hidden', !canNativeShare);
+    }
+    el.showoffModal.classList.remove('hidden');
+    if (focusName && el.playerNameInput) {
+      setTimeout(() => el.playerNameInput.focus(), 60);
+    }
+  }
+
+  function savePlayerName() {
+    if (!el.playerNameInput) return;
+    const cleaned = el.playerNameInput.value.trim().slice(0, 12);
+    state.playerName = cleaned;
+    writeSharedPlayerName(cleaned);
+    saveState();
+    renderHeader();
+    renderShowoffCanvas();
+    if (window.GameAudio) window.GameAudio.playCorrect();
+    showToast(`✏️ 已更新名字為「${cleaned || '星穹學員'}」！`);
+  }
+
+  function downloadShowoffPng() {
+    renderShowoffCanvas();
+    const safeName = ((state.playerName && state.playerName.trim()) || '星穹學員').replace(/[\\/:*?"<>|]/g, '_');
+    const filename = `呈分覺醒_${safeName}_成績證書.png`;
+    const triggerDownload = (href, revokeLater) => {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = href;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 2000);
+      if (window.GameAudio) window.GameAudio.playLevelUp();
+      showToast('📸 已將成績炫耀相片儲存到本地！');
+    };
+    if (el.showoffCanvas.toBlob) {
+      el.showoffCanvas.toBlob((blob) => {
+        if (blob) {
+          triggerDownload(URL.createObjectURL(blob), true);
+        } else {
+          triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
+        }
+      }, 'image/png');
+    } else {
+      triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
+    }
+  }
+
+  if (el.btnOpenMore) {
+    el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));
+  }
+  if (el.btnCloseMore) {
+    el.btnCloseMore.addEventListener('click', () => el.moreModal.classList.add('hidden'));
+  }
+  if (el.btnMoreRename) {
+    el.btnMoreRename.addEventListener('click', () => openShowoffModal(true));
+  }
+  if (el.btnEditName) {
+    el.btnEditName.addEventListener('click', () => openShowoffModal(true));
+  }
+  if (el.btnOpenShowoff) {
+    el.btnOpenShowoff.addEventListener('click', () => openShowoffModal(false));
+  }
+  if (el.btnCloseShowoff) {
+    el.btnCloseShowoff.addEventListener('click', () => el.showoffModal.classList.add('hidden'));
+  }
+  if (el.btnSaveName) {
+    el.btnSaveName.addEventListener('click', savePlayerName);
+  }
+  if (el.btnDownloadShowoff) {
+    el.btnDownloadShowoff.addEventListener('click', downloadShowoffPng);
+  }
+  if (el.btnShareShowoff) {
+    el.btnShareShowoff.addEventListener('click', () => {
+      renderShowoffCanvas();
+      if (!el.showoffCanvas.toBlob || !navigator.share) {
+        downloadShowoffPng();
+        return;
+      }
+      el.showoffCanvas.toBlob((blob) => {
+        if (!blob) return downloadShowoffPng();
+        const file = new File([blob], 'p6_sspa_showoff.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: '呈分覺醒：星穹學園 · 成績證書' }).catch(() => downloadShowoffPng());
+        } else {
+          downloadShowoffPng();
+        }
+      }, 'image/png');
+    });
+  }
+
   const tutBtn = document.getElementById('btn-open-tutorial');
   if (tutBtn) {
     tutBtn.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
       if (window.P6Tutorial) window.P6Tutorial.open();
     });
   }

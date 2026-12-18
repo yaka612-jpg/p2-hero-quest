@@ -293,6 +293,22 @@
     return null;
   }
 
+  const SHARED_NAME_KEY = 'hk_shared_player_name_v1';
+
+  function readSharedPlayerName() {
+    try {
+      return String(localStorage.getItem(SHARED_NAME_KEY) || '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function writeSharedPlayerName(name) {
+    try {
+      localStorage.setItem(SHARED_NAME_KEY, String(name || '').trim());
+    } catch (_) {}
+  }
+
   function validateVipCode(raw) {
     const code = String(raw || '').trim().toUpperCase();
     if (code === 'VIP8') return { valid: true, plan: 'monthly', days: 30, label: 'HK$8 月費體驗碼（雙版通用）' };
@@ -311,10 +327,14 @@
   function defaultState() {
     const today = getTodayKey();
     return {
+      playerName: readSharedPlayerName(),
       level: 1,
       exp: 0,
       coins: 0,
       streak: 0,
+      wrongStreak: 0,
+      sortieCharge: 0,
+      restUntil: 0,
       maxQuizStreak: 0,
       totalAnsweredRight: 0,
       studyStreak: 1,
@@ -381,6 +401,12 @@
   }
 
   function migrateState(st) {
+    if (typeof st.playerName !== 'string' || !st.playerName.trim()) {
+      st.playerName = readSharedPlayerName();
+    }
+    if (typeof st.wrongStreak !== 'number') st.wrongStreak = 0;
+    if (typeof st.sortieCharge !== 'number') st.sortieCharge = 0;
+    if (typeof st.restUntil !== 'number') st.restUntil = 0;
     if (!st.gearLevels || typeof st.gearLevels !== 'object') st.gearLevels = {};
     (st.ownedGear || []).forEach((id) => {
       if (!st.gearLevels[id]) st.gearLevels[id] = 1;
@@ -439,6 +465,8 @@
   let quizLocked = false;
   let sortieTimer = null;
   let toastTimer = null;
+  let restTimerId = null;
+  let nextAfterMissTimer = null;
   let recentQuestionIds = [];
   let parentUnlocked = false;
   let parentGatePair = [12, 3];
@@ -460,6 +488,8 @@
 
   const el = {
     heroAvatarBox: document.getElementById('hero-avatar-box'),
+    btnEditName: document.getElementById('btn-edit-name'),
+    playerNameText: document.getElementById('player-name-text'),
     heroLevelBadge: document.getElementById('hero-level-badge'),
     heroTitleText: document.getElementById('hero-title-text'),
     dailyStreakBadge: document.getElementById('daily-streak-badge'),
@@ -470,6 +500,8 @@
     statCoins: document.getElementById('stat-coins'),
     expText: document.getElementById('exp-text'),
     expBar: document.getElementById('exp-bar'),
+    p2ChargeText: document.getElementById('p2-charge-text'),
+    p2ChargeBar: document.getElementById('p2-charge-bar'),
     heroWeaponTier: document.getElementById('hero-weapon-tier'),
 
     chapterBanner: document.getElementById('chapter-banner'),
@@ -482,6 +514,8 @@
     btnOpenMap: document.getElementById('btn-open-map'),
     mapDot: document.getElementById('map-dot'),
 
+    btnOpenShowoff: document.getElementById('btn-open-showoff'),
+    btnOpenMore: document.getElementById('btn-open-more'),
     btnVoluntaryRun: document.getElementById('btn-voluntary-run'),
     btnOpenRoles: document.getElementById('btn-open-roles'),
     btnOpenBestiary: document.getElementById('btn-open-bestiary'),
@@ -491,6 +525,17 @@
     btnOpenShop: document.getElementById('btn-open-shop'),
     btnOpenParent: document.getElementById('btn-open-parent'),
     btnMute: document.getElementById('btn-mute'),
+
+    moreModal: document.getElementById('more-modal'),
+    btnCloseMore: document.getElementById('btn-close-more'),
+    btnMoreRename: document.getElementById('btn-more-rename'),
+    showoffModal: document.getElementById('showoff-modal'),
+    btnCloseShowoff: document.getElementById('btn-close-showoff'),
+    playerNameInput: document.getElementById('player-name-input'),
+    btnSaveName: document.getElementById('btn-save-name'),
+    showoffCanvas: document.getElementById('showoff-canvas'),
+    btnDownloadShowoff: document.getElementById('btn-download-showoff'),
+    btnShareShowoff: document.getElementById('btn-share-showoff'),
 
     quizScreen: document.getElementById('quiz-screen'),
     runnerScreen: document.getElementById('runner-screen'),
@@ -503,6 +548,9 @@
     questionStarsTag: document.getElementById('question-stars-tag'),
     btnDifficultyMode: document.getElementById('btn-difficulty-mode'),
     retryBanner: document.getElementById('retry-banner'),
+    restCooldownBox: document.getElementById('rest-cooldown-box'),
+    restTimerSec: document.getElementById('rest-timer-sec'),
+    restTimerBar: document.getElementById('rest-timer-bar'),
     hintBox: document.getElementById('hint-box'),
     hintText: document.getElementById('hint-text'),
     questionTopicTag: document.getElementById('question-topic-tag'),
@@ -777,25 +825,25 @@
     el.chapterBannerTitle.textContent = `📍 ${frontier.title}`;
     el.chapterStartPill.textContent = `🚩 出發點：${startCh.title.split('：')[1] || startCh.title}（${startCh.startMeter} 米）`;
 
-    el.chapterProgAns.textContent = `📝 累計答題：${Math.min(state.totalAnsweredRight || 0, frontier.targetAnswers)} / ${frontier.targetAnswers}`;
+    el.chapterProgAns.textContent = `📝 ${Math.min(state.totalAnsweredRight || 0, frontier.targetAnswers)}/${frontier.targetAnswers}`;
     el.chapterProgAns.classList.toggle('done', ansOk);
 
-    el.chapterProgMeters.textContent = `🏃 遠征距離：${Math.min(state.bestMeters || 0, frontier.targetMeters)} / ${frontier.targetMeters} 米`;
+    el.chapterProgMeters.textContent = `🏃 ${Math.min(state.bestMeters || 0, frontier.targetMeters)}/${frontier.targetMeters}m`;
     el.chapterProgMeters.classList.toggle('done', metOk);
 
-    el.chapterProgBoss.textContent = bossOk ? '🏰 魔王問答：✅ 已擊敗' : `🏰 魔王問答：需答對 ${frontier.quizUnlockAnswers} 題`;
+    el.chapterProgBoss.textContent = bossOk ? '🏰 ✅' : `🏰 ${frontier.quizUnlockAnswers}題戰王`;
     el.chapterProgBoss.classList.toggle('done', bossOk);
 
     const mClaim = countMapClaimable();
-    el.mapDot.textContent = String(mClaim);
+    el.mapDot.textContent = '';
     el.mapDot.classList.toggle('hidden', mClaim === 0);
   }
 
   function getDifficultyButtonLabel() {
-    if (state.difficultyMode === '1') return '🎯 難度：⭐ 初階';
-    if (state.difficultyMode === '2') return '🎯 難度：⭐⭐ 進階';
-    if (state.difficultyMode === '3') return '🎯 難度：⭐⭐⭐ 挑戰';
-    return '🎯 難度：自動';
+    if (state.difficultyMode === '1') return '🎯 初階';
+    if (state.difficultyMode === '2') return '🎯 進階';
+    if (state.difficultyMode === '3') return '🎯 挑戰';
+    return '🎯 自動';
   }
 
   function renderHeader() {
@@ -805,19 +853,27 @@
     const { maxHp, atk } = getHeroStats();
     const needed = expNeeded(state.level);
     const pct = Math.min(100, Math.round((state.exp / needed) * 100));
+    const charge = Math.min(5, state.sortieCharge || 0);
 
+    el.playerNameText.textContent = (state.playerName && state.playerName.trim()) || '小勇者';
     el.heroLevelBadge.textContent = `Lv.${state.level}`;
     el.heroTitleText.textContent = `${role.name} · ${getHeroTitle(state.level)}`;
-    el.dailyStreakBadge.textContent = `🔥 連續 ${state.studyStreak || 1} 日`;
+    el.dailyStreakBadge.textContent = `🔥 ${state.studyStreak || 1}日`;
     el.vipStatusBadge.classList.toggle('hidden', !state.vipActive);
 
     el.statMaxHp.textContent = String(maxHp);
     el.statAtk.textContent = String(atk);
-    el.statBestMeters.textContent = `${state.bestMeters} 米`;
+    el.statBestMeters.textContent = `${state.bestMeters}米`;
     el.statCoins.textContent = String(state.coins);
 
-    el.expText.textContent = `${state.exp} / ${needed}`;
+    el.expText.textContent = `${state.exp}/${needed}`;
     el.expBar.style.width = `${pct}%`;
+
+    el.p2ChargeText.textContent = charge < 3 ? `${charge}/3 題出擊` : `${charge}/5 已備戰`;
+    el.p2ChargeBar.style.width = `${Math.min(100, Math.round((charge / 5) * 100))}%`;
+    el.btnVoluntaryRun.textContent = charge < 3 ? `🔒 出擊 (${charge}/3)` : charge >= 5 ? '🔥 滿載出擊' : `🏃 出擊 (${charge}/5)`;
+    el.btnVoluntaryRun.style.opacity = charge < 3 ? '0.82' : '1';
+
     el.heroWeaponTier.textContent = getWeaponTierLabel(state.level);
     el.btnDifficultyMode.textContent = getDifficultyButtonLabel();
 
@@ -830,14 +886,14 @@
     el.subjectCustomTab.classList.toggle('hidden', state.customQuestions.length === 0);
 
     const bClaim = countBestiaryClaimable();
-    el.bestiaryDot.textContent = String(bClaim);
+    el.bestiaryDot.textContent = '';
     el.bestiaryDot.classList.toggle('hidden', bClaim === 0);
 
     const dClaim = countDailyClaimable();
-    el.dailyDot.textContent = String(dClaim);
+    el.dailyDot.textContent = '';
     el.dailyDot.classList.toggle('hidden', dClaim === 0);
 
-    el.heroAvatarBox.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 52, {
+    el.heroAvatarBox.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 46, {
       level: state.level,
       vipActive: state.vipActive,
       petId: petInfo ? petInfo.pet.id : '',
@@ -926,15 +982,59 @@
     el.questionStarsTag.textContent = s === 3 ? '⭐⭐⭐ 挑戰' : s === 2 ? '⭐⭐ 進階' : '⭐ 初階';
   }
 
+  function isResting() {
+    return (state.restUntil || 0) > Date.now();
+  }
+
+  function clearRestCooldown() {
+    if (restTimerId) {
+      clearInterval(restTimerId);
+      restTimerId = null;
+    }
+    el.restCooldownBox.classList.add('hidden');
+  }
+
+  function startRestCooldown() {
+    if (restTimerId) clearInterval(restTimerId);
+    if (nextAfterMissTimer) {
+      clearTimeout(nextAfterMissTimer);
+      nextAfterMissTimer = null;
+    }
+    el.restCooldownBox.classList.remove('hidden');
+    el.optionBtns.forEach((btn) => { btn.disabled = true; });
+    const tick = () => {
+      const remMs = Math.max(0, (state.restUntil || 0) - Date.now());
+      const sec = Math.ceil(remMs / 1000);
+      el.restTimerSec.textContent = `${sec}s`;
+      el.restTimerBar.style.width = `${Math.max(0, Math.min(100, (remMs / 30000) * 100))}%`;
+      if (remMs <= 0) {
+        clearRestCooldown();
+        state.restUntil = 0;
+        saveState();
+        renderHeader();
+        window.GameAudio.playCorrect();
+        showToast('✨ 休息完畢，勇者充滿力量再出發！');
+        renderQuestion(pickNextQuestion(), false);
+      }
+    };
+    tick();
+    restTimerId = setInterval(tick, 250);
+  }
+
   function renderQuestion(q, retryFlag = false) {
+    if (nextAfterMissTimer) {
+      clearTimeout(nextAfterMissTimer);
+      nextAfterMissTimer = null;
+    }
     currentQuestion = q;
     isRetryMode = retryFlag;
-    quizLocked = false;
+    const restingNow = isResting();
+    quizLocked = restingNow;
 
     const subjLabel = q.isCustom ? '⭐ 家長自訂' : (SUBJECT_LABELS[q.subject] || q.subject);
     el.questionTopicTag.textContent = `${subjLabel} · ${q.topic}`;
     renderStarBadge(q.stars || 1);
-    el.streakPill.textContent = `🔥 連中：${state.streak}`;
+    el.streakPill.textContent = `🔥 ${state.streak}`;
     el.questionText.textContent = q.q;
 
     el.retryBanner.classList.toggle('hidden', !retryFlag);
@@ -950,7 +1050,7 @@
 
     const letters = ['A', 'B', 'C', 'D'];
     el.optionBtns.forEach((btn, idx) => {
-      btn.disabled = false;
+      btn.disabled = restingNow;
       btn.classList.remove('correct', 'wrong');
       btn.querySelector('.option-letter').textContent = letters[idx];
       btn.querySelector('.option-label').textContent = q.options[idx] || '';
@@ -958,7 +1058,7 @@
   }
 
   function handleOptionClick(selectedIndex) {
-    if (quizLocked || !currentQuestion) return;
+    if (quizLocked || !currentQuestion || isResting()) return;
     quizLocked = true;
 
     const q = currentQuestion;
@@ -974,6 +1074,8 @@
       window.GameAudio.playCorrect();
 
       state.streak += 1;
+      state.wrongStreak = 0;
+      state.sortieCharge = Math.min(5, (state.sortieCharge || 0) + 1);
       state.maxQuizStreak = Math.max(state.maxQuizStreak || 0, state.streak);
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
       syncDailyRollover(state);
@@ -1024,10 +1126,14 @@
         showToast(`🌟 恭喜升級！Lv.${state.level} ${getHeroTitle(state.level)}（體力與劍氣全面提升！）`);
       } else if (clearedDeck) {
         showToast('🎉 錯題本已經清零晒！所有弱點全部掌握！');
+      } else if (state.sortieCharge === 3) {
+        showToast('🏃 已答啱 3 題儲滿出擊能量！隨時撳「🏃 出擊」打怪獸啦！');
+      } else if (state.sortieCharge >= 5) {
+        showToast('🔥 能量滿載 5/5！下場出擊直接滿必殺技開局！');
       }
 
       setTimeout(() => {
-        if (!el.quizScreen.classList.contains('hidden')) {
+        if (!el.quizScreen.classList.contains('hidden') && !isResting()) {
           if (activeSubject === 'weakness' && state.reviewDeckIds.length === 0) {
             activeSubject = 'all';
             updateSubjectTabUI();
@@ -1037,10 +1143,13 @@
       }, 950);
     } else {
       el.optionBtns[selectedIndex].classList.add('wrong');
+      if (el.optionBtns[q.answer]) el.optionBtns[q.answer].classList.add('correct');
       window.GameAudio.playWrongAlert();
 
       state.streak = 0;
-      pendingRetryQuestion = q;
+      state.wrongStreak = (state.wrongStreak || 0) + 1;
+      pendingRetryQuestion = null;
+
       if (!state.reviewDeckIds.includes(q.id)) {
         state.reviewDeckIds.push(q.id);
       }
@@ -1057,29 +1166,46 @@
       });
       if (state.weaknessLog.length > 25) state.weaknessLog.length = 25;
 
+      if (q.hint) {
+        el.hintText.textContent = q.hint;
+        el.hintBox.classList.remove('hidden');
+      }
+
+      if (state.wrongStreak >= 3) {
+        state.wrongStreak = 0;
+        state.restUntil = Date.now() + 30000;
+        saveState();
+        renderHeader();
+
+        el.quizFeedback.className = 'quiz-feedback sortie';
+        el.quizFeedback.innerHTML = `<span>🛌 正確答案：「${escapeHtml(q.options[q.answer])}」！已連錯 3 題，先小休 30 秒睇貼士再答！</span>`;
+        el.quizFeedback.classList.remove('hidden');
+        startRestCooldown();
+        return;
+      }
+
       saveState();
       renderHeader();
 
       el.quizFeedback.className = 'quiz-feedback sortie';
       el.quizFeedback.innerHTML = `
-        <span>⚡ 唔中添！勇者即刻衝出去打怪獸同 BOSS 睇下跑到幾多米，返嚟再答過升級！</span>
-        <button id="btn-skip-sortie" type="button" class="btn btn-coral btn-sm">⚔️ 即刻出擊！</button>
+        <span>❌ 正確答案：「${escapeHtml(q.options[q.answer])}」（連錯 ${state.wrongStreak}/3 題）</span>
+        <button id="btn-next-after-miss" type="button" class="btn btn-primary btn-sm">➡️ 下一題</button>
       `;
       el.quizFeedback.classList.remove('hidden');
 
-      const skipBtn = document.getElementById('btn-skip-sortie');
-      skipBtn.addEventListener('click', () => {
-        if (sortieTimer) {
-          clearTimeout(sortieTimer);
-          sortieTimer = null;
+      const goNext = () => {
+        if (nextAfterMissTimer) {
+          clearTimeout(nextAfterMissTimer);
+          nextAfterMissTimer = null;
         }
-        startMonsterRun(true);
-      });
-
-      sortieTimer = setTimeout(() => {
-        sortieTimer = null;
-        startMonsterRun(true);
-      }, 1100);
+        if (!el.quizScreen.classList.contains('hidden') && !isResting()) {
+          renderQuestion(pickNextQuestion(), false);
+        }
+      };
+      const nextBtn = document.getElementById('btn-next-after-miss');
+      if (nextBtn) nextBtn.addEventListener('click', goNext);
+      nextAfterMissTimer = setTimeout(goNext, 2500);
     }
   }
 
@@ -1128,17 +1254,11 @@
 
       const nextHp = 100 + state.level * 30 + getGearBonuses().hpBonus;
       const nextAtk = 12 + state.level * 7 + getGearBonuses().atkBonus;
-      el.summaryPowerTip.textContent = currentRunWasPenalty
-        ? `💡 小秘訣：返去答啱頭先嗰題升級做 Lv.${state.level + 1}，體力會升到 ${nextHp}、攻擊力升到 ${nextAtk}，仲可以鍛造神裝挑戰下一章節！`
-        : `🏃 試跑完成！答啱題目升級（下級體力 ${nextHp} · 攻擊 ${nextAtk}）或到「🗺️ 章節地圖」切換更高出發點！`;
+      el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題又可以衝刺（下級體力 ${nextHp} · 攻擊 ${nextAtk}），仲可以鍛造強化裝備！`;
 
-      el.summaryLead.textContent = currentRunWasPenalty
-        ? `勇者今次衝咗 ${result.meters} 米！依家返學堂再用貼士答過頭先嗰題升級啦！`
-        : `勇者試跑衝咗 ${result.meters} 米！準備好就返學堂繼續升級啦！`;
+      el.summaryLead.textContent = `勇者今次衝咗 ${result.meters} 米！返學堂繼續答題賺 EXP 升級啦！`;
 
-      el.btnReturnRetry.textContent = currentRunWasPenalty
-        ? '🔄 返去再答過升級！'
-        : '📚 返去學堂繼續答題！';
+      el.btnReturnRetry.textContent = '📚 返去學堂繼續答題！';
 
       el.runSummaryModal.classList.remove('hidden');
     }
@@ -1150,6 +1270,11 @@
       clearTimeout(sortieTimer);
       sortieTimer = null;
     }
+    const wasMaxCharge = (state.sortieCharge || 0) >= 5;
+    state.sortieCharge = 0;
+    saveState();
+    renderHeader();
+
     document.body.classList.add('runner-active');
     el.chapterBanner.classList.add('hidden');
     el.quizScreen.classList.add('hidden');
@@ -1173,7 +1298,8 @@
       roleId: role.id,
       petId: petInfo ? petInfo.pet.id : '',
       petLevel: petInfo ? petInfo.level : 1,
-      startMeter: startCh.startMeter
+      startMeter: startCh.startMeter,
+      initialSkillCharge: wasMaxCharge ? 100 : 50
     });
   }
 
@@ -1437,6 +1563,10 @@
   }
 
   function openBossQuiz(targetChapter) {
+    if (isResting()) {
+      showToast(`🛌 小休溫習中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒先可以挑戰魔王戰！`);
+      return;
+    }
     const ch = targetChapter || getFrontierChapter();
     if (!isChapterUnlocked(ch)) {
       showToast(`🔒 請先解鎖「${ch.title}」！`);
@@ -2039,10 +2169,10 @@
     state.difficultyMode = next;
     saveState();
     renderHeader();
-    if (!isRetryMode) {
+    if (!isRetryMode && !isResting()) {
       renderQuestion(pickNextQuestion(), false);
     }
-    showToast(`切換出題難度：${getDifficultyButtonLabel().replace('🎯 難度：', '')}`);
+    showToast(`切換出題難度：${getDifficultyButtonLabel().replace('🎯 ', '')}`);
   });
 
   el.btnSpeakQuestion.addEventListener('click', () => {
@@ -2053,11 +2183,20 @@
   el.btnMute.addEventListener('click', () => {
     const nextMuted = !window.GameAudio.isMuted();
     window.GameAudio.setMuted(nextMuted);
-    el.btnMute.textContent = nextMuted ? '🔇' : '🔊';
+    el.btnMute.textContent = nextMuted ? '🔇 音效：關' : '🔊 音效：開';
   });
 
   el.btnVoluntaryRun.addEventListener('click', () => {
     if (!el.runnerScreen.classList.contains('hidden')) return;
+    if (isResting()) {
+      showToast(`🛌 小休倒數仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，休息完先出擊！`);
+      return;
+    }
+    if ((state.sortieCharge || 0) < 3) {
+      window.GameAudio.playWrongAlert();
+      showToast(`🔒 答啱夠 3 題儲滿能量先可以衝出去打怪獸啦！（目前 ${state.sortieCharge || 0}/3）`);
+      return;
+    }
     startMonsterRun(false);
   });
 
@@ -2144,7 +2283,10 @@
     renderShop();
   });
 
-  el.btnOpenParent.addEventListener('click', openParentModal);
+  el.btnOpenParent.addEventListener('click', () => {
+    el.moreModal.classList.add('hidden');
+    openParentModal();
+  });
   el.btnCloseParent.addEventListener('click', () => el.parentModal.classList.add('hidden'));
 
   el.btnUnlockParent.addEventListener('click', () => {
@@ -2273,6 +2415,7 @@
 
   el.btnResetSave.addEventListener('click', () => {
     document.body.classList.remove('runner-active');
+    clearRestCooldown();
     state = defaultState();
     pendingRetryQuestion = null;
     activeSubject = 'all';
@@ -2284,9 +2427,340 @@
     showToast('🗑️ 已重設勇者進度為 Lv.1');
   });
 
+  // ==================== More Menu & Showoff Poster (Rename + Local PNG) ====================
+  function drawShowoffRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+  }
+
+  function renderShowoffCanvas() {
+    if (!el.showoffCanvas) return;
+    const ctx = el.showoffCanvas.getContext('2d');
+    const w = 720;
+    const h = 920;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Storybook Certificate Background & Outer Golden Frame
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#BAE6FD');
+    bg.addColorStop(0.28, '#E0F2FE');
+    bg.addColorStop(0.68, '#FEF9C3');
+    bg.addColorStop(1, '#FFFBEB');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#FFFDF7';
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 8;
+    drawShowoffRect(ctx, 18, 18, w - 36, h - 36, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#FCD34D';
+    ctx.lineWidth = 3;
+    drawShowoffRect(ctx, 28, 28, w - 56, h - 56, 22);
+    ctx.stroke();
+
+    // Header Ribbon
+    const hdrGrad = ctx.createLinearGradient(34, 34, w - 34, 88);
+    hdrGrad.addColorStop(0, '#F59E0B');
+    hdrGrad.addColorStop(1, '#EA580C');
+    ctx.fillStyle = hdrGrad;
+    drawShowoffRect(ctx, 36, 36, w - 72, 54, 16);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 24px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🌟 小二勇者遠征團 · 學習成就證書 🌟', w / 2, 71);
+
+    // Hero Showcase Banner
+    ctx.fillStyle = '#EFF6FF';
+    ctx.strokeStyle = '#7DD3FC';
+    ctx.lineWidth = 3;
+    drawShowoffRect(ctx, 36, 104, w - 72, 178, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mini Meadow Pedestal + Live Vector Chibi Hero & Companion Pet
+    ctx.fillStyle = '#86EFAC';
+    ctx.beginPath();
+    ctx.ellipse(134, 246, 76, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const role = getActiveRole();
+    const petInfo = getActivePet();
+    if (window.HeroSprites && window.HeroSprites.drawHeroCanvas) {
+      ctx.save();
+      ctx.translate(134, 242);
+      ctx.scale(1.65, 1.65);
+      window.HeroSprites.drawHeroCanvas(
+        ctx,
+        { x: 0, y: 0, stride: 0.35, slashTimer: 0, invulnTimer: 0 },
+        {
+          level: state.level,
+          roleId: role.id,
+          vipActive: state.vipActive,
+          dragonEquipped: state.dragonEquipped,
+          petId: petInfo ? petInfo.pet.id : '',
+          petLevel: petInfo ? petInfo.level : 1,
+          thunderSwordEquipped: state.thunderSwordEquipped
+        },
+        0,
+        0.9
+      );
+      ctx.restore();
+    }
+
+    const displayName = (state.playerName && state.playerName.trim()) || '小勇者';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#451A03';
+    ctx.font = '900 32px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(displayName, 236, 152);
+
+    ctx.fillStyle = '#B45309';
+    ctx.font = '800 19px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`Lv.${state.level} ${role.name} · ${getHeroTitle(state.level)}`, 236, 188);
+
+    ctx.fillStyle = '#0369A1';
+    ctx.font = '800 17px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`🔥 連續溫習 ${state.studyStreak || 1} 日${state.vipActive ? '  ·  👑 星級 VIP' : ''}`, 236, 222);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 15px ui-monospace, Menlo, sans-serif';
+    ctx.fillText(`📅 ${getTodayKey()}  ·  第 ${getFrontierChapter().id} 章冒險中`, 236, 254);
+
+    // Compute Accuracy & KPI Cards
+    const subjKeys = ['chinese', 'english', 'math', 'gs'];
+    const totals = subjKeys.reduce(
+      (acc, k) => {
+        const s = (state.statsBySubject || {})[k] || { right: 0, total: 0 };
+        acc.r += s.right || 0;
+        acc.t += s.total || 0;
+        return acc;
+      },
+      { r: 0, t: 0 }
+    );
+    const totalAcc = totals.t > 0 ? `${Math.round((totals.r / totals.t) * 100)}%` : '--%';
+    const kpis = [
+      { lbl: '累計答啱', val: `${state.totalAnsweredRight || 0} 題`, bg: '#DCFCE7', bd: '#22C55E', fg: '#15803D' },
+      { lbl: '總準確率', val: totalAcc, bg: '#E0F2FE', bd: '#38BDF8', fg: '#0369A1' },
+      { lbl: '最高連中', val: `${Math.max(state.maxQuizStreak || 0, state.streak || 0)} 題`, bg: '#FFEDD5', bd: '#FB923C', fg: '#C2410C' },
+      { lbl: '最遠紀錄', val: `${state.bestMeters || 0} 米`, bg: '#FEF9C3', bd: '#FACC15', fg: '#A16207' }
+    ];
+    const cardW = 152;
+    kpis.forEach((k, idx) => {
+      const cx = 36 + idx * (cardW + 14);
+      const cy = 298;
+      ctx.fillStyle = k.bg;
+      ctx.strokeStyle = k.bd;
+      ctx.lineWidth = 2.5;
+      drawShowoffRect(ctx, cx, cy, cardW, 102, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#475569';
+      ctx.font = '800 15px "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.fillText(k.lbl, cx + cardW / 2, cy + 34);
+      ctx.fillStyle = k.fg;
+      ctx.font = '900 26px ui-monospace, "PingFang HK", sans-serif';
+      ctx.fillText(k.val, cx + cardW / 2, cy + 74);
+    });
+
+    // 4 Subject Progress Panel
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#FCD34D';
+    ctx.lineWidth = 2.5;
+    drawShowoffRect(ctx, 36, 416, w - 72, 214, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#78350F';
+    ctx.font = '900 20px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText('📊 中・英・數・常 四科成績表現', 56, 452);
+
+    const subjMeta = [
+      { k: 'chinese', name: '📖 中文', col: '#F59E0B' },
+      { k: 'english', name: '🔤 English', col: '#0EA5E9' },
+      { k: 'math', name: '🔢 數學', col: '#8B5CF6' },
+      { k: 'gs', name: '🌍 常識', col: '#10B981' }
+    ];
+    subjMeta.forEach((m, i) => {
+      const s = (state.statsBySubject || {})[m.k] || { right: 0, total: 0 };
+      const pct = s.total > 0 ? Math.round((s.right / s.total) * 100) : 0;
+      const ry = 472 + i * 38;
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 16px "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(m.name, 56, ry + 18);
+
+      ctx.fillStyle = '#F1F5F9';
+      drawShowoffRect(ctx, 180, ry + 4, 370, 18, 9);
+      ctx.fill();
+      if (pct > 0) {
+        ctx.fillStyle = m.col;
+        drawShowoffRect(ctx, 180, ry + 4, Math.max(18, (370 * pct) / 100), 18, 9);
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 15px ui-monospace, "PingFang HK", sans-serif';
+      ctx.fillText(s.total > 0 ? `${pct}% (${s.right}/${s.total})` : '未作答', w - 56, ry + 18);
+    });
+
+    // Unlocked Achievements Showcase
+    const unlockedAch = ACHIEVEMENT_DEFS.filter((a) => a.check(state));
+    const unlockedBestiary = BESTIARY_ENTRIES.filter((b) => (state.bestiaryKills[b.id] || 0) > 0).length;
+
+    ctx.fillStyle = '#FFFBEB';
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2.5;
+    drawShowoffRect(ctx, 36, 646, w - 72, 214, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#78350F';
+    ctx.font = '900 20px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText(`🏆 勇者成就 (${unlockedAch.length}/${ACHIEVEMENT_DEFS.length}) · 📖 怪獸圖鑑 (${unlockedBestiary}/${BESTIARY_ENTRIES.length})`, 56, 682);
+
+    if (unlockedAch.length === 0) {
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 17px "PingFang HK", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ 繼續答題儲經驗值，逐一解鎖 16 項小二勇者榮譽成就！', w / 2, 764);
+    } else {
+      unlockedAch.slice(0, 6).forEach((ach, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const bx = 56 + col * 312;
+        const by = 700 + row * 48;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#FCD34D';
+        ctx.lineWidth = 2;
+        drawShowoffRect(ctx, bx, by, 298, 40, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#92400E';
+        ctx.font = '800 16px "PingFang HK", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(ach.title, bx + 12, by + 26);
+      });
+    }
+
+    // Footer Seal
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#92400E';
+    ctx.font = '800 15px "PingFang HK", "Noto Sans TC", sans-serif';
+    ctx.fillText('🎖️ 香港小二教學遊戲《小二勇者遠征團》官方榮譽成績卡', w / 2, 886);
+  }
+
+  function openShowoffModal(focusName = false) {
+    if (el.moreModal) el.moreModal.classList.add('hidden');
+    if (el.playerNameInput) {
+      el.playerNameInput.value = state.playerName || '';
+    }
+    renderShowoffCanvas();
+    if (el.btnShareShowoff) {
+      const canNativeShare = Boolean(navigator.share && navigator.canShare);
+      el.btnShareShowoff.classList.toggle('hidden', !canNativeShare);
+    }
+    el.showoffModal.classList.remove('hidden');
+    if (focusName && el.playerNameInput) {
+      setTimeout(() => el.playerNameInput.focus(), 60);
+    }
+  }
+
+  function savePlayerName() {
+    if (!el.playerNameInput) return;
+    const cleaned = el.playerNameInput.value.trim().slice(0, 12);
+    state.playerName = cleaned;
+    writeSharedPlayerName(cleaned);
+    saveState();
+    renderHeader();
+    renderShowoffCanvas();
+    window.GameAudio.playCorrect();
+    showToast(`✏️ 已更新名字為「${cleaned || '小勇者'}」！`);
+  }
+
+  function downloadShowoffPng() {
+    renderShowoffCanvas();
+    const safeName = ((state.playerName && state.playerName.trim()) || '小勇者').replace(/[\\/:*?"<>|]/g, '_');
+    const filename = `小二勇者_${safeName}_成績海報.png`;
+    const triggerDownload = (href, revokeLater) => {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = href;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 2000);
+      window.GameAudio.playLevelUp();
+      showToast('📸 已將成績炫耀相片儲存到本地！');
+    };
+    if (el.showoffCanvas.toBlob) {
+      el.showoffCanvas.toBlob((blob) => {
+        if (blob) {
+          triggerDownload(URL.createObjectURL(blob), true);
+        } else {
+          triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
+        }
+      }, 'image/png');
+    } else {
+      triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
+    }
+  }
+
+  if (el.btnOpenMore) {
+    el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));
+  }
+  if (el.btnCloseMore) {
+    el.btnCloseMore.addEventListener('click', () => el.moreModal.classList.add('hidden'));
+  }
+  if (el.btnMoreRename) {
+    el.btnMoreRename.addEventListener('click', () => openShowoffModal(true));
+  }
+  if (el.btnEditName) {
+    el.btnEditName.addEventListener('click', () => openShowoffModal(true));
+  }
+  if (el.btnOpenShowoff) {
+    el.btnOpenShowoff.addEventListener('click', () => openShowoffModal(false));
+  }
+  if (el.btnCloseShowoff) {
+    el.btnCloseShowoff.addEventListener('click', () => el.showoffModal.classList.add('hidden'));
+  }
+  if (el.btnSaveName) {
+    el.btnSaveName.addEventListener('click', savePlayerName);
+  }
+  if (el.btnDownloadShowoff) {
+    el.btnDownloadShowoff.addEventListener('click', downloadShowoffPng);
+  }
+  if (el.btnShareShowoff) {
+    el.btnShareShowoff.addEventListener('click', () => {
+      renderShowoffCanvas();
+      if (!el.showoffCanvas.toBlob || !navigator.share) {
+        downloadShowoffPng();
+        return;
+      }
+      el.showoffCanvas.toBlob((blob) => {
+        if (!blob) return downloadShowoffPng();
+        const file = new File([blob], 'p2_hero_showoff.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: '小二勇者遠征團 · 學習成績表' }).catch(() => downloadShowoffPng());
+        } else {
+          downloadShowoffPng();
+        }
+      }, 'image/png');
+    });
+  }
+
   const tutBtn = document.getElementById('btn-open-tutorial');
   if (tutBtn) {
     tutBtn.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
       if (window.P2Tutorial) window.P2Tutorial.open();
     });
   }
@@ -2300,6 +2774,9 @@
   renderHeader();
   updateSubjectTabUI();
   renderQuestion(pickNextQuestion(), false);
+  if (isResting()) {
+    startRestCooldown();
+  }
   if (!state.tutorialSeen && window.P2Tutorial) {
     state.tutorialSeen = true;
     saveState();
