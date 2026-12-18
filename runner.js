@@ -228,7 +228,7 @@ window.MonsterRunner = class MonsterRunner {
     this.maxHp = 100 + (level - 1) * 30 + gearHpBonus;
     this.hp = this.maxHp;
     this.atk = 12 + (level - 1) * 7 + gearAtkBonus;
-    this.speedPx = 220 + Math.min((level - 1) * 10, 140) + gearSpeedBonus;
+    this.speedPx = 192 + Math.min((level - 1) * 9, 130) + gearSpeedBonus;
 
     this.startMeter = startMeter;
     this.distancePx = this.startMeter * this.pxPerMeter;
@@ -243,6 +243,7 @@ window.MonsterRunner = class MonsterRunner {
     this.running = true;
     this.finishing = false;
     this.finishTimer = 0;
+    this.finishDuration = 1.05;
     this.elapsed = 0;
 
     this.currentBiome = this.getBiome(this.meters);
@@ -493,8 +494,30 @@ window.MonsterRunner = class MonsterRunner {
 
   update(dt) {
     if (this.finishing) {
+      const brake = Math.pow(Math.max(0, this.finishTimer / Math.max(0.1, this.finishDuration)), 1.3) * 0.5;
+      const fDt = dt * brake;
+      const brakeDx = this.speedPx * fDt;
+      this.elapsed += fDt;
+      this.distancePx += brakeDx;
+      this.hero.vy += 1550 * dt;
+      this.hero.y += this.hero.vy * dt;
+      if (this.hero.y >= this.groundY) {
+        this.hero.y = this.groundY;
+        this.hero.vy = 0;
+        this.hero.jumpsUsed = 0;
+      }
+      for (const m of this.monsters) m.x -= brakeDx + (m.extraSpeed || 0) * fDt;
+      for (const pk of this.pickups) pk.x -= brakeDx;
+      for (const ep of this.enemyProjectiles) {
+        ep.x += ep.vx * fDt;
+        ep.y += (ep.vy || 0) * fDt;
+      }
+      for (const pr of this.projectiles) {
+        pr.x += pr.vx * fDt;
+        pr.y += (pr.vy || 0) * fDt;
+      }
       this.finishTimer -= dt;
-      this.updateParticles(dt);
+      this.updateParticles(dt * Math.max(0.28, brake));
       if (this.finishTimer <= 0) {
         this.finishing = false;
         this.running = false;
@@ -520,7 +543,8 @@ window.MonsterRunner = class MonsterRunner {
       this.skillCharge = Math.min(100, this.skillCharge + 7.5 * dt);
     }
 
-    const moveFactor = this.activeBoss ? 0.55 : 1.0;
+    const startRamp = this.elapsed < 1.6 ? 0.42 + 0.58 * (this.elapsed / 1.6) : 1.0;
+    const moveFactor = (this.activeBoss ? 0.55 : 1.0) * startRamp;
     const dx = this.speedPx * moveFactor * dt;
     this.distancePx += dx;
     this.meters = Math.floor(this.distancePx / this.pxPerMeter);
@@ -830,7 +854,8 @@ window.MonsterRunner = class MonsterRunner {
     if (this.hp <= 0) {
       this.hp = 0;
       this.finishing = true;
-      this.finishTimer = 0.72;
+      this.finishDuration = 1.05;
+      this.finishTimer = 1.05;
       this.addFloatingText(this.hero.x + 12, this.hero.y - 68, `🚩 ${this.meters} 米！`, '#0EA5E9');
     }
 

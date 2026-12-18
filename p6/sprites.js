@@ -151,8 +151,8 @@ window.P6Sprites = (function () {
     const elapsed = anim.elapsed || 0;
     const grounded = anim.grounded !== false;
     const lean = anim.dashTimer > 0 ? 0.34 : grounded ? 0.16 : 0.08;
-    const stride = grounded ? Math.sin(elapsed * 18) : 0.55;
-    const bob = grounded ? Math.abs(Math.cos(elapsed * 18)) * -3.5 : 0;
+    const stride = grounded ? Math.sin(elapsed * 13) : 0.55;
+    const bob = grounded ? Math.abs(Math.cos(elapsed * 13)) * -3.5 : 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -160,7 +160,7 @@ window.P6Sprites = (function () {
     ctx.rotate(lean);
 
     // 1. Dynamic Flowing Scarf / Coat / Valkyrie Aero-Wings
-    const wave = Math.sin(elapsed * 14) * 7;
+    const wave = Math.sin(elapsed * 10.5) * 7;
     if (role === 'valkyrie') {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
       ctx.strokeStyle = '#7DD3FC';
@@ -912,13 +912,15 @@ window.P6Sprites = (function () {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 80 80">
       <defs>
         <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#0B111E"/>
-          <stop offset="100%" stop-color="${t.secondary}"/>
+          <stop offset="0%" stop-color="#1E3A5F"/>
+          <stop offset="55%" stop-color="#0E4D82"/>
+          <stop offset="100%" stop-color="#0284C7"/>
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="76" height="76" rx="12" fill="url(#${uid})" stroke="${t.primary}" stroke-width="2"/>
-      <path d="M8 14 V8 H14 M66 8 H72 V14 M8 66 V72 H14 M66 72 H72 V66" fill="none" stroke="${t.primary}" stroke-width="1.4" stroke-opacity="0.7"/>
-      <path d="M16 74 L25 48 L55 48 L64 74 Z" fill="#111927" stroke="${t.primary}" stroke-width="1.8"/>
+      <rect x="2" y="2" width="76" height="76" rx="12" fill="url(#${uid})" stroke="#BAE6FD" stroke-width="2.2"/>
+      <path d="M4 15 Q40 3 76 15 V6 Q76 4 74 4 H6 Q4 4 4 6 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+      <path d="M8 14 V8 H14 M66 8 H72 V14 M8 66 V72 H14 M66 72 H72 V66" fill="none" stroke="#E0F2FE" stroke-width="1.5" stroke-opacity="0.85"/>
+      <path d="M16 74 L25 48 L55 48 L64 74 Z" fill="#1E293B" stroke="${t.primary}" stroke-width="1.8"/>
       <path d="M35 48 L45 48 L42 71 L38 71 Z" fill="${t.primary}"/>
       <path d="M29 24 L51 24 L52 36 L42 45 L34 44 L28 35 Z" fill="#FED7AA" stroke="#0F172A" stroke-width="1.5"/>
       <polygon points="33,31 39,30 38,34 34,34" fill="${t.eye}"/>
@@ -929,12 +931,14 @@ window.P6Sprites = (function () {
   }
 
   function getSummonSvg(summonId, level = 1, size = 50) {
+    const uid = `s_${summonId}_${Math.random().toString(36).slice(2, 6)}`;
     let art = '';
-    let stroke = '#38BDF8';
-    let bg = '#0C121E';
+    let stroke = '#BAE6FD';
+    let bgStart = '#1E3A5F';
+    let bgEnd = '#0284C7';
 
     if (summonId === 'tiger') {
-      stroke = '#38BDF8';
+      stroke = '#BAE6FD';
       art = `
         <polygon points="18,22 28,12 33,24" fill="#E2E8F0" stroke="#38BDF8" stroke-width="2"/>
         <polygon points="62,22 52,12 47,24" fill="#E2E8F0" stroke="#38BDF8" stroke-width="2"/>
@@ -945,8 +949,9 @@ window.P6Sprites = (function () {
         <polygon points="35,48 40,52 45,48 40,45" fill="#0F172A"/>
       `;
     } else if (summonId === 'phoenix') {
-      stroke = '#F97316';
-      bg = '#1A0D0E';
+      stroke = '#FED7AA';
+      bgStart = '#3B1E4A';
+      bgEnd = '#0369A1';
       art = `
         <path d="M40 34 L12 16 L18 32 L10 42 L34 44 Z" fill="#F97316" stroke="#FBBF24" stroke-width="1.6"/>
         <path d="M40 34 L68 16 L62 32 L70 42 L46 44 Z" fill="#F97316" stroke="#FBBF24" stroke-width="1.6"/>
@@ -954,10 +959,11 @@ window.P6Sprites = (function () {
         <circle cx="40" cy="30" r="6" fill="#FEF08A" stroke="#F97316" stroke-width="1.8"/>
       `;
     } else if (summonId === 'ninetails') {
-      stroke = '#2DD4BF';
-      bg = '#091A22';
+      stroke = '#A5F3FC';
+      bgStart = '#164E63';
+      bgEnd = '#0284C7';
       art = `
-        <path d="M40 44 L14 22 L24 44 M40 44 L16 38 L26 48 M40 44 L66 22 L56 44 M40 44 L64 38 L54 48" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M40 44 L14 22 L24 44 M40 44 L16 38 L26 48 M40 44 L66 22 L56 44 M40 44 L64 38 L54 48" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round" fill="none"/>
         <polygon points="26,26 30,13 36,24" fill="#F8FAFC" stroke="#2DD4BF" stroke-width="1.8"/>
         <polygon points="54,26 50,13 44,24" fill="#F8FAFC" stroke="#2DD4BF" stroke-width="1.8"/>
         <polygon points="40,22 53,32 45,51 35,51 27,32" fill="#F8FAFC" stroke="#2DD4BF" stroke-width="2"/>
@@ -965,12 +971,13 @@ window.P6Sprites = (function () {
         <line x1="49" y1="35" x2="43" y2="37" stroke="#E11D48" stroke-width="2.4" stroke-linecap="round"/>
       `;
     } else {
-      stroke = '#FBBF24';
-      bg = '#0F172A';
+      stroke = '#BAE6FD';
+      bgStart = '#1E3A5F';
+      bgEnd = '#0369A1';
       art = `
         <polygon points="24,22 14,10 31,18" fill="#FBBF24"/>
         <polygon points="56,22 66,10 49,18" fill="#FBBF24"/>
-        <polygon points="40,14 57,26 51,50 40,57 29,50 23,26" fill="#111927" stroke="#38BDF8" stroke-width="2.2"/>
+        <polygon points="40,14 57,26 51,50 40,57 29,50 23,26" fill="#1E293B" stroke="#7DD3FC" stroke-width="2.2"/>
         <polygon points="30,30 37,33 35,36 29,34" fill="#FBBF24"/>
         <polygon points="50,30 43,33 45,36 51,34" fill="#FBBF24"/>
         <circle cx="40" cy="45" r="5" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.4"/>
@@ -978,89 +985,107 @@ window.P6Sprites = (function () {
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 80 80">
-      <rect x="2" y="2" width="76" height="76" rx="12" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
+      <defs>
+        <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bgStart}"/>
+          <stop offset="100%" stop-color="${bgEnd}"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="76" height="76" rx="12" fill="url(#${uid})" stroke="${stroke}" stroke-width="2.2"/>
+      <path d="M4 15 Q40 3 76 15 V6 Q76 4 74 4 H6 Q4 4 4 6 Z" fill="#FFFFFF" fill-opacity="0.16"/>
       ${art}
-      <rect x="18" y="60" width="44" height="14" rx="4" fill="#0B111E" stroke="${stroke}" stroke-width="1"/>
+      <rect x="18" y="60" width="44" height="14" rx="4" fill="#0F172A" fill-opacity="0.78" stroke="${stroke}" stroke-width="1.1"/>
       <text x="40" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="800" fill="#F8FAFC">LV.${level}</text>
     </svg>`;
   }
 
   function getMonsterSvg(kind, size = 54) {
     const isBoss = String(kind).startsWith('boss_');
-    let fill = '#0C121E';
-    let stroke = '#38BDF8';
+    const uid = `m_${kind}_${Math.random().toString(36).slice(2, 6)}`;
+    let bgStart = '#1E3A5F';
+    let bgEnd = '#0284C7';
+    let stroke = '#BAE6FD';
     let art = '';
 
     if (isBoss) {
-      fill = '#180E16';
-      stroke = '#F43F5E';
+      bgStart = '#3B1D4A';
+      bgEnd = '#0369A1';
+      stroke = '#FDA4AF';
       art = `
         <polygon points="18,32 10,14 28,22" fill="#FBBF24"/>
         <polygon points="62,32 70,14 52,22" fill="#FBBF24"/>
-        <polygon points="40,12 62,28 56,64 24,64 18,28" fill="#111927" stroke="#F43F5E" stroke-width="2.4"/>
+        <polygon points="40,12 62,28 56,64 24,64 18,28" fill="#1E293B" stroke="#F43F5E" stroke-width="2.4"/>
         <rect x="25" y="31" width="12" height="4" fill="#F43F5E"/>
         <rect x="43" y="31" width="12" height="4" fill="#F43F5E"/>
         <circle cx="40" cy="50" r="8" fill="#FB923C" stroke="#FDE047" stroke-width="1.8"/>
       `;
     } else if (kind === 'nemesis') {
-      fill = '#1D0F18';
-      stroke = '#FB7185';
+      bgStart = '#312E81';
+      bgEnd = '#0284C7';
+      stroke = '#FDA4AF';
       art = `
-        <polygon points="40,11 58,27 52,65 28,65 22,27" fill="#0F172A" stroke="#FB7185" stroke-width="2.4"/>
+        <polygon points="40,11 58,27 52,65 28,65 22,27" fill="#1E293B" stroke="#FB7185" stroke-width="2.4"/>
         <polygon points="27,31 37,34 35,38 26,35" fill="#FBBF24"/>
         <polygon points="53,31 43,34 45,38 54,35" fill="#FBBF24"/>
         <path d="M32 50 L40 44 L48 50 L40 58 Z" fill="#F43F5E"/>
       `;
     } else if (kind === 'drone') {
-      stroke = '#38BDF8';
+      stroke = '#BAE6FD';
       art = `
-        <line x1="12" y1="26" x2="68" y2="26" stroke="#94A3B8" stroke-width="3"/>
+        <line x1="12" y1="26" x2="68" y2="26" stroke="#CBD5E1" stroke-width="3"/>
         <rect x="10" y="21" width="14" height="3" rx="1.5" fill="#38BDF8"/>
         <rect x="56" y="21" width="14" height="3" rx="1.5" fill="#38BDF8"/>
-        <rect x="20" y="28" width="40" height="28" rx="9" fill="#111927" stroke="#38BDF8" stroke-width="2.4"/>
-        <circle cx="40" cy="42" r="9" fill="#0B111E" stroke="#F43F5E" stroke-width="2.5"/>
+        <rect x="20" y="28" width="40" height="28" rx="9" fill="#1E293B" stroke="#7DD3FC" stroke-width="2.4"/>
+        <circle cx="40" cy="42" r="9" fill="#0F172A" stroke="#F43F5E" stroke-width="2.5"/>
         <circle cx="40" cy="42" r="4" fill="#F43F5E"/>
       `;
     } else if (kind === 'hound') {
-      stroke = '#FB923C';
+      stroke = '#FED7AA';
       art = `
         <polygon points="20,26 24,14 34,24" fill="#FB923C"/>
         <polygon points="60,26 56,14 46,24" fill="#FB923C"/>
-        <polygon points="18,28 62,28 54,58 40,65 26,58" fill="#111927" stroke="#FB923C" stroke-width="2.2"/>
+        <polygon points="18,28 62,28 54,58 40,65 26,58" fill="#1E293B" stroke="#FB923C" stroke-width="2.2"/>
         <polygon points="26,38 37,40 34,44 26,42" fill="#FBBF24"/>
         <polygon points="54,38 43,40 46,44 54,42" fill="#FBBF24"/>
         <polygon points="34,53 46,53 40,59" fill="#F43F5E"/>
       `;
     } else if (kind === 'phantom') {
-      stroke = '#2DD4BF';
+      stroke = '#99F6E4';
       art = `
-        <rect x="24" y="16" width="32" height="50" rx="8" fill="#111927" stroke="#2DD4BF" stroke-width="2.2"/>
-        <polygon points="20,30 60,30 54,44 26,44" fill="#1E293B"/>
+        <rect x="24" y="16" width="32" height="50" rx="8" fill="#1E293B" stroke="#2DD4BF" stroke-width="2.2"/>
+        <polygon points="20,30 60,30 54,44 26,44" fill="#0F172A"/>
         <rect x="29" y="34" width="22" height="4" fill="#F43F5E"/>
         <line x1="16" y1="62" x2="64" y2="20" stroke="#FB7185" stroke-width="3" stroke-linecap="round"/>
       `;
     } else if (kind === 'golem') {
-      stroke = '#F59E0B';
+      stroke = '#FDE68A';
       art = `
-        <rect x="14" y="22" width="10" height="24" rx="3" fill="#334155" stroke="#F59E0B" stroke-width="1.5"/>
-        <rect x="56" y="22" width="10" height="24" rx="3" fill="#334155" stroke="#F59E0B" stroke-width="1.5"/>
-        <rect x="22" y="16" width="36" height="48" rx="7" fill="#111927" stroke="#F59E0B" stroke-width="2.4"/>
+        <rect x="14" y="22" width="10" height="24" rx="3" fill="#475569" stroke="#F59E0B" stroke-width="1.5"/>
+        <rect x="56" y="22" width="10" height="24" rx="3" fill="#475569" stroke="#F59E0B" stroke-width="1.5"/>
+        <rect x="22" y="16" width="36" height="48" rx="7" fill="#1E293B" stroke="#F59E0B" stroke-width="2.4"/>
         <rect x="28" y="28" width="24" height="6" rx="2" fill="#F43F5E"/>
         <circle cx="40" cy="48" r="7" fill="#FBBF24"/>
       `;
     } else {
-      stroke = '#38BDF8';
+      stroke = '#BAE6FD';
       art = `
-        <polygon points="40,42 10,20 18,44" fill="#1E293B" stroke="#38BDF8" stroke-width="2"/>
-        <polygon points="40,42 70,20 62,44" fill="#1E293B" stroke="#38BDF8" stroke-width="2"/>
-        <polygon points="40,18 52,36 46,60 34,60 28,36" fill="#111927" stroke="#38BDF8" stroke-width="2.2"/>
+        <polygon points="40,42 10,20 18,44" fill="#334155" stroke="#7DD3FC" stroke-width="2"/>
+        <polygon points="40,42 70,20 62,44" fill="#334155" stroke="#7DD3FC" stroke-width="2"/>
+        <polygon points="40,18 52,36 46,60 34,60 28,36" fill="#1E293B" stroke="#7DD3FC" stroke-width="2.2"/>
         <circle cx="35" cy="36" r="3" fill="#FBBF24"/>
         <circle cx="45" cy="36" r="3" fill="#FBBF24"/>
       `;
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 80 80">
-      <rect x="2" y="2" width="76" height="76" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+      <defs>
+        <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bgStart}"/>
+          <stop offset="100%" stop-color="${bgEnd}"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="76" height="76" rx="12" fill="url(#${uid})" stroke="${stroke}" stroke-width="2.2"/>
+      <path d="M4 15 Q40 3 76 15 V6 Q76 4 74 4 H6 Q4 4 4 6 Z" fill="#FFFFFF" fill-opacity="0.16"/>
       ${art}
     </svg>`;
   }

@@ -660,12 +660,12 @@
     },
     onRunEnd(res) {
       document.body.classList.remove('runner-active');
-      const isNewRecord = res.meters > state.bestMeters;
+      const isNewRecord = !res.isNemesisRun && res.meters > state.bestMeters;
       if (isNewRecord) state.bestMeters = res.meters;
       state.coins += res.coins;
       state.totalParries += res.parries || 0;
       state.daily.parries = (state.daily.parries || 0) + (res.parries || 0);
-      if (res.meters > (state.daily.bestRunMeters || 0)) {
+      if (!res.isNemesisRun && res.meters > (state.daily.bestRunMeters || 0)) {
         state.daily.bestRunMeters = res.meters;
       }
       for (const [k, cnt] of Object.entries(res.killsByType || {})) {
@@ -673,6 +673,20 @@
       }
       const bonusExp = Math.round(res.kills * 4 + (res.parries || 0) * 10 + (res.bossesDefeated || 0) * 28);
       if (bonusExp > 0) grantExp(bonusExp);
+
+      if (res.isNemesisRun) {
+        saveState();
+        renderHeader();
+        returnToQuizScreen();
+        if (res.nemesisDefeated && lastMissedQuestion) {
+          loadNextQuestion(lastMissedQuestion);
+          showToast('⚔️ 已擊破心魔！即刻重答剛才錯題奪回雙倍 EXP！');
+        } else {
+          loadNextQuestion();
+          showToast('🛡️ 心魔試煉結束，返回答題廳繼續溫習充能！');
+        }
+        return;
+      }
 
       saveState();
       renderHeader();
@@ -683,9 +697,7 @@
       el.summaryParries.textContent = String(res.parries || 0);
       el.summaryBosses.textContent = `${res.bossesDefeated} 王`;
       el.summaryCoins.textContent = `+${res.coins} 💠`;
-      el.summaryLead.textContent = res.nemesisDefeated
-        ? '已斬破心魔精英防護盾！即刻復仇重答可奪回雙倍 EXP！'
-        : `作戰完成！戰場表現額外獲得 +${bonusExp} ⭐ EXP！`;
+      el.summaryLead.textContent = `作戰完成！戰場表現額外獲得 +${bonusExp} ⭐ EXP！`;
       el.summaryPowerTip.textContent = `戰術提示：答題速度越快疊加高連擊倍率，出擊即可解鎖 Tier III–IV 貫穿劍氣；見敵人紅光時按下「💨 彈反」可慢動作破盾並即時回盾！`;
 
       const canRevenge = Boolean(lastMissedQuestion && (res.nemesisDefeated || isRevengeMode));
@@ -756,7 +768,7 @@
       summonInfo: sum,
       maxHp: 110 + (state.level - 1) * 8 + role.hpBonus + gearHp + sumHp,
       atk: 16 + (state.level - 1) * 2 + role.atkBonus + gearAtk + sumAtk,
-      speed: 255 + role.speedBonus + gearSpd,
+      speed: 200 + Math.round((role.speedBonus + gearSpd) * 0.7),
       armorLevel: Math.max(1, (state.gearLevels || {}).aegis_rig || 0)
     };
   }
@@ -1108,7 +1120,7 @@
       if (window.GameAudio) window.GameAudio.playWrongAlert();
 
       el.quizFeedback.className = 'quiz-feedback miss';
-      el.quizFeedback.textContent = `❌ 裂隙心魔出現！正確答案：${currentQuestion.options[currentQuestion.answer]} — 即將出擊擊倒心魔奪回雙倍 EXP！`;
+      el.quizFeedback.textContent = `❌ 裂隙心魔出現！正確答案：${currentQuestion.options[currentQuestion.answer]} — 即將進入 15 秒 1 對 1 心魔速決試煉（擊破即返重答）！`;
       el.quizFeedback.classList.remove('hidden');
 
       setTimeout(() => {
@@ -1302,13 +1314,13 @@
       .join('');
 
     el.mockReviewList.innerHTML = missed.length === 0
-      ? '<div class="weakness-item" style="color:#6ee7b7;">🎉 全卷 12 題全對滿分！呈分試準備狀態極佳！</div>'
+      ? '<div class="weakness-item" style="color:#059669;">🎉 全卷 12 題全對滿分！呈分試準備狀態極佳！</div>'
       : missed
           .map(
             (m) => `<div class="weakness-item">
             <div><strong>${SUBJECT_LABELS[m.q.subject]}：</strong>${m.q.q}</div>
-            <div style="color:#6ee7b7;margin-top:3px;">✅ 正解：${m.q.options[m.q.answer]}</div>
-            <div style="color:#93c5fd;margin-top:2px;">📘 ${m.q.hint}</div>
+            <div style="color:#059669;margin-top:3px;">✅ 正解：${m.q.options[m.q.answer]}</div>
+            <div style="color:#0369a1;margin-top:2px;">📘 ${m.q.hint}</div>
           </div>`
           )
           .join('');
@@ -1484,7 +1496,7 @@
           <div>
             <div class="shop-item-title">${role.name}</div>
             <div class="shop-item-desc">${role.perk}</div>
-            <div class="shop-item-desc" style="color:#67e8f9;">奧義：${role.skill}</div>
+            <div class="shop-item-desc" style="color:#0284c7;">奧義：${role.skill}</div>
           </div>
         </div>
         ${btnHtml}`;
@@ -1587,7 +1599,7 @@
           <div>
             <div class="shop-item-title">${m.name}</div>
             <div class="shop-item-desc">${m.bio}</div>
-            <div class="shop-item-desc" style="color:#22d3ee;">討伐紀錄：${k} 次</div>
+            <div class="shop-item-desc" style="color:#0284c7;">討伐紀錄：${k} 次</div>
           </div>
         </div>`;
       el.bestiaryGrid.appendChild(card);
@@ -1649,7 +1661,7 @@
     if (state.vipActive && state.vipPlanLabel) {
       const expStr = state.vipExpiresAt ? `（有效期至 ${new Date(state.vipExpiresAt).toLocaleDateString('zh-HK')}）` : '';
       el.vipCodeStatus.textContent = `✅ 已開通：${state.vipPlanLabel}${expStr}`;
-      el.vipCodeStatus.style.color = '#6ee7b7';
+      el.vipCodeStatus.style.color = '#059669';
       el.vipCodeStatus.classList.remove('hidden');
     } else {
       el.vipCodeStatus.classList.add('hidden');
@@ -1667,14 +1679,14 @@
         </div>`;
       })
       .join('');
-    el.accuracyBars.innerHTML = `<div class="weakness-item" style="color:#fcd34d;font-weight:800;">🎯 綜合呈分預測段位：${band.tag}（${band.pct}%）</div>` + barsHtml;
+    el.accuracyBars.innerHTML = `<div class="weakness-item" style="color:#b45309;font-weight:800;">🎯 綜合呈分預測段位：${band.tag}（${band.pct}%）</div>` + barsHtml;
 
     el.weaknessList.innerHTML =
       state.weaknessLog.length === 0
         ? '<div class="weakness-item">暫無錯題紀錄！</div>'
         : state.weaknessLog
             .slice(0, 6)
-            .map((w) => `<div class="weakness-item"><strong>[${w.topic}]</strong> ${w.q}<br/><span style="color:#6ee7b7;">正解：${w.ans}</span></div>`)
+            .map((w) => `<div class="weakness-item"><strong>[${w.topic}]</strong> ${w.q}<br/><span style="color:#059669;">正解：${w.ans}</span></div>`)
             .join('');
 
     el.customQList.innerHTML = (state.customQuestions || [])
@@ -1991,7 +2003,7 @@
     const res = validateVipCode(el.vipCodeInput.value);
     if (!res.valid) {
       el.vipCodeStatus.textContent = '❌ 激活碼無效（試開體驗請輸入 VIP8 或 VIP48）';
-      el.vipCodeStatus.style.color = '#fb7185';
+      el.vipCodeStatus.style.color = '#e11d48';
       el.vipCodeStatus.classList.remove('hidden');
       return;
     }
