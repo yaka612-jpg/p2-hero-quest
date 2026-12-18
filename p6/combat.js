@@ -32,77 +32,77 @@ window.P6CombatArena = class P6CombatArena {
       return {
         id: 'astral',
         name: '🌌 星穹狀元神域',
-        skyTop: '#030712',
-        skyBottom: '#312E81',
-        farColor: '#1E1B4B',
-        nearColor: '#0F172A',
-        groundTop: '#FACC15',
-        groundBody: '#090D16',
-        gridColor: 'rgba(250, 204, 21, 0.25)'
+        skyTop: '#060B16',
+        skyBottom: '#172554',
+        farColor: '#0F1C3F',
+        nearColor: '#091124',
+        groundTop: '#FBBF24',
+        groundBody: '#050811',
+        gridColor: 'rgba(251, 191, 36, 0.22)'
       };
     }
     if (meters >= 680) {
       return {
         id: 'chrono',
         name: '🕰️ 時空圖書聖殿',
-        skyTop: '#0B1120',
-        skyBottom: '#1D4ED8',
-        farColor: '#1E3A8A',
-        nearColor: '#0F172A',
+        skyTop: '#08101D',
+        skyBottom: '#163561',
+        farColor: '#102647',
+        nearColor: '#0B162B',
         groundTop: '#38BDF8',
-        groundBody: '#0B1325',
-        gridColor: 'rgba(56, 189, 248, 0.24)'
+        groundBody: '#070E1A',
+        gridColor: 'rgba(56, 189, 248, 0.22)'
       };
     }
     if (meters >= 480) {
       return {
         id: 'magma',
         name: '🌋 赤紅熔核要塞',
-        skyTop: '#2A0A0A',
-        skyBottom: '#991B1B',
-        farColor: '#7F1D1D',
-        nearColor: '#1C1917',
+        skyTop: '#1A0B0E',
+        skyBottom: '#6B1D23',
+        farColor: '#451218',
+        nearColor: '#1C1317',
         groundTop: '#F97316',
-        groundBody: '#18181B',
-        gridColor: 'rgba(249, 115, 22, 0.26)'
+        groundBody: '#0E0A0C',
+        gridColor: 'rgba(249, 115, 22, 0.24)'
       };
     }
     if (meters >= 300) {
       return {
         id: 'abyss',
         name: '🌊 深海軌道電梯',
-        skyTop: '#042F2E',
-        skyBottom: '#0E7490',
-        farColor: '#115E59',
-        nearColor: '#083344',
+        skyTop: '#041E26',
+        skyBottom: '#0E556B',
+        farColor: '#0A3D4D',
+        nearColor: '#06242E',
         groundTop: '#22D3EE',
-        groundBody: '#041C24',
-        gridColor: 'rgba(34, 211, 238, 0.26)'
+        groundBody: '#041217',
+        gridColor: 'rgba(34, 211, 238, 0.22)'
       };
     }
     if (meters >= 140) {
       return {
         id: 'matrix',
         name: '💾 量子數據迷宮',
-        skyTop: '#1E1B4B',
-        skyBottom: '#4C1D95',
-        farColor: '#3B0764',
-        nearColor: '#17153B',
-        groundTop: '#C084FC',
-        groundBody: '#0B091A',
-        gridColor: 'rgba(192, 132, 252, 0.26)'
+        skyTop: '#06181E',
+        skyBottom: '#0F3D3E',
+        farColor: '#0C2D31',
+        nearColor: '#081F24',
+        groundTop: '#2DD4BF',
+        groundBody: '#041216',
+        gridColor: 'rgba(45, 212, 191, 0.2)'
       };
     }
     return {
       id: 'neon',
       name: '🌃 霓虹維港天台',
       skyTop: '#070B14',
-      skyBottom: '#0F294A',
-      farColor: '#0E1F38',
-      nearColor: '#0B1325',
-      groundTop: '#06B6D4',
-      groundBody: '#050814',
-      gridColor: 'rgba(6, 182, 212, 0.24)'
+      skyBottom: '#10243E',
+      farColor: '#0D1C30',
+      nearColor: '#091220',
+      groundTop: '#38BDF8',
+      groundBody: '#060A13',
+      gridColor: 'rgba(56, 189, 248, 0.2)'
     };
   }
 
@@ -741,39 +741,76 @@ window.P6CombatArena = class P6CombatArena {
     const h = this.height;
     const biome = this.getBiome(this.meters);
 
-    // 1. Cyber Sky Gradient
+    // 1. Atmospheric Sky Gradient
     const sky = ctx.createLinearGradient(0, 0, 0, this.groundY);
     sky.addColorStop(0, biome.skyTop);
     sky.addColorStop(1, biome.skyBottom);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Parallax Cyber Skyline & Neon Grid Floor
-    const offsetFar = (this.distanceMoved * 14) % 140;
-    ctx.fillStyle = biome.farColor;
-    for (let x = -140; x < w + 140; x += 70) {
-      const bH = 60 + ((Math.abs(Math.sin(x * 0.17)) * 75) | 0);
-      ctx.fillRect(x - offsetFar, this.groundY - bH, 52, bH);
-      ctx.fillStyle = biome.gridColor;
-      ctx.fillRect(x - offsetFar + 8, this.groundY - bH + 10, 6, bH - 20);
+    // Distant horizon light haze
+    const horizonGlow = ctx.createLinearGradient(0, this.groundY - 70, 0, this.groundY);
+    horizonGlow.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    horizonGlow.addColorStop(1, biome.gridColor);
+    ctx.fillStyle = horizonGlow;
+    ctx.fillRect(0, this.groundY - 70, w, 70);
+
+    // 2. Three-Layer Architectural Parallax Cityscape
+    const offsetFar = (this.distanceMoved * 10) % 210;
+    for (let x = -210; x < w + 210; x += 70) {
+      const idx = Math.abs(Math.round(x / 70));
+      const bH = 54 + ((idx * 37) % 68);
+      const bx = x - offsetFar;
       ctx.fillStyle = biome.farColor;
+      if (idx % 3 === 0) {
+        // Stepped skyscraper with spire
+        ctx.fillRect(bx + 6, this.groundY - bH, 46, bH);
+        ctx.fillRect(bx + 14, this.groundY - bH - 14, 30, 14);
+        ctx.fillRect(bx + 28, this.groundY - bH - 28, 2, 14);
+      } else if (idx % 3 === 1) {
+        // Angled architectural prism tower
+        ctx.beginPath();
+        ctx.moveTo(bx + 4, this.groundY);
+        ctx.lineTo(bx + 4, this.groundY - bH + 12);
+        ctx.lineTo(bx + 54, this.groundY - bH - 6);
+        ctx.lineTo(bx + 54, this.groundY);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(bx + 8, this.groundY - bH * 0.85, 50, bH * 0.85);
+      }
     }
 
-    // Ground Body & Neon Horizon Line
+    // Layer 3: Midground silhouettes + architectural curtain-wall bands & beacons
+    const offsetMid = (this.distanceMoved * 22) % 240;
+    for (let x = -240; x < w + 240; x += 80) {
+      const idx = Math.abs(Math.round(x / 80));
+      const bH = 34 + ((idx * 29) % 44);
+      const bx = x - offsetMid;
+      ctx.fillStyle = biome.nearColor;
+      ctx.fillRect(bx + 2, this.groundY - bH, 68, bH);
+      // Subtle curtain wall horizontal bands
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+      for (let wy = this.groundY - bH + 8; wy < this.groundY - 8; wy += 10) {
+        ctx.fillRect(bx + 8, wy, 56, 2);
+      }
+      // Subtle rooftop aviation beacon
+      ctx.fillStyle = idx % 2 === 0 ? '#38BDF8' : '#FBBF24';
+      ctx.fillRect(bx + 60, this.groundY - bH - 2, 3, 2);
+    }
+
+    // Sleek Metallic Tactical Deck Runway (zero diagonal floor grid lines)
     ctx.fillStyle = biome.groundBody;
     ctx.fillRect(0, this.groundY, w, h - this.groundY);
     ctx.fillStyle = biome.groundTop;
-    ctx.fillRect(0, this.groundY, w, 4);
+    ctx.fillRect(0, this.groundY, w, 3);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.fillRect(0, this.groundY + 18, w, 1.5);
 
-    // Perspective Neon Cyber Floor Lines
-    const offsetFloor = (this.distanceMoved * 38) % 60;
-    ctx.strokeStyle = biome.gridColor;
-    ctx.lineWidth = 1.5;
-    for (let x = -60; x < w + 60; x += 60) {
-      ctx.beginPath();
-      ctx.moveTo(x - offsetFloor, this.groundY + 4);
-      ctx.lineTo(x - offsetFloor - 38, h);
-      ctx.stroke();
+    const offsetTicks = (this.distanceMoved * 42) % 72;
+    ctx.fillStyle = biome.gridColor;
+    for (let x = -72; x < w + 72; x += 72) {
+      ctx.fillRect(x - offsetTicks, this.groundY + 28, 22, 3);
     }
 
     // 3. Companion Mythic Summon
@@ -792,37 +829,38 @@ window.P6CombatArena = class P6CombatArena {
     for (const e of this.entities) {
       if (e.kind === 'coin') {
         const pulse = Math.sin(this.elapsed * 8 + e.x * 0.05) * 3;
-        ctx.fillStyle = '#22D3EE';
+        ctx.fillStyle = '#38BDF8';
         ctx.strokeStyle = '#E0F2FE';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(e.x, e.y - 10 + pulse);
-        ctx.lineTo(e.x + 9, e.y + pulse);
-        ctx.lineTo(e.x, e.y + 10 + pulse);
-        ctx.lineTo(e.x - 9, e.y + pulse);
+        ctx.moveTo(e.x, e.y - 9 + pulse);
+        ctx.lineTo(e.x + 8, e.y + pulse);
+        ctx.lineTo(e.x, e.y + 9 + pulse);
+        ctx.lineTo(e.x - 8, e.y + pulse);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       } else if (e.isBoss && window.P6Sprites) {
         window.P6Sprites.drawBossCanvas(ctx, e.kind, e.x, e.y, this.elapsed, e.telegraphing);
-        // Boss HP Bar
-        const bw = 96;
-        ctx.fillStyle = '#0F172A';
-        ctx.fillRect(e.x - bw / 2, e.y - 134, bw, 8);
-        ctx.fillStyle = '#F43F5E';
-        ctx.fillRect(e.x - bw / 2, e.y - 134, bw * Math.max(0, e.hp / e.maxHp), 8);
+        const bw = 104;
+        ctx.fillStyle = '#0B111E';
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(e.x - bw / 2, e.y - 136, bw, 9);
+        ctx.strokeRect(e.x - bw / 2, e.y - 136, bw, 9);
+        ctx.fillStyle = '#E11D48';
+        ctx.fillRect(e.x - bw / 2 + 1, e.y - 135, (bw - 2) * Math.max(0, e.hp / e.maxHp), 7);
       } else if (window.P6Sprites) {
         window.P6Sprites.drawEnemyCanvas(ctx, e, e.x, e.y, this.elapsed);
-        const bw = 42;
-        ctx.fillStyle = '#0F172A';
-        ctx.fillRect(e.x - bw / 2, e.y - (e.kind === 'nemesis' ? 76 : 64), bw, 5);
-        ctx.fillStyle = e.kind === 'nemesis' ? '#FACC15' : '#22D3EE';
-        ctx.fillRect(
-          e.x - bw / 2,
-          e.y - (e.kind === 'nemesis' ? 76 : 64),
-          bw * Math.max(0, e.hp / e.maxHp),
-          5
-        );
+        const bw = 44;
+        const barY = e.y - (e.kind === 'nemesis' ? 77 : 65);
+        ctx.fillStyle = '#0B111E';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(e.x - bw / 2, barY, bw, 6);
+        ctx.strokeRect(e.x - bw / 2, barY, bw, 6);
+        ctx.fillStyle = e.kind === 'nemesis' ? '#FBBF24' : '#38BDF8';
+        ctx.fillRect(e.x - bw / 2 + 1, barY + 1, (bw - 2) * Math.max(0, e.hp / e.maxHp), 4);
       }
     }
 
@@ -841,16 +879,24 @@ window.P6CombatArena = class P6CombatArena {
       });
     }
 
-    // 6. Hero & Enemy Projectiles
+    // 6. Crescent Energy Blade & Hostile Projectiles
     for (const p of this.projectiles) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.radius * 1.4, p.radius * 0.55, 0, 0, Math.PI * 2);
+      ctx.moveTo(-p.radius * 0.4, -p.radius * 1.1);
+      ctx.quadraticCurveTo(p.radius * 1.5, 0, -p.radius * 0.4, p.radius * 1.1);
+      ctx.quadraticCurveTo(p.radius * 0.45, 0, -p.radius * 0.4, -p.radius * 1.1);
+      ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-p.radius * 0.1, -p.radius * 0.55, 2.5, p.radius * 1.1);
+      ctx.restore();
     }
     for (const b of this.enemyBolts) {
-      ctx.fillStyle = '#F43F5E';
-      ctx.strokeStyle = '#FDE047';
+      ctx.fillStyle = '#E11D48';
+      ctx.strokeStyle = '#FBBF24';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
@@ -869,18 +915,27 @@ window.P6CombatArena = class P6CombatArena {
     for (const p of this.popups) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
-      ctx.font = '900 13px "Noto Sans TC", sans-serif';
+      ctx.font = '800 13px "Inter", "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(p.text, p.x, p.y);
     }
     ctx.globalAlpha = 1;
 
-    // 8. Top-Left Combo Counter Overlay
+    // 8. Top-Left Tactical HUD Combo Badge
     if (this.comboHits >= 2) {
-      ctx.fillStyle = '#FACC15';
-      ctx.font = '900 17px "Noto Sans TC", sans-serif';
+      ctx.save();
+      ctx.fillStyle = 'rgba(11, 17, 30, 0.86)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(12, 12, 134, 28);
+      ctx.strokeRect(12, 12, 134, 28);
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillRect(12, 12, 4, 28);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 14px ui-monospace, Menlo, Consolas, monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`⚡ COMBO x${this.comboHits}`, 14, 28);
+      ctx.fillText(`COMBO x${this.comboHits}`, 24, 31);
+      ctx.restore();
     }
 
     // 9. Screen Flash & Anime Ultimate Cut-in Banner

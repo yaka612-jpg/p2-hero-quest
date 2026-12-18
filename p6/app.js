@@ -1667,7 +1667,7 @@
         </div>`;
       })
       .join('');
-    el.accuracyBars.innerHTML = `<div class="weakness-item" style="color:#e9d5ff;font-weight:800;">🎯 綜合呈分預測段位：${band.tag}（${band.pct}%）</div>` + barsHtml;
+    el.accuracyBars.innerHTML = `<div class="weakness-item" style="color:#fcd34d;font-weight:800;">🎯 綜合呈分預測段位：${band.tag}（${band.pct}%）</div>` + barsHtml;
 
     el.weaknessList.innerHTML =
       state.weaknessLog.length === 0

@@ -1105,18 +1105,59 @@ window.MonsterRunner = class MonsterRunner {
       ctx.beginPath();
       ctx.arc(w - 70, 52, 20, 0, Math.PI * 2);
       ctx.fill();
+    } else if (b.id === 'forest' && this.isLightTheme) {
+      // Cheerful Storybook Smiling Sun
+      const sunX = w - 64;
+      const sunY = 46;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 36);
+      sunGlow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+      sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FDE047';
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute eyes, rosy cheeks & happy smile
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.arc(sunX - 6, sunY - 2, 2, 0, Math.PI * 2);
+      ctx.arc(sunX + 6, sunY - 2, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FB7185';
+      ctx.beginPath();
+      ctx.arc(sunX - 10, sunY + 3, 2.5, 0, Math.PI * 2);
+      ctx.arc(sunX + 10, sunY + 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY + 2, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
     }
 
-    // Clouds
-    ctx.fillStyle = b.cloud;
+    // Fluffy Cartoon Clouds
     for (let i = 0; i < 4; i++) {
       const cx = ((i * 230 - (this.distancePx * 0.14) % 920) + 920) % 920 - 80;
       const cy = 38 + (i % 2) * 32;
+      ctx.fillStyle = b.cloud;
       ctx.beginPath();
       ctx.arc(cx, cy, 18, 0, Math.PI * 2);
       ctx.arc(cx + 18, cy - 6, 22, 0, Math.PI * 2);
       ctx.arc(cx + 38, cy, 16, 0, Math.PI * 2);
       ctx.fill();
+      if (this.isLightTheme && (b.id === 'forest' || b.id === 'ice')) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
     }
 
     // Far Hills (or Desert Pyramids)
@@ -1153,6 +1194,30 @@ window.MonsterRunner = class MonsterRunner {
     ctx.lineTo(w, gy);
     ctx.closePath();
     ctx.fill();
+
+    // Storybook rounded trees in Forest biome
+    if (b.id === 'forest') {
+      for (let i = 0; i < 5; i++) {
+        const tx = ((i * 190 - (this.distancePx * 0.46) % 950) + 950) % 950 - 45;
+        const treeH = i % 2 === 0 ? 44 : 36;
+        // Trunk
+        ctx.fillStyle = '#92400E';
+        ctx.strokeStyle = '#451A03';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(tx - 4, gy - treeH * 0.48, 8, treeH * 0.48);
+        ctx.strokeRect(tx - 4, gy - treeH * 0.48, 8, treeH * 0.48);
+        // Plump cartoon canopy
+        ctx.fillStyle = i % 2 === 0 ? '#22C55E' : '#4ADE80';
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tx - 7, gy - treeH * 0.56, 12, 0, Math.PI * 2);
+        ctx.arc(tx + 7, gy - treeH * 0.56, 12, 0, Math.PI * 2);
+        ctx.arc(tx, gy - treeH * 0.78, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     // Ground & 76px soil strip
     ctx.fillStyle = b.groundBody;

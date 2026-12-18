@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p6-sspa-awakening-v3';
+const CACHE_NAME = 'p6-sspa-awakening-v4';
 const ASSETS = [
   './',
   './index.html',
