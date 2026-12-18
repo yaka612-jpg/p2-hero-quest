@@ -571,6 +571,7 @@
     ],
     breakdownBox: document.getElementById('breakdown-box'),
     breakdownText: document.getElementById('breakdown-text'),
+    btnSpeakHint: document.getElementById('btn-speak-hint'),
     quizFeedback: document.getElementById('quiz-feedback'),
     hudBiomePill: document.getElementById('hud-biome-pill'),
     runnerOverdriveBadge: document.getElementById('runner-overdrive-badge'),
@@ -606,6 +607,7 @@
     btnStartMockExam: document.getElementById('btn-start-mock-exam'),
     mockActivePane: document.getElementById('mock-active-pane'),
     mockProgressPill: document.getElementById('mock-progress-pill'),
+    btnMockSpeak: document.getElementById('btn-mock-speak'),
     mockTimerPill: document.getElementById('mock-timer-pill'),
     mockQuestionText: document.getElementById('mock-question-text'),
     mockOptBtns: [
@@ -677,6 +679,7 @@
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
+    btnBqSpeak: document.getElementById('btn-bq-speak'),
     bqTimerText: document.getElementById('bq-timer-text'),
     bqTimerBar: document.getElementById('bq-timer-bar'),
     bqQuestionText: document.getElementById('bq-question-text'),
@@ -1424,14 +1427,18 @@
       })
       .join('');
 
+    mockState.lastMissed = missed;
     el.mockReviewList.innerHTML = missed.length === 0
       ? '<div class="weakness-item" style="color:#059669;">🎉 全卷 12 題全對滿分！呈分試準備狀態極佳！</div>'
       : missed
           .map(
-            (m) => `<div class="weakness-item">
+            (m, idx) => `<div class="weakness-item">
             <div><strong>${SUBJECT_LABELS[m.q.subject]}：</strong>${m.q.q}</div>
             <div style="color:#059669;margin-top:3px;">✅ 正解：${m.q.options[m.q.answer]}</div>
-            <div style="color:#0369a1;margin-top:2px;">📘 ${m.q.hint}</div>
+            <div class="weakness-hint-row" style="color:#0369a1;margin-top:4px;">
+              <span>📘 ${m.q.hint}</span>
+              <button type="button" class="btn-speak-inline no-float" data-mock-hint="${idx}" aria-label="朗讀提示" title="朗讀提示">🔊 讀提示</button>
+            </div>
           </div>`
           )
           .join('');
@@ -1442,6 +1449,30 @@
   }
 
   // ==================== Boss Shield-Break Quiz Duel ====================
+  function clearBossTimers() {
+    if (bqState.timerId) {
+      clearInterval(bqState.timerId);
+      bqState.timerId = null;
+    }
+    if (bqState.nextTimerId) {
+      clearTimeout(bqState.nextTimerId);
+      bqState.nextTimerId = null;
+    }
+    if (bqState.closeTimerId) {
+      clearTimeout(bqState.closeTimerId);
+      bqState.closeTimerId = null;
+    }
+  }
+
+  function closeBossQuizModal() {
+    clearBossTimers();
+    bqState.active = false;
+    el.bossQuizModal.classList.add('hidden');
+    if (window.GameAudio && window.GameAudio.stopSpeech) {
+      window.GameAudio.stopSpeech();
+    }
+  }
+
   function openBossQuizModal(wzId) {
     const wz = WARZONES.find((w) => w.id === wzId) || getActiveWarzone();
     if (wz.id > 1 && !isWarzoneCleared(WARZONES[wz.id - 2])) {
@@ -1454,6 +1485,7 @@
       showToast(`👹 需先達成突進及答題目標（📝 ${Math.min(state.totalAnsweredRight || 0, wz.targetAnswers)}/${wz.targetAnswers} · 🏃 ${Math.min(state.bestMeters || 0, wz.targetMeters)}/${wz.targetMeters}m），達標後會亮燈提示挑戰「${wz.bossName}」！`);
       return;
     }
+    clearBossTimers();
     const stats = getHeroStats();
     bqState = {
       active: true,
@@ -1462,6 +1494,8 @@
       bossMaxHp: wz.quizHits,
       heroHearts: 3,
       timerId: null,
+      nextTimerId: null,
+      closeTimerId: null,
       timeLeft: 16,
       locked: false,
       question: null,
@@ -1473,13 +1507,17 @@
     el.bqBossSvg.innerHTML = window.P6Sprites.getMonsterSvg(wz.bossKind, 54);
     el.bqBossName.textContent = wz.bossName;
     el.bqFeedback.classList.add('hidden');
+    el.bqFeedback.innerHTML = '';
     el.bossQuizModal.classList.remove('hidden');
     loadBossQuestion();
   }
 
   function loadBossQuestion() {
     if (!bqState.active) return;
+    clearBossTimers();
     bqState.locked = false;
+    el.bqFeedback.classList.add('hidden');
+    el.bqFeedback.innerHTML = '';
     const pool = (window.P6_QUESTIONS || []).filter((q) => q.stars <= (bqState.chapter.quizStars || 2) && !bqState.usedIds.includes(q.id));
     const q = pool[Math.floor(Math.random() * pool.length)] || window.P6_QUESTIONS[0];
     bqState.question = q;
@@ -1502,7 +1540,6 @@
       btn.querySelector('.option-label').textContent = q.options[i];
     });
 
-    clearInterval(bqState.timerId);
     bqState.timerId = setInterval(() => {
       if (bqState.locked || !bqState.active) return;
       bqState.timeLeft -= 0.25;
@@ -1515,7 +1552,7 @@
   function handleBossAnswer(idx) {
     if (bqState.locked || !bqState.active) return;
     bqState.locked = true;
-    clearInterval(bqState.timerId);
+    clearBossTimers();
 
     const q = bqState.question;
     const isRight = idx === q.answer;
@@ -1529,7 +1566,7 @@
       bqState.bossHp -= 1;
       if (window.GameAudio) window.GameAudio.playParryCounter();
       el.bqFeedback.className = 'quiz-feedback good';
-      el.bqFeedback.textContent = `⚡ 完美破盾！魔神護盾 −1！（${q.hint}）`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>⚡ 完美破盾！魔神護盾 −1！${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
 
       if (bqState.bossHp <= 0) {
@@ -1545,29 +1582,29 @@
         }
         saveState();
         renderHeader();
-        setTimeout(() => {
-          bqState.active = false;
-          el.bossQuizModal.classList.add('hidden');
-          showToast(`🏆 擊破 ${bqState.chapter.bossName}！獲得 +${bqState.chapter.rewardCoins} 💠！`);
-        }, 1200);
+        bqState.closeTimerId = setTimeout(() => {
+          const chName = bqState.chapter ? bqState.chapter.bossName : '魔神';
+          const reward = bqState.chapter ? bqState.chapter.rewardCoins : 0;
+          closeBossQuizModal();
+          showToast(`🏆 擊破 ${chName}！獲得 +${reward} 💠！`);
+        }, 1500);
         return;
       }
     } else {
       bqState.heroHearts -= 1;
       if (window.GameAudio) window.GameAudio.playHurt();
       el.bqFeedback.className = 'quiz-feedback miss';
-      el.bqFeedback.textContent = `❌ 遭魔神反擊！正解：${q.options[q.answer]}（${q.hint}）`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>❌ 遭魔神反擊！正解：${q.options[q.answer]}${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       if (bqState.heroHearts <= 0) {
-        setTimeout(() => {
-          bqState.active = false;
-          el.bossQuizModal.classList.add('hidden');
+        bqState.closeTimerId = setTimeout(() => {
+          closeBossQuizModal();
           showToast('🛡️ 護盾歸零！返答題廳儲夠實力再挑戰魔神！');
-        }, 1400);
+        }, 1500);
         return;
       }
     }
-    setTimeout(loadBossQuestion, 2200);
+    bqState.nextTimerId = setTimeout(loadBossQuestion, 2200);
   }
 
   // ==================== Modals Rendering (Map, Roles, Shop, Bestiary, Daily, Parent) ====================
@@ -1864,10 +1901,26 @@
     loadNextQuestion();
   });
 
-  el.btnSpeakQuestion.addEventListener('click', () => {
-    if (currentQuestion && window.GameAudio) {
-      window.GameAudio.speakQuestion(currentQuestion.q, currentQuestion.lang);
+  function triggerVoice(fn) {
+    if (!window.GameAudio) return;
+    if (window.GameAudio.isMuted()) {
+      showToast('🔇 目前音效已關閉，請先按頂部「🔇 音效」開啟語音！');
+      return;
     }
+    const ok = fn();
+    if (!ok && !('speechSynthesis' in window)) {
+      showToast('🔇 呢個瀏覽器暫未支援語音朗讀功能！');
+    }
+  }
+
+  el.btnSpeakQuestion.addEventListener('click', () => {
+    if (!currentQuestion) return;
+    triggerVoice(() => window.GameAudio.speakQuestion(currentQuestion.q, currentQuestion.lang || 'zh-HK'));
+  });
+
+  el.btnSpeakHint.addEventListener('click', () => {
+    if (!currentQuestion || !currentQuestion.hint) return;
+    triggerVoice(() => window.GameAudio.speakHint(currentQuestion.hint, currentQuestion.lang || 'zh-HK'));
   });
 
   el.btnMute.addEventListener('click', () => {
@@ -1918,9 +1971,24 @@
     mockState.active = false;
     clearInterval(mockState.timerId);
     el.mockExamModal.classList.add('hidden');
+    if (window.GameAudio && window.GameAudio.stopSpeech) {
+      window.GameAudio.stopSpeech();
+    }
   });
   el.btnStartMockExam.addEventListener('click', startMockExam);
   el.btnRetryMockExam.addEventListener('click', startMockExam);
+  el.btnMockSpeak.addEventListener('click', () => {
+    const q = (mockState.questions || [])[mockState.idx];
+    if (!q) return;
+    triggerVoice(() => window.GameAudio.speakQuestion(q.q, q.lang || 'zh-HK'));
+  });
+  el.mockReviewList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mock-hint]');
+    if (!btn) return;
+    const item = (mockState.lastMissed || [])[Number(btn.dataset.mockHint)];
+    if (!item || !item.q || !item.q.hint) return;
+    triggerVoice(() => window.GameAudio.speakHint(item.q.hint, item.q.lang || 'zh-HK'));
+  });
   el.mockOptBtns.forEach((b) => {
     b.addEventListener('click', () => {
       if (!mockState.active) return;
@@ -1952,10 +2020,28 @@
     }
   });
   el.btnBossQuiz.addEventListener('click', () => openBossQuizModal(state.selectedStartChapter));
-  el.btnCloseBossQuiz.addEventListener('click', () => {
-    bqState.active = false;
-    clearInterval(bqState.timerId);
-    el.bossQuizModal.classList.add('hidden');
+  el.btnCloseBossQuiz.addEventListener('click', closeBossQuizModal);
+  el.btnBqSpeak.addEventListener('click', () => {
+    if (!bqState.question) return;
+    triggerVoice(() => window.GameAudio.speakQuestion(bqState.question.q, bqState.question.lang || 'zh-HK'));
+  });
+  el.bqFeedback.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-speak-bq-hint]');
+    if (!btn || !bqState.question || !bqState.question.hint) return;
+    if (bqState.nextTimerId) {
+      clearTimeout(bqState.nextTimerId);
+      bqState.nextTimerId = setTimeout(loadBossQuestion, 5500);
+    } else if (bqState.closeTimerId) {
+      const won = bqState.bossHp <= 0;
+      const chName = bqState.chapter ? bqState.chapter.bossName : '魔神';
+      const reward = bqState.chapter ? bqState.chapter.rewardCoins : 0;
+      clearTimeout(bqState.closeTimerId);
+      bqState.closeTimerId = setTimeout(() => {
+        closeBossQuizModal();
+        showToast(won ? `🏆 擊破 ${chName}！獲得 +${reward} 💠！` : '🛡️ 護盾歸零！返答題廳儲夠實力再挑戰魔神！');
+      }, 5500);
+    }
+    triggerVoice(() => window.GameAudio.speakHint(bqState.question.hint, bqState.question.lang || 'zh-HK'));
   });
   el.bqOptBtns.forEach((b) => {
     b.addEventListener('click', () => handleBossAnswer(Number(b.dataset.bqIdx)));

@@ -576,6 +576,7 @@
     restTimerBar: document.getElementById('rest-timer-bar'),
     hintBox: document.getElementById('hint-box'),
     hintText: document.getElementById('hint-text'),
+    btnSpeakHint: document.getElementById('btn-speak-hint'),
     questionTopicTag: document.getElementById('question-topic-tag'),
     streakPill: document.getElementById('streak-pill'),
     btnSpeakQuestion: document.getElementById('btn-speak-question'),
@@ -645,6 +646,7 @@
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
+    btnBqSpeak: document.getElementById('btn-bq-speak'),
     bqTimerText: document.getElementById('bq-timer-text'),
     bqTimerBar: document.getElementById('bq-timer-bar'),
     bqQuestionText: document.getElementById('bq-question-text'),
@@ -1481,12 +1483,19 @@
       clearInterval(bqState.timerId);
       bqState.timerId = null;
     }
+    if (bqState.nextTimerId) {
+      clearTimeout(bqState.nextTimerId);
+      bqState.nextTimerId = null;
+    }
   }
 
   function closeBossQuizModal() {
     clearBossQuizTimer();
     bqState.active = false;
     el.bossQuizModal.classList.add('hidden');
+    if (window.GameAudio && window.GameAudio.stopSpeech) {
+      window.GameAudio.stopSpeech();
+    }
   }
 
   function pickBossQuestion(ch) {
@@ -1611,9 +1620,10 @@
       saveState();
       renderHeader();
       el.bqFeedback.className = 'quiz-feedback success';
-      el.bqFeedback.textContent = `💥 命中魔王！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} HP！`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>💥 命中魔王！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} HP！${q.hint ? `💡 ${escapeHtml(q.hint)}` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
-      setTimeout(() => nextBossQuizQuestion(), 850);
+      clearBossQuizTimer();
+      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), q.hint ? 1600 : 850);
     } else {
       if (selectedIndex >= 0 && el.bqOpts[selectedIndex]) {
         el.bqOpts[selectedIndex].classList.add('wrong');
@@ -1625,8 +1635,11 @@
       if (bqState.heroHearts <= 0) {
         el.bqFeedback.className = 'quiz-feedback sortie';
         el.bqFeedback.innerHTML = `
-          <span>💔 勇者體力耗盡！正確答案係「${escapeHtml(q.options[q.answer])}」。💡 ${escapeHtml(q.hint || '')}</span>
-          <button id="btn-bq-retreat" type="button" class="btn btn-coral btn-sm">🔄 返去繼續練功！</button>
+          <div class="bq-feedback-actions">
+            <span>💔 勇者體力耗盡！正確答案係「${escapeHtml(q.options[q.answer])}」。💡 ${escapeHtml(q.hint || '')}</span>
+            ${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}
+            <button id="btn-bq-retreat" type="button" class="btn btn-coral btn-sm">🔄 返去繼續練功！</button>
+          </div>
         `;
         el.bqFeedback.classList.remove('hidden');
         document.getElementById('btn-bq-retreat').addEventListener('click', closeBossQuizModal);
@@ -1634,9 +1647,10 @@
       }
 
       el.bqFeedback.className = 'quiz-feedback sortie';
-      el.bqFeedback.textContent = `${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王閃避成功！'}💡 貼士：${q.hint}`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王閃避成功！'}💡 貼士：${escapeHtml(q.hint || '')}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
-      setTimeout(() => nextBossQuizQuestion(), 1350);
+      clearBossQuizTimer();
+      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), 1800);
     }
   }
 
@@ -1668,6 +1682,7 @@
       bossMaxHp: ch.quizHits,
       heroHearts: 3,
       timerId: null,
+      nextTimerId: null,
       timeLeft: 15,
       locked: false,
       question: null,
@@ -2285,9 +2300,41 @@
     showToast(`切換出題難度：${getDifficultyButtonLabel().replace('🎯 ', '')}`);
   });
 
+  function triggerVoice(fn) {
+    if (!window.GameAudio) return;
+    if (window.GameAudio.isMuted()) {
+      showToast('🔇 目前音效已關閉，請先按頂部「🔇 音效」開啟語音！');
+      return;
+    }
+    const ok = fn();
+    if (!ok && !('speechSynthesis' in window)) {
+      showToast('🔇 呢個瀏覽器暫未支援語音朗讀功能！');
+    }
+  }
+
   el.btnSpeakQuestion.addEventListener('click', () => {
     if (!currentQuestion) return;
-    window.GameAudio.speakQuestion(currentQuestion.q, currentQuestion.lang || 'zh-HK');
+    triggerVoice(() => window.GameAudio.speakQuestion(currentQuestion.q, currentQuestion.lang || 'zh-HK'));
+  });
+
+  el.btnSpeakHint.addEventListener('click', () => {
+    if (!currentQuestion || !currentQuestion.hint) return;
+    triggerVoice(() => window.GameAudio.speakHint(currentQuestion.hint, currentQuestion.lang || 'zh-HK'));
+  });
+
+  el.btnBqSpeak.addEventListener('click', () => {
+    if (!bqState.question) return;
+    triggerVoice(() => window.GameAudio.speakQuestion(bqState.question.q, bqState.question.lang || 'zh-HK'));
+  });
+
+  el.bqFeedback.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-speak-bq-hint]');
+    if (!btn || !bqState.question || !bqState.question.hint) return;
+    if (bqState.nextTimerId) {
+      clearTimeout(bqState.nextTimerId);
+      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), 5500);
+    }
+    triggerVoice(() => window.GameAudio.speakHint(bqState.question.hint, bqState.question.lang || 'zh-HK'));
   });
 
   el.btnMute.addEventListener('click', () => {

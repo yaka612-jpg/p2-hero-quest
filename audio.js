@@ -140,17 +140,37 @@ window.GameAudio = (function () {
     tone(880, 'triangle', t + 0.16, 0.24, 0.14, 1760);
   }
 
+  function sanitizeSpeechText(text, isEnglish) {
+    let s = String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '');
+    if (isEnglish) {
+      s = s
+        .replace(/（\s*）/g, ' blank ')
+        .replace(/_{2,}/g, ' blank ')
+        .replace(/×/g, ' times ')
+        .replace(/÷/g, ' divided by ')
+        .replace(/−/g, ' minus ');
+    } else {
+      s = s
+        .replace(/（\s*）/g, '乜嘢')
+        .replace(/_{2,}/g, ' 空格 ')
+        .replace(/×/g, ' 乘 ')
+        .replace(/÷/g, ' 除 ')
+        .replace(/−/g, ' 減 ');
+    }
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
   function speakQuestion(text, lang = 'zh-HK') {
     if (muted || !('speechSynthesis' in window)) return false;
     try {
+      const isEnglish = Boolean(lang && (lang === 'en-GB' || lang.startsWith('en')));
+      const cleaned = sanitizeSpeechText(text, isEnglish);
+      if (!cleaned) return false;
       window.speechSynthesis.cancel();
-      const cleaned = String(text)
-        .replace(/（\s*）/g, '乜嘢')
-        .replace(/_{2,}/g, ' blank ');
       const utter = new SpeechSynthesisUtterance(cleaned);
       const voices = window.speechSynthesis.getVoices();
 
-      if (lang === 'en-GB' || lang.startsWith('en')) {
+      if (isEnglish) {
         utter.lang = 'en-GB';
         const v = voices.find((x) => x.lang === 'en-GB') || voices.find((x) => x.lang.startsWith('en'));
         if (v) utter.voice = v;
@@ -171,13 +191,25 @@ window.GameAudio = (function () {
     }
   }
 
-  function setMuted(val) {
-    muted = Boolean(val);
-    if (muted && 'speechSynthesis' in window) {
+  function speakHint(text, fallbackLang = 'zh-HK') {
+    const raw = String(text || '').trim();
+    if (!raw) return false;
+    const hasCjk = /[\u4e00-\u9fff]/.test(raw);
+    const resolvedLang = hasCjk ? 'zh-HK' : (fallbackLang || 'zh-HK');
+    return speakQuestion(raw, resolvedLang);
+  }
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
       } catch (_) {}
     }
+  }
+
+  function setMuted(val) {
+    muted = Boolean(val);
+    if (muted) stopSpeech();
   }
 
   function isMuted() {
@@ -198,6 +230,8 @@ window.GameAudio = (function () {
     playBossAlert,
     playSkill,
     speakQuestion,
+    speakHint,
+    stopSpeech,
     setMuted,
     isMuted
   };

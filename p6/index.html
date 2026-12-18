@@ -198,6 +198,7 @@
         </div>
 
         <div id="breakdown-box" class="breakdown-box hidden">
+          <button id="btn-speak-hint" type="button" class="btn-speak-inline" aria-label="朗讀呈分拆題提示" title="朗讀提示">🔊<span class="speak-btn-lbl"> 讀提示</span></button>
           <strong>📘 呈分拆題秘笈：</strong>
           <span id="breakdown-text"></span>
         </div>
@@ -338,7 +339,10 @@
       <div id="mock-active-pane" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
           <span id="mock-progress-pill" class="topic-tag">第 1 / 12 題</span>
-          <span id="mock-timer-pill" class="band-pill">⏱️ 12:00</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button id="btn-mock-speak" type="button" class="btn-speak-inline no-float" aria-label="朗讀呈分模擬試題" title="朗讀題目">🔊 讀題</button>
+            <span id="mock-timer-pill" class="band-pill">⏱️ 12:00</span>
+          </div>
         </div>
         <p id="mock-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.06rem;"></p>
         <div id="mock-options-grid" class="options-grid">
@@ -550,7 +554,10 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
         <span id="bq-question-topic" class="topic-tag">🔢 數學破盾戰</span>
-        <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 35 秒</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-bq-speak" type="button" class="btn-speak-inline no-float" aria-label="朗讀魔神戰題目" title="朗讀題目">🔊 讀題</button>
+          <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 35 秒</span>
+        </div>
       </div>
       <div class="timer-track">
         <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>

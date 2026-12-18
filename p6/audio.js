@@ -174,17 +174,26 @@ window.GameAudio = (function () {
     tone(146.83, 'sawtooth', t + 0.38, 0.32, 0.15, 98);
   }
 
+  function sanitizeSpeechText(text, isEnglish) {
+    return String(text || '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{23E9}-\u{23FA}\u{FE00}-\u{FE0F}\u200D]/gu, '')
+      .replace(/（\s*）/g, isEnglish ? ' blank ' : '乜嘢')
+      .replace(/_{2,}/g, isEnglish ? ' blank ' : '乜嘢')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function speakQuestion(text, lang = 'zh-HK') {
     if (muted || !('speechSynthesis' in window)) return false;
     try {
       window.speechSynthesis.cancel();
-      const cleaned = String(text)
-        .replace(/（\s*）/g, '乜嘢')
-        .replace(/_{2,}/g, ' blank ');
+      const isEnglish = lang === 'en-GB' || String(lang).startsWith('en');
+      const cleaned = sanitizeSpeechText(text, isEnglish);
+      if (!cleaned) return false;
       const utter = new SpeechSynthesisUtterance(cleaned);
       const voices = window.speechSynthesis.getVoices();
 
-      if (lang === 'en-GB' || lang.startsWith('en')) {
+      if (isEnglish) {
         utter.lang = 'en-GB';
         const v = voices.find((x) => x.lang === 'en-GB') || voices.find((x) => x.lang.startsWith('en'));
         if (v) utter.voice = v;
@@ -205,12 +214,24 @@ window.GameAudio = (function () {
     }
   }
 
-  function setMuted(val) {
-    muted = Boolean(val);
-    if (muted && 'speechSynthesis' in window) {
+  function speakHint(text, fallbackLang = 'zh-HK') {
+    const raw = String(text || '');
+    const hasCjk = /[\u4e00-\u9fff]/.test(raw);
+    return speakQuestion(raw, hasCjk ? 'zh-HK' : (fallbackLang || 'zh-HK'));
+  }
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
       } catch (_) {}
+    }
+  }
+
+  function setMuted(val) {
+    muted = Boolean(val);
+    if (muted) {
+      stopSpeech();
     }
   }
 
@@ -237,6 +258,8 @@ window.GameAudio = (function () {
     playNewRecord,
     playBossAlert,
     speakQuestion,
+    speakHint,
+    stopSpeech,
     setMuted,
     isMuted
   };

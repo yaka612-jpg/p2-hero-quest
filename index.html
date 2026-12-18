@@ -146,7 +146,7 @@
 
         <div id="rest-cooldown-box" class="rest-cooldown-box hidden" role="status">
           <div class="rest-cooldown-head">
-            <span>🛌 答錯咗！睇實下面小貼士思考 20 秒，倒數完再補答呢題！</span>
+            <span>🛌 答錯咗！睇貼士思考 20 秒再補答！</span>
             <strong id="rest-timer-sec">20s</strong>
           </div>
           <div class="progress-track">
@@ -155,6 +155,7 @@
         </div>
 
         <div id="hint-box" class="hint-box hidden">
+          <button id="btn-speak-hint" type="button" class="btn-speak-inline" aria-label="朗讀小貼士" title="朗讀小貼士">🔊<span class="speak-btn-lbl"> 讀貼士</span></button>
           <strong>💡 小貼士：</strong>
           <span id="hint-text"></span>
         </div>
@@ -470,7 +471,10 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
         <span id="bq-question-topic" class="topic-tag">🔢 數學決戰</span>
-        <span id="bq-timer-text" style="color:var(--coral);">⏱️ 15 秒</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-bq-speak" type="button" class="btn-speak-inline bq-speak-btn" aria-label="朗讀魔王題目" title="朗讀魔王題目">🔊 讀題</button>
+          <span id="bq-timer-text" style="color:var(--coral);">⏱️ 15 秒</span>
+        </div>
       </div>
       <div class="timer-track">
         <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>
