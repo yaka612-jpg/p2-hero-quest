@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p2-hero-quest-v6';
+const CACHE_NAME = 'p2-hero-quest-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -30,6 +30,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  try {
+    if (new URL(event.request.url).pathname.includes('/p6/')) return;
+  } catch (_) {}
   event.respondWith(
     fetch(event.request)
       .then((res) => {

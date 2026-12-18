@@ -1,0 +1,18 @@
+{
+  "name": "呈分覺醒：星穹學園戰紀",
+  "short_name": "呈分覺醒",
+  "description": "香港小六呈分試戰術動作教學遊戲：300題＋無限題庫、瞬步彈反討伐戰、全真模擬呈分段位考場",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070B14",
+  "theme_color": "#06B6D4",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -279,18 +279,32 @@
     return CODE_ALPHABET[hash % CODE_ALPHABET.length] + CODE_ALPHABET[Math.floor(hash / CODE_ALPHABET.length) % CODE_ALPHABET.length];
   }
 
+  function readSharedVipForP2() {
+    try {
+      const shared = JSON.parse(localStorage.getItem('hk_shared_vip_v1') || 'null');
+      if (shared && shared.vipActive && (!shared.vipExpiresAt || Date.now() < shared.vipExpiresAt)) {
+        return shared;
+      }
+      const p6 = JSON.parse(localStorage.getItem('hk_p6_sspa_save_v1') || 'null');
+      if (p6 && p6.vipActive && (!p6.vipExpiresAt || Date.now() < p6.vipExpiresAt)) {
+        return { vipActive: true, vipPlanLabel: p6.vipPlanLabel || '雙版通用通行證', vipExpiresAt: p6.vipExpiresAt || null };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function validateVipCode(raw) {
     const code = String(raw || '').trim().toUpperCase();
-    if (code === 'VIP8') return { valid: true, plan: 'monthly', days: 30, label: 'HK$8 月費體驗碼' };
-    if (code === 'VIP48') return { valid: true, plan: 'yearly', days: 365, label: 'HK$48 全年體驗碼' };
-    const m = code.match(/^HKP2-([MY])-([A-Z2-9]{4})-([A-Z2-9]{2})$/);
+    if (code === 'VIP8') return { valid: true, plan: 'monthly', days: 30, label: 'HK$8 月費體驗碼（雙版通用）' };
+    if (code === 'VIP48') return { valid: true, plan: 'yearly', days: 365, label: 'HK$48 全年體驗碼（雙版通用）' };
+    const m = code.match(/^HKP[26]-([MY])-([A-Z2-9]{4})-([A-Z2-9]{2})$/);
     if (!m) return { valid: false };
     if (m[3] !== computeVipChecksum(m[1], m[2])) return { valid: false };
     return {
       valid: true,
       plan: m[1] === 'Y' ? 'yearly' : 'monthly',
       days: m[1] === 'Y' ? 365 : 30,
-      label: m[1] === 'Y' ? 'HK$48 全年通行證' : 'HK$8 月費通行證'
+      label: m[1] === 'Y' ? 'HK$48 全年通行證（雙版通用）' : 'HK$8 月費通行證（雙版通用）'
     };
   }
 
@@ -396,6 +410,14 @@
       const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
       migrateState(st);
       syncDailyRollover(st);
+      if (!st.vipActive) {
+        const shared = readSharedVipForP2();
+        if (shared) {
+          st.vipActive = true;
+          st.vipPlanLabel = shared.vipPlanLabel || '雙版通用通行證';
+          st.vipExpiresAt = shared.vipExpiresAt || null;
+        }
+      }
       return st;
     } catch (_) {
       return defaultState();
@@ -2146,6 +2168,9 @@
     state.thunderSwordEquipped = true;
     state.aegisEquipped = true;
     if (!state.equippedPet) state.equippedPet = 'vip_dragon';
+    try {
+      localStorage.setItem('hk_shared_vip_v1', JSON.stringify({ vipActive: true, vipPlanLabel: planLabel, vipExpiresAt: expiresAt }));
+    } catch (_) {}
   }
 
   el.btnActivateVipCode.addEventListener('click', () => {
@@ -2179,6 +2204,9 @@
       if (currentRole && currentRole.vipOnly) state.selectedRole = 'knight';
       const currentPet = PET_DEFS.find((p) => p.id === state.equippedPet);
       if (currentPet && currentPet.vipOnly) state.equippedPet = '';
+      try {
+        localStorage.removeItem('hk_shared_vip_v1');
+      } catch (_) {}
       showToast('已關閉 VIP Demo 預覽，恢復免費版狀態。');
     }
     saveState();

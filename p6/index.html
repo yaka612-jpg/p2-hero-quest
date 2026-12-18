@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>呈分覺醒：星穹學園戰紀｜香港小六呈分試戰術動作教學遊戲</title>
+  <meta
+    name="description"
+    content="專為香港小六呈分試學生打造的日式動漫賽博風純觸控教學遊戲。300條中英數常呈分專題＋無限出題、戰術輔助技、瞬步彈反動作戰、全真模擬呈分段位考場！"
+  />
+  <meta name="theme-color" content="#06B6D4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="呈分覺醒" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Cyber-Anime Tactical Header -->
+    <header class="hero-header">
+      <div class="header-top-row">
+        <div class="brand-group">
+          <div id="hero-avatar-box" class="hero-avatar-box" aria-hidden="true"></div>
+          <div class="brand-title-wrap">
+            <h1>呈分覺醒：星穹學園戰紀</h1>
+            <div class="hero-rank-row">
+              <span id="hero-level-badge" class="lv-pill">Lv.1</span>
+              <span id="hero-title-text" class="hero-title-text">⚡ 蒼雷劍豪 · 學園新星</span>
+              <span id="sspa-band-badge" class="band-pill">🎯 段位：Band 2</span>
+              <span id="daily-streak-badge" class="streak-pill">🔥 連續 1 日</span>
+              <span id="vip-status-badge" class="vip-badge hidden">👑 星穹 VIP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <a id="link-to-p2" href="../" class="btn btn-p2-switch btn-sm">🌱 小二勇者版</a>
+          <button id="btn-launch-sortie" type="button" class="btn btn-cyan btn-sm">⚔️ 出擊討伐 <span id="sortie-btn-charge">(0/5)</span></button>
+          <button id="btn-mock-exam" type="button" class="btn btn-violet btn-sm">🏆 呈分模擬考</button>
+          <button id="btn-open-roles" type="button" class="btn btn-sm">⚡ 覺醒職業</button>
+          <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">🔧 武裝神獸</button>
+          <button id="btn-open-bestiary" type="button" class="btn btn-sm">📡 圖鑑成就 <span id="bestiary-dot" class="notif-pill hidden">0</span></button>
+          <button id="btn-open-daily" type="button" class="btn btn-sm">📅 任務 <span id="daily-dot" class="notif-pill hidden">0</span></button>
+          <button id="btn-open-parent" type="button" class="btn btn-sm">👨‍👩‍👧 家長</button>
+          <button id="btn-mute" type="button" class="btn btn-sm" aria-label="開關音效">🔊</button>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-chip">
+          <span class="stat-label">🛡️ 護盾上限</span>
+          <span id="stat-max-hp" class="stat-val">110</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">⚔️ 戰術攻擊</span>
+          <span id="stat-atk" class="stat-val">16</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">🏆 突進紀錄</span>
+          <span id="stat-best-meters" class="stat-val">0 米</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">💠 星穹晶幣</span>
+          <span id="stat-coins" class="stat-val">0</span>
+        </div>
+      </div>
+
+      <div class="exp-row">
+        <div class="exp-track-wrap">
+          <div class="exp-meta">
+            <span>⭐ 覺醒經驗 (EXP)</span>
+            <span id="exp-text">0 / 60</span>
+          </div>
+          <div class="progress-track">
+            <div id="exp-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="charge-track-wrap">
+          <div class="exp-meta">
+            <span>⚡ 出擊充能</span>
+            <span id="charge-text">0 / 5 題 · Tier I</span>
+          </div>
+          <div class="progress-track">
+            <div id="charge-bar" class="progress-fill charge"></div>
+          </div>
+        </div>
+
+        <div id="hero-weapon-tier" class="hero-title-text weapon-meta-pill">連擊倍率 x1.0 · 武裝型態 Tier I</div>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main>
+      <!-- Warzone Campaign Banner -->
+      <section id="chapter-banner" class="chapter-banner" aria-label="呈分試煉戰區進度">
+        <div class="chapter-banner-top">
+          <div>
+            <div id="chapter-banner-title" class="chapter-banner-title">📍 第 1 戰區：🌃 霓虹維港天台</div>
+            <div id="chapter-start-pill" class="chapter-start-sub">🚩 傳送座標：0 米</div>
+          </div>
+          <div class="chapter-banner-actions">
+            <button id="btn-boss-quiz" type="button" class="btn btn-rose btn-sm">👹 魔神破盾戰</button>
+            <button id="btn-open-map" type="button" class="btn btn-amber btn-sm">🗺️ 戰區地圖 <span id="map-dot" class="notif-pill hidden">0</span></button>
+          </div>
+        </div>
+        <div class="chapter-prog-row">
+          <span id="chapter-prog-ans" class="chapter-pill">📝 累計答題：0 / 10</span>
+          <span id="chapter-prog-meters" class="chapter-pill">🏃 突進距離：0 / 140 米</span>
+          <span id="chapter-prog-boss" class="chapter-pill">👹 魔神破盾：未討伐</span>
+        </div>
+      </section>
+
+      <!-- Screen 1: Tactical Quiz Hub -->
+      <section id="quiz-screen" class="stage-card" aria-label="小六呈分戰術答題廳">
+        <nav class="subject-strip" aria-label="呈分科目篩選">
+          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active">🌟 四科混合</button>
+          <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab">📖 中文</button>
+          <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab">🔤 English</button>
+          <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab">🔢 數學</button>
+          <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab">🌍 常識(科學/人文)</button>
+          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden">⚡ 錯題特訓 (<span id="weakness-count-pill">0</span>) 2xEXP</button>
+          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden">⭐ 家長自訂</button>
+        </nav>
+
+        <div id="weakness-mode-banner" class="weakness-banner hidden">
+          ⚡ 錯題特訓模式：突破之前失分位，答啱即時贏取【雙倍 EXP】並清除該錯題紀錄！
+        </div>
+
+        <div id="retry-banner" class="retry-banner hidden">
+          <span>⚔️ 破綻復仇戰！剛才已經斬破心魔防護盾，今次答中即時奪回雙倍經驗！</span>
+        </div>
+
+        <!-- Speed Crit Timer & 3 Tactical Assist Skills -->
+        <div class="tactical-bar">
+          <div class="speed-timer-wrap">
+            <div class="speed-timer-meta">
+              <span id="speed-timer-text">⚡ 速答暴擊 x1.5 · 12s</span>
+              <span id="streak-pill" class="combo-pill">🔥 COMBO x0</span>
+            </div>
+            <div class="timer-track">
+              <div id="speed-timer-bar" class="timer-fill" style="width:100%;"></div>
+            </div>
+          </div>
+
+          <div class="tactical-skills-row">
+            <span class="tp-badge">TP <strong id="tp-count">3</strong></span>
+            <button id="btn-skill-5050" type="button" class="btn btn-tactic btn-sm">✂️ 破妄</button>
+            <button id="btn-skill-freeze" type="button" class="btn btn-tactic btn-sm">❄️ 時停</button>
+            <button id="btn-skill-insight" type="button" class="btn btn-tactic btn-sm">👁️ 拆招</button>
+          </div>
+        </div>
+
+        <div class="question-meta-row">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="question-topic-tag" class="topic-tag">🔢 數學 · 速率行程</span>
+            <span id="question-stars-tag" class="stars-pill">⭐ 基礎固本</span>
+            <span class="bank-count-pill">📚 <span id="question-count-badge">300</span> 題 + ♾️</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 難度：自動</button>
+            <button id="btn-speak-question" type="button" class="btn btn-sm">🔊 朗讀</button>
+          </div>
+        </div>
+
+        <p id="question-text" class="question-prompt">題目載入中……</p>
+
+        <div id="options-grid" class="options-grid">
+          <button id="option-btn-0" type="button" class="option-btn" data-index="0">
+            <span class="option-letter">A</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-1" type="button" class="option-btn" data-index="1">
+            <span class="option-letter">B</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-2" type="button" class="option-btn" data-index="2">
+            <span class="option-letter">C</span><span class="option-label"></span>
+          </button>
+          <button id="option-btn-3" type="button" class="option-btn" data-index="3">
+            <span class="option-letter">D</span><span class="option-label"></span>
+          </button>
+        </div>
+
+        <div id="breakdown-box" class="breakdown-box hidden">
+          <strong>📘 呈分拆題秘笈：</strong>
+          <span id="breakdown-text"></span>
+        </div>
+
+        <div id="quiz-feedback" class="quiz-feedback hidden" role="status"></div>
+      </section>
+
+      <!-- Screen 2: High-Speed Cyber-Anime Action Combat Arena -->
+      <section id="runner-screen" class="stage-card hidden" aria-label="瞬步彈反動作戰場">
+        <div class="runner-top-row">
+          <span id="hud-biome-pill" class="biome-pill">🌃 霓虹維港天台</span>
+          <span id="runner-overdrive-badge" class="overdrive-pill">⚡ 武裝 Tier I · 倍率 x1.0</span>
+        </div>
+
+        <div class="runner-hud">
+          <div class="hud-box">
+            <div class="hud-box-label">⚡ 突進距離</div>
+            <div id="hud-meters" class="hud-box-val">0 米</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">🏆 最高紀錄</div>
+            <div id="hud-best" class="hud-box-val">0 米</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">🛡️ 護盾 (<span id="hud-hp-text">110/110</span>)</div>
+            <div class="progress-track" style="margin-top:4px;">
+              <div id="hud-hp-bar" class="progress-fill hp" style="width:100%;"></div>
+            </div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-box-label">⚡ 彈反 / 魔神 / 💠</div>
+            <div class="hud-box-val"><span id="hud-parries">0</span>反 · <span id="hud-kills">0</span>敵 · <span id="hud-bosses">0</span>王 · <span id="hud-coins">0</span></div>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="runner-canvas" aria-label="呈分覺醒橫向高速戰鬥畫面"></canvas>
+
+          <div class="virtual-controls-overlay">
+            <button id="vbtn-jump" type="button" class="vbtn vbtn-jump" aria-label="跳躍與二段跳">
+              <span class="vbtn-icon">⬆️</span>
+              <span class="vbtn-lbl">跳躍</span>
+              <span class="vbtn-sub">二段</span>
+            </button>
+
+            <button id="vbtn-parry" type="button" class="vbtn vbtn-parry" aria-label="瞬步閃避與精準彈反">
+              <span class="vbtn-icon">💨</span>
+              <span class="vbtn-lbl">彈反</span>
+              <span class="vbtn-sub">PARRY</span>
+            </button>
+
+            <button id="vbtn-ult" type="button" class="vbtn vbtn-ult" aria-label="覺醒奧義必殺">
+              <span class="vbtn-icon">🌟</span>
+              <span class="vbtn-lbl">奧義</span>
+              <span id="vbtn-ult-pct" class="vbtn-sub">50%</span>
+            </button>
+
+            <button id="vbtn-attack" type="button" class="vbtn vbtn-attack" aria-label="三段連斬">
+              <span class="vbtn-icon">⚔️</span>
+              <span class="vbtn-lbl">連斬</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="runner-tips">🕹️ 純觸控操作：左手「⬆️ 跳躍」｜右手「💨 彈反」（見紅光閃爍撳即觸發慢動作破盾反擊！）＋「⚔️ 連斬」＋「🌟 覺醒奧義」</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Combat Sortie Summary Modal -->
+  <div id="run-summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="summary-title">⚔️ 戰場作戰結算</h2>
+        <span id="summary-record-badge" class="vip-badge hidden">🎉 突破最遠戰線！</span>
+      </div>
+      <p id="summary-lead" style="margin:0;font-weight:700;color:var(--text-main);">
+        行動完成！快返去答題儲高連擊倍率再衝入更深戰區！
+      </p>
+      <div class="summary-stats-grid">
+        <div class="summary-stat">
+          <div id="summary-meters" class="summary-stat-num">0 米</div>
+          <div class="summary-stat-lbl">突進距離</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-kills" class="summary-stat-num">0 敵</div>
+          <div class="summary-stat-lbl">討伐數（<span id="summary-parries">0</span> 彈反）</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-bosses" class="summary-stat-num">0 王</div>
+          <div class="summary-stat-lbl">擊破魔神</div>
+        </div>
+        <div class="summary-stat">
+          <div id="summary-coins" class="summary-stat-num">+0 💠</div>
+          <div class="summary-stat-lbl">獲得晶幣</div>
+        </div>
+      </div>
+      <p id="summary-power-tip" class="breakdown-box" style="margin-bottom:14px;"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-revenge-quiz" type="button" class="btn btn-amber hidden" style="width:100%;padding:12px;font-size:1rem;">
+          ⚡ 破綻復仇重答（心魔已破，答啱賺 2x EXP！）
+        </button>
+        <button id="btn-return-retry" type="button" class="btn btn-cyan" style="width:100%;padding:12px;font-size:1rem;">
+          🔄 返回戰術答題廳繼續充能
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mock SSPA Ranked Exam Modal -->
+  <div id="mock-exam-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mock-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="mock-title">🏆 全真模擬呈分試段位考場</h2>
+        <button id="btn-close-mock" type="button" class="btn btn-sm">離場</button>
+      </div>
+
+      <!-- Intro Screen -->
+      <div id="mock-intro-pane">
+        <p style="margin-top:0;font-weight:700;line-height:1.6;">
+          按香港真實呈分試比重（<strong>中 9 : 英 9 : 數 9 : 常 6</strong>）隨機抽取 12 題限時考核，即時預測呈分段位（<code>Band 3</code> ➔ <code>Band 1A 狀元殿堂</code>）並發出大量晶幣與經驗獎賞！
+        </p>
+        <div class="mock-weight-grid">
+          <div class="summary-stat"><div class="summary-stat-num">📖 3 題</div><div class="summary-stat-lbl">中文（比重 ×9）</div></div>
+          <div class="summary-stat"><div class="summary-stat-num">🔤 3 題</div><div class="summary-stat-lbl">English（比重 ×9）</div></div>
+          <div class="summary-stat"><div class="summary-stat-num">🔢 4 題</div><div class="summary-stat-lbl">數學（比重 ×9）</div></div>
+          <div class="summary-stat"><div class="summary-stat-num">🌍 2 題</div><div class="summary-stat-lbl">常識（比重 ×6）</div></div>
+        </div>
+        <button id="btn-start-mock-exam" type="button" class="btn btn-violet" style="width:100%;padding:13px;font-size:1.02rem;">
+          🚀 開始 6 分鐘模擬呈分試（12 題）
+        </button>
+      </div>
+
+      <!-- Active Exam Screen -->
+      <div id="mock-active-pane" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <span id="mock-progress-pill" class="topic-tag">第 1 / 12 題</span>
+          <span id="mock-timer-pill" class="band-pill">⏱️ 06:00</span>
+        </div>
+        <p id="mock-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.06rem;"></p>
+        <div id="mock-options-grid" class="options-grid">
+          <button id="mock-opt-0" type="button" class="option-btn" data-mock-idx="0"><span class="option-letter">A</span><span class="option-label"></span></button>
+          <button id="mock-opt-1" type="button" class="option-btn" data-mock-idx="1"><span class="option-letter">B</span><span class="option-label"></span></button>
+          <button id="mock-opt-2" type="button" class="option-btn" data-mock-idx="2"><span class="option-letter">C</span><span class="option-label"></span></button>
+          <button id="mock-opt-3" type="button" class="option-btn" data-mock-idx="3"><span class="option-letter">D</span><span class="option-label"></span></button>
+        </div>
+      </div>
+
+      <!-- Report Card Screen -->
+      <div id="mock-result-pane" class="hidden">
+        <div class="mock-band-card">
+          <div style="font-size:0.84rem;font-weight:800;color:#94A3B8;">模擬呈分試評級結果</div>
+          <div id="mock-band-headline" style="font-size:1.55rem;font-weight:900;color:#FACC15;margin:4px 0;">👑 Band 1A 狀元預備</div>
+          <div id="mock-score-sub" style="font-size:0.92rem;font-weight:800;"></div>
+        </div>
+        <div id="mock-subject-bars" style="margin:12px 0;"></div>
+        <div id="mock-review-list" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
+        <button id="btn-retry-mock-exam" type="button" class="btn btn-violet" style="width:100%;padding:11px;">
+          🔁 再考一次挑戰更高 Banding
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bestiary & Achievements Modal -->
+  <div id="bestiary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bestiary-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bestiary-title">📡 魔神圖鑑 &amp; 🏆 呈分覺醒成就</h2>
+        <button id="btn-close-bestiary" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="bestiary-tab-monsters" type="button" class="modal-tab active">📡 魔物魔神圖鑑 (12)</button>
+        <button id="bestiary-tab-ach" type="button" class="modal-tab">🏆 學園成就 (16)</button>
+      </div>
+      <div id="bestiary-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Daily Quests Modal -->
+  <div id="daily-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="daily-title">📅 每日呈分作戰任務</h2>
+        <button id="btn-close-daily" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p id="daily-streak-info" style="margin:0 0 12px;font-weight:800;color:var(--accent-amber);font-size:0.9rem;"></p>
+      <div id="daily-quests-list"></div>
+    </div>
+  </div>
+
+  <!-- Awakened Role Gallery Modal -->
+  <div id="role-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="role-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="role-title">⚡ 覺醒職業資料庫（切換角色 &amp; 奧義）</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:800;">💠 <span id="role-coins-display">0</span></span>
+          <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
+        </div>
+      </div>
+      <div id="role-cards-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Cyber Armory & Mythic Summon Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shop-title">🔧 量子武裝鍛造 &amp; 🐉 神獸使魔</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-weight:800;">💠 <span id="shop-coins-display">0</span></span>
+          <button id="btn-close-shop" type="button" class="btn btn-sm">關閉</button>
+        </div>
+      </div>
+      <div class="modal-tabs">
+        <button id="shop-tab-gear" type="button" class="modal-tab active">🔧 武裝強化 (+10)</button>
+        <button id="shop-tab-pets" type="button" class="modal-tab">🐉 神獸進化</button>
+      </div>
+      <div id="shop-items-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Parent Zone Modal -->
+  <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="parent-title">👨‍👩‍👧 家長專區 · 呈分試診斷與會員</h2>
+        <button id="btn-close-parent" type="button" class="btn btn-sm">關閉</button>
+      </div>
+
+      <div id="parent-gate">
+        <p style="margin-top:0;font-weight:700;">為免誤改高階設定，請先回答家長驗證鎖：</p>
+        <p id="parent-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:8px 0 10px;"></p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="parent-gate-input" type="number" class="form-field" style="max-width:160px;" placeholder="輸入答案數字" />
+          <button id="btn-unlock-parent" type="button" class="btn btn-cyan">解鎖進入</button>
+        </div>
+        <p id="parent-gate-error" class="hidden" style="color:var(--accent-rose);font-weight:700;margin:8px 0 0;"></p>
+      </div>
+
+      <div id="parent-dashboard" class="hidden">
+        <div class="vip-plan-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:1.02rem;color:#FACC15;">👑 星級家長通行證（小二＋小六雙版通用）</strong>
+            <button id="toggle-vip-demo" type="button" class="btn btn-amber btn-sm">🔓 一鍵試開 VIP (Demo)</button>
+          </div>
+          <p style="margin:6px 0;font-size:0.85rem;color:#E2E8F0;">
+            購買一次即可同時解鎖小二勇者版與小六呈分版全套角色（🔥紅蓮魔導、🦾幻影機甲、🌙暗影刺客、🐉星穹龍騎士）、機械龍＋九尾神獸及 EXP +25%！
+          </p>
+          <div class="pricing-pills">
+            <div class="price-option">
+              <div class="price-amount">HK$8 / 月</div>
+              <div class="price-sub">PayMe / FPS 轉數快月費</div>
+            </div>
+            <div class="price-option">
+              <div class="price-amount">HK$48 / 年</div>
+              <div class="price-sub">全年通行證（平均 HK$4/月）</div>
+            </div>
+          </div>
+
+          <div class="vip-code-row">
+            <input id="vip-code-input" type="text" class="form-field" style="flex:1;min-width:160px;text-transform:uppercase;" placeholder="輸入激活碼（例：VIP8 / VIP48 / HKP2- / HKP6-）" />
+            <button id="btn-activate-vip-code" type="button" class="btn btn-green btn-sm">🔑 兌換開通 VIP</button>
+          </div>
+          <p id="vip-code-status" class="hidden" style="margin:6px 0 0;font-size:0.84rem;font-weight:800;"></p>
+          <p class="pwa-tip">📲 貼士：用手機／iPad 點選「加入主畫面」，即可獨立成為全屏《呈分覺醒》温習 App！</p>
+        </div>
+
+        <div class="parent-section">
+          <h3>📊 四科呈分表現及預測段位</h3>
+          <div id="accuracy-bars"></div>
+        </div>
+
+        <div class="parent-section">
+          <h3>📝 最近失分錯題庫（弱點追蹤）</h3>
+          <div id="weakness-list"></div>
+        </div>
+
+        <div class="parent-section">
+          <h3>📸 家長自訂校內筆記 / 呈分專題出題器</h3>
+          <form id="custom-q-form" class="form-grid">
+            <select id="custom-subject" class="form-field">
+              <option value="chinese">中文專題 / 成語病句</option>
+              <option value="english">English Tenses / Grammar</option>
+              <option value="math">數學計算 / 應用題</option>
+              <option value="gs">常識科學 / 人文</option>
+            </select>
+            <input id="custom-topic" type="text" class="form-field" placeholder="主題（例：速率與百分數）" required />
+            <input id="custom-q" type="text" class="form-field full" placeholder="題目內容（必填）" required />
+            <input id="custom-ans" type="text" class="form-field" placeholder="正確答案（必填）" required />
+            <input id="custom-d1" type="text" class="form-field" placeholder="干擾選項 1（必填）" required />
+            <input id="custom-d2" type="text" class="form-field" placeholder="干擾選項 2（必填）" required />
+            <input id="custom-d3" type="text" class="form-field" placeholder="干擾選項 3（必填）" required />
+            <input id="custom-hint" type="text" class="form-field full" placeholder="拆題秘笈（公式／語法重點）" />
+            <button id="btn-add-custom-q" type="submit" class="btn btn-green full">➕ 加入題庫立即挑戰</button>
+          </form>
+          <div id="custom-q-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="parent-section" style="display:flex;justify-content:flex-end;">
+          <button id="btn-reset-save" type="button" class="btn btn-sm" style="color:var(--accent-rose);">🗑️ 重設小六版進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warzone Map Modal -->
+  <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="map-title">🗺️ 六大呈分試煉戰區 &amp; 無盡虛空裂縫</h2>
+        <button id="btn-close-map" type="button" class="btn btn-sm">關閉</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.86rem;font-weight:700;color:var(--text-muted);">
+        完成每戰區「累計答題＋突進距離＋魔神破盾戰」即可解鎖下一戰區，隨時自選傳送座標出擊！
+      </p>
+      <div id="map-chapters-list" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Boss Quiz Duel Modal -->
+  <div id="boss-quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bq-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="bq-title">👹 第 1 戰區魔神破盾戰</h2>
+        <button id="btn-close-boss-quiz" type="button" class="btn btn-sm">撤退</button>
+      </div>
+
+      <div class="boss-battle-stage">
+        <div class="boss-fighter">
+          <div id="bq-hero-svg"></div>
+          <div style="font-weight:800;font-size:0.85rem;">覺醒戰士</div>
+          <div id="bq-hero-hearts" style="font-size:1.05rem;letter-spacing:2px;">🛡️🛡️🛡️</div>
+        </div>
+        <div class="boss-vs-badge">VS</div>
+        <div class="boss-fighter">
+          <div id="bq-boss-svg"></div>
+          <div id="bq-boss-name" style="font-weight:800;font-size:0.85rem;">⚡ 維港霓虹幻影王</div>
+          <div class="boss-hp-track">
+            <div id="bq-boss-hp-bar" class="boss-hp-fill" style="width:100%;"></div>
+          </div>
+          <div id="bq-boss-hp-text" style="font-size:0.78rem;font-weight:800;color:var(--accent-rose);">SHIELD 4 / 4</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
+        <span id="bq-question-topic" class="topic-tag">🔢 數學破盾戰</span>
+        <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 16 秒</span>
+      </div>
+      <div class="timer-track">
+        <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>
+      </div>
+
+      <p id="bq-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.06rem;">題目載入中……</p>
+
+      <div id="bq-options-grid" class="options-grid">
+        <button id="bq-opt-0" type="button" class="option-btn" data-bq-idx="0"><span class="option-letter">A</span><span class="option-label"></span></button>
+        <button id="bq-opt-1" type="button" class="option-btn" data-bq-idx="1"><span class="option-letter">B</span><span class="option-label"></span></button>
+        <button id="bq-opt-2" type="button" class="option-btn" data-bq-idx="2"><span class="option-letter">C</span><span class="option-label"></span></button>
+        <button id="bq-opt-3" type="button" class="option-btn" data-bq-idx="3"><span class="option-letter">D</span><span class="option-label"></span></button>
+      </div>
+
+      <div id="bq-feedback" class="quiz-feedback hidden" role="status" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Floating Notification Toast -->
+  <div id="levelup-toast" class="toast-banner hidden" role="alert"></div>
+
+  <script src="questions.js"></script>
+  <script src="audio.js"></script>
+  <script src="sprites.js"></script>
+  <script src="combat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+/**
+ * P6CombatArena: 60fps High-Speed Side-Scrolling Action Battle Engine
+ * Features 6 Cyber-Anime Parallax Biomes, 3-Hit Combo Slash, Overdrive Waves,
+ * Bullet-Time Precision Parry (瞬步彈反), Anime Ultimate Cut-In, and Nemesis Rift Elites.
+ */
+window.P6CombatArena = class P6CombatArena {
+  constructor(canvas, callbacks = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.onHudUpdate = callbacks.onHudUpdate || (() => {});
+    this.onRunEnd = callbacks.onRunEnd || (() => {});
+
+    this.rafId = null;
+    this.running = false;
+    this.finishing = false;
+    this.finishTimer = 0;
+
+    this.width = 760;
+    this.height = 340;
+    this.groundY = 272;
+    this.pxPerMeter = 42;
+
+    this._onResize = () => this.resize();
+    this._onPointerDown = (e) => this.handleCanvasTap(e);
+    window.addEventListener('resize', this._onResize);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.resize();
+  }
+
+  getBiome(meters) {
+    if (meters >= 920) {
+      return {
+        id: 'astral',
+        name: '🌌 星穹狀元神域',
+        skyTop: '#030712',
+        skyBottom: '#312E81',
+        farColor: '#1E1B4B',
+        nearColor: '#0F172A',
+        groundTop: '#FACC15',
+        groundBody: '#090D16',
+        gridColor: 'rgba(250, 204, 21, 0.25)'
+      };
+    }
+    if (meters >= 680) {
+      return {
+        id: 'chrono',
+        name: '🕰️ 時空圖書聖殿',
+        skyTop: '#0B1120',
+        skyBottom: '#1D4ED8',
+        farColor: '#1E3A8A',
+        nearColor: '#0F172A',
+        groundTop: '#38BDF8',
+        groundBody: '#0B1325',
+        gridColor: 'rgba(56, 189, 248, 0.24)'
+      };
+    }
+    if (meters >= 480) {
+      return {
+        id: 'magma',
+        name: '🌋 赤紅熔核要塞',
+        skyTop: '#2A0A0A',
+        skyBottom: '#991B1B',
+        farColor: '#7F1D1D',
+        nearColor: '#1C1917',
+        groundTop: '#F97316',
+        groundBody: '#18181B',
+        gridColor: 'rgba(249, 115, 22, 0.26)'
+      };
+    }
+    if (meters >= 300) {
+      return {
+        id: 'abyss',
+        name: '🌊 深海軌道電梯',
+        skyTop: '#042F2E',
+        skyBottom: '#0E7490',
+        farColor: '#115E59',
+        nearColor: '#083344',
+        groundTop: '#22D3EE',
+        groundBody: '#041C24',
+        gridColor: 'rgba(34, 211, 238, 0.26)'
+      };
+    }
+    if (meters >= 140) {
+      return {
+        id: 'matrix',
+        name: '💾 量子數據迷宮',
+        skyTop: '#1E1B4B',
+        skyBottom: '#4C1D95',
+        farColor: '#3B0764',
+        nearColor: '#17153B',
+        groundTop: '#C084FC',
+        groundBody: '#0B091A',
+        gridColor: 'rgba(192, 132, 252, 0.26)'
+      };
+    }
+    return {
+      id: 'neon',
+      name: '🌃 霓虹維港天台',
+      skyTop: '#070B14',
+      skyBottom: '#0F294A',
+      farColor: '#0E1F38',
+      nearColor: '#0B1325',
+      groundTop: '#06B6D4',
+      groundBody: '#050814',
+      gridColor: 'rgba(6, 182, 212, 0.24)'
+    };
+  }
+
+  resize() {
+    const rect = this.canvas.parentElement ? this.canvas.parentElement.getBoundingClientRect() : null;
+    const targetW = rect && rect.width > 200 ? Math.min(960, Math.floor(rect.width)) : 360;
+    const targetH = targetW < 540 ? 270 : 340;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.width = targetW;
+    this.height = targetH;
+    this.groundY = Math.round(targetH * 0.78);
+    this.canvas.width = Math.round(targetW * dpr);
+    this.canvas.height = Math.round(targetH * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!this.running && this.config) {
+      this.draw();
+    }
+  }
+
+  handleCanvasTap(e) {
+    if (!this.running || this.finishing) return;
+    if (e.target && e.target !== this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    if (relX < 0.42) this.jump();
+    else this.attack();
+  }
+
+  startRun(config) {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.config = { ...config };
+    this.running = true;
+    this.finishing = false;
+    this.finishTimer = 0;
+
+    this.elapsed = 0;
+    this.slowMoTimer = 0;
+    this.screenFlash = 0;
+    this.flashColor = '#22D3EE';
+    this.cutInTimer = 0;
+    this.cutInDuration = 0.85;
+    this.cutInSkill = '';
+
+    this.meters = config.startMeter || 0;
+    this.distanceMoved = 0;
+    this.baseSpeed = (config.speed || 255) + Math.min(60, (config.overdriveTier || 1) * 12);
+    this.hp = config.maxHp || 110;
+    this.maxHp = config.maxHp || 110;
+    this.atk = config.atk || 16;
+    this.overdriveTier = config.overdriveTier || 1;
+    this.critMult = config.critMult || 1.0;
+
+    this.kills = 0;
+    this.killsByType = {};
+    this.bossesDefeated = 0;
+    this.parries = 0;
+    this.coins = 0;
+    this.comboHits = 0;
+    this.comboResetTimer = 0;
+    this.ultPct = 50;
+    this.nemesisSpawned = false;
+    this.nemesisDefeated = false;
+
+    this.hero = {
+      x: Math.max(76, Math.round(this.width * 0.16)),
+      y: this.groundY,
+      vy: 0,
+      jumpsUsed: 0,
+      grounded: true,
+      slashTimer: 0,
+      comboStage: 0,
+      comboWindow: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      parryTriggered: false,
+      hurtTimer: 0
+    };
+
+    this.entities = [];
+    this.projectiles = [];
+    this.enemyBolts = [];
+    this.particles = [];
+    this.popups = [];
+    this.spawnTimer = 0.9;
+    this.coinTimer = 0.65;
+    this.nextBossMeter = (config.startMeter || 0) + 120;
+    this.bossActive = false;
+
+    this.resize();
+    this.emitHud(true);
+
+    let lastTs = performance.now();
+    const tick = (now) => {
+      if (!this.running) return;
+      const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      this.update(rawDt);
+      this.draw();
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  destroy() {
+    this.running = false;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    window.removeEventListener('resize', this._onResize);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+  }
+
+  jump() {
+    if (!this.running || this.finishing) return;
+    if (this.hero.jumpsUsed < 2) {
+      this.hero.vy = this.hero.jumpsUsed === 0 ? -570 : -515;
+      this.hero.grounded = false;
+      this.hero.jumpsUsed += 1;
+      if (window.GameAudio) window.GameAudio.playJump();
+      this.spawnBurst(this.hero.x, this.hero.y - 6, '#38BDF8', 7);
+    }
+  }
+
+  attack() {
+    if (!this.running || this.finishing) return;
+    this.hero.comboStage = this.hero.comboWindow > 0 ? (this.hero.comboStage % 3) + 1 : 1;
+    this.hero.comboWindow = 0.85;
+    this.hero.slashTimer = 0.22;
+
+    if (window.GameAudio) window.GameAudio.playSlash(this.overdriveTier);
+
+    const meleeReach = 115 + this.overdriveTier * 10;
+    const meleeDmg = Math.round(this.atk * this.critMult * (this.hero.comboStage === 3 ? 1.45 : 1));
+    let hitSomething = false;
+
+    for (const e of this.entities) {
+      if (e.dead || e.kind === 'coin') continue;
+      if (e.x >= this.hero.x - 24 && e.x <= this.hero.x + meleeReach && Math.abs(e.y - this.hero.y) < 92) {
+        this.damageEntity(e, meleeDmg, this.hero.comboStage === 3);
+        hitSomething = true;
+      }
+    }
+
+    // Overdrive piercing energy wave projectile
+    const projSpeed = 540 + this.overdriveTier * 40;
+    const pierce = this.overdriveTier >= 3 ? 2 : 1;
+    this.projectiles.push({
+      x: this.hero.x + 28,
+      y: this.hero.y - 42,
+      vx: projSpeed,
+      vy: 0,
+      dmg: Math.max(8, Math.round(this.atk * 0.72 * this.critMult)),
+      pierce,
+      radius: 9 + this.overdriveTier * 2,
+      color: this.overdriveTier >= 4 ? '#FACC15' : this.hero.comboStage === 3 ? '#F43F5E' : '#22D3EE',
+      life: 1.3
+    });
+
+    if (hitSomething) {
+      this.ultPct = Math.min(100, this.ultPct + 8);
+    }
+  }
+
+  parry() {
+    if (!this.running || this.finishing) return;
+    if (this.hero.dashCooldown > 0) return;
+
+    this.hero.dashTimer = 0.28;
+    this.hero.dashCooldown = 1.1;
+    this.hero.parryTriggered = false;
+
+    // Check if an incoming enemy bolt or telegraphing enemy/boss is inside parry window
+    let countered = false;
+    for (const bolt of this.enemyBolts) {
+      if (!bolt.dead && Math.abs(bolt.x - (this.hero.x + 36)) <= 115 && Math.abs(bolt.y - (this.hero.y - 38)) <= 90) {
+        bolt.dead = true;
+        countered = true;
+        // Reflect back as high-power hero wave!
+        this.projectiles.push({
+          x: bolt.x,
+          y: bolt.y,
+          vx: 680,
+          vy: 0,
+          dmg: Math.round(this.atk * 2.5 * this.critMult),
+          pierce: 3,
+          radius: 14,
+          color: '#FACC15',
+          life: 1.5
+        });
+      }
+    }
+
+    const counterDmg = Math.round(this.atk * 3.5 * this.critMult);
+    for (const e of this.entities) {
+      if (e.dead || e.kind === 'coin') continue;
+      const dx = e.x - this.hero.x;
+      if (dx >= -30 && dx <= 220 && (e.telegraphing || countered || dx <= 125)) {
+        if (e.telegraphing || dx <= 110) {
+          countered = true;
+        }
+        if (countered) {
+          e.telegraphing = false;
+          e.telegraphTimer = 0;
+          this.damageEntity(e, counterDmg, true);
+        }
+      }
+    }
+
+    if (countered) {
+      this.hero.parryTriggered = true;
+      this.hero.dashCooldown = 0.35; // Instant Parry cooldown reward!
+      this.parries += 1;
+      this.hp = Math.min(this.maxHp, this.hp + 12);
+      this.ultPct = Math.min(100, this.ultPct + 25);
+      this.slowMoTimer = 0.18;
+      this.screenFlash = 0.25;
+      this.flashColor = '#22D3EE';
+      this.addPopup(this.hero.x + 48, this.hero.y - 84, '⚡ PERFECT PARRY! +12🛡️', '#FACC15');
+      this.spawnBurst(this.hero.x + 42, this.hero.y - 42, '#FACC15', 16);
+      if (window.GameAudio) window.GameAudio.playParryCounter();
+    } else {
+      if (window.GameAudio) window.GameAudio.playDash();
+      this.spawnBurst(this.hero.x - 10, this.hero.y - 36, '#22D3EE', 9);
+    }
+  }
+
+  castUltimate() {
+    if (!this.running || this.finishing || this.ultPct < 100) return;
+    this.ultPct = 0;
+    this.cutInTimer = this.cutInDuration;
+    this.cutInSkill = this.config.roleSkill || '星穹奧義覺醒斬';
+    this.screenFlash = 0.35;
+    this.flashColor = '#A855F7';
+
+    // Heal bonus shield & clear hostile bolts
+    this.hp = Math.min(this.maxHp, this.hp + 20);
+    for (const b of this.enemyBolts) b.dead = true;
+
+    const ultDmg = Math.round(this.atk * 5.2 * this.critMult);
+    for (const e of this.entities) {
+      if (e.dead || e.kind === 'coin') continue;
+      this.damageEntity(e, ultDmg, true);
+      this.spawnBurst(e.x, e.y - 35, '#C084FC', 12);
+    }
+
+    this.addPopup(this.hero.x + 80, this.hero.y - 96, '🌟 奧義覺醒全場破防！', '#FACC15');
+    if (window.GameAudio) window.GameAudio.playUltimateCutIn();
+  }
+
+  damageEntity(e, dmg, isCrit = false) {
+    if (e.dead) return;
+    e.hp -= dmg;
+    this.comboHits += 1;
+    this.comboResetTimer = 2.4;
+    this.addPopup(e.x, e.y - (e.isBoss ? 104 : 58), `${isCrit ? '⚡' : ''}-${dmg}`, isCrit ? '#FACC15' : '#22D3EE');
+    this.spawnBurst(e.x, e.y - 32, isCrit ? '#FACC15' : '#38BDF8', 7);
+
+    if (e.hp <= 0) {
+      e.dead = true;
+      this.kills += 1;
+      const trackKey = e.kind;
+      this.killsByType[trackKey] = (this.killsByType[trackKey] || 0) + 1;
+      if (e.kind === 'nemesis') {
+        this.nemesisDefeated = true;
+        this.addPopup(e.x, e.y - 84, '🔥 心魔擊破！復仇解鎖！', '#FB7185');
+      }
+      if (e.isBoss) {
+        this.bossesDefeated += 1;
+        this.bossActive = false;
+        this.nextBossMeter = this.meters + 150;
+        this.coins += 35;
+        this.hp = Math.min(this.maxHp, this.hp + 18);
+        this.addPopup(e.x, e.y - 125, '👹 魔神討伐成功 +35💠', '#FACC15');
+        if (window.GameAudio) window.GameAudio.playMonsterDefeat();
+      } else {
+        const reward = e.kind === 'nemesis' ? 20 : 6;
+        this.coins += reward;
+        if (window.GameAudio) window.GameAudio.playMonsterDefeat();
+      }
+      this.ultPct = Math.min(100, this.ultPct + 12);
+    } else if (window.GameAudio) {
+      window.GameAudio.playMonsterHit();
+    }
+  }
+
+  addPopup(x, y, text, color) {
+    this.popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  spawnBurst(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 70 + Math.random() * 140;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        color,
+        size: 2.5 + Math.random() * 2.5,
+        life: 0.45
+      });
+    }
+  }
+
+  spawnEntities(dt) {
+    // Nemesis Elite spawns early if wrong-answer sortie!
+    if (this.config.isNemesisRun && !this.nemesisSpawned && this.distanceMoved >= 32) {
+      this.nemesisSpawned = true;
+      const hp = Math.round(this.atk * 3.8 + 40);
+      this.entities.push({
+        kind: 'nemesis',
+        x: this.width + 60,
+        y: this.groundY,
+        groundY: this.groundY,
+        hp,
+        maxHp: hp,
+        speed: 105,
+        telegraphTimer: 2.1,
+        telegraphing: false,
+        dead: false,
+        isBoss: false
+      });
+    }
+
+    // Mid-run Boss Spawn
+    if (!this.bossActive && this.meters >= this.nextBossMeter) {
+      this.bossActive = true;
+      const bossKinds = ['boss_neon', 'boss_matrix', 'boss_abyss', 'boss_magma', 'boss_chrono', 'boss_astral'];
+      const bIdx = Math.min(5, Math.floor((this.meters - 100) / 160));
+      const bKind = bossKinds[Math.max(0, bIdx)];
+      const hp = Math.round(90 + this.atk * 4.2 + this.bossesDefeated * 65);
+      this.entities.push({
+        kind: bKind,
+        x: this.width + 70,
+        y: this.groundY,
+        groundY: this.groundY,
+        hp,
+        maxHp: hp,
+        speed: 58,
+        telegraphTimer: 2.2,
+        telegraphing: false,
+        dead: false,
+        isBoss: true
+      });
+      if (window.GameAudio) window.GameAudio.playBossAlert();
+      this.addPopup(this.width * 0.65, 85, '👹 魔神降臨！留意紅光瞬步彈反！', '#FB7185');
+    }
+
+    // Regular Enemy Spawns
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0 && !this.bossActive) {
+      this.spawnTimer = Math.max(1.05, 2.0 - this.distanceMoved * 0.004);
+      const pool = this.meters > 300 ? ['drone', 'hound', 'phantom', 'golem', 'wyvern'] : ['drone', 'hound', 'phantom'];
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      const hp = kind === 'golem' ? Math.round(this.atk * 2.4 + 28) : Math.round(this.atk * 1.4 + 14);
+      this.entities.push({
+        kind,
+        x: this.width + 48,
+        y: kind === 'drone' || kind === 'wyvern' ? this.groundY - 58 : this.groundY,
+        groundY: this.groundY,
+        hp,
+        maxHp: hp,
+        speed: kind === 'hound' ? 145 : 95,
+        telegraphTimer: 1.4 + Math.random() * 1.1,
+        telegraphing: false,
+        dead: false,
+        isBoss: false
+      });
+    }
+
+    // Starlight Coins
+    this.coinTimer -= dt;
+    if (this.coinTimer <= 0) {
+      this.coinTimer = 0.85 + Math.random() * 0.65;
+      const inAir = Math.random() < 0.45;
+      this.entities.push({
+        kind: 'coin',
+        x: this.width + 30,
+        y: inAir ? this.groundY - 82 : this.groundY - 24,
+        dead: false
+      });
+    }
+  }
+
+  update(rawDt) {
+    if (this.finishing) {
+      this.finishTimer -= rawDt;
+      if (this.finishTimer <= 0) {
+        this.running = false;
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        this.onRunEnd({
+          meters: Math.floor(this.meters),
+          kills: this.kills,
+          killsByType: this.killsByType,
+          bossesDefeated: this.bossesDefeated,
+          parries: this.parries,
+          coins: this.coins,
+          nemesisDefeated: this.nemesisDefeated
+        });
+      }
+      return;
+    }
+
+    let dt = rawDt;
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
+      dt = rawDt * 0.35;
+    }
+    if (this.screenFlash > 0) this.screenFlash = Math.max(0, this.screenFlash - rawDt);
+    if (this.cutInTimer > 0) this.cutInTimer = Math.max(0, this.cutInTimer - rawDt);
+
+    this.elapsed += dt;
+    if (this.comboResetTimer > 0) {
+      this.comboResetTimer -= dt;
+      if (this.comboResetTimer <= 0) this.comboHits = 0;
+    }
+
+    // Forward run progress (pauses slightly during close Boss duel)
+    const speedMult = this.hero.dashTimer > 0 ? 1.55 : this.bossActive ? 0.45 : 1;
+    const worldSpeed = (this.baseSpeed + Math.min(90, this.distanceMoved * 0.25)) * speedMult;
+    const movePx = worldSpeed * dt;
+    this.distanceMoved += movePx / this.pxPerMeter;
+    this.meters += movePx / this.pxPerMeter;
+    this.ultPct = Math.min(100, this.ultPct + dt * 5.2);
+
+    // Hero timers & physics
+    if (this.hero.slashTimer > 0) this.hero.slashTimer = Math.max(0, this.hero.slashTimer - rawDt);
+    if (this.hero.comboWindow > 0) this.hero.comboWindow = Math.max(0, this.hero.comboWindow - rawDt);
+    if (this.hero.dashTimer > 0) this.hero.dashTimer = Math.max(0, this.hero.dashTimer - rawDt);
+    if (this.hero.dashCooldown > 0) this.hero.dashCooldown = Math.max(0, this.hero.dashCooldown - rawDt);
+    if (this.hero.hurtTimer > 0) this.hero.hurtTimer = Math.max(0, this.hero.hurtTimer - rawDt);
+
+    this.hero.vy += 1550 * dt;
+    this.hero.y += this.hero.vy * dt;
+    if (this.hero.y >= this.groundY) {
+      this.hero.y = this.groundY;
+      this.hero.vy = 0;
+      this.hero.grounded = true;
+      this.hero.jumpsUsed = 0;
+    }
+
+    this.spawnEntities(dt);
+
+    // Update projectiles
+    for (const p of this.projectiles) {
+      p.x += p.vx * dt;
+      p.life -= dt;
+      if (p.x > this.width + 60 || p.life <= 0) p.dead = true;
+      for (const e of this.entities) {
+        if (p.dead || e.dead || e.kind === 'coin') continue;
+        if (Math.abs(p.x - e.x) < (e.isBoss ? 48 : 30) && Math.abs(p.y - (e.y - 34)) < (e.isBoss ? 72 : 44)) {
+          this.damageEntity(e, p.dmg, false);
+          p.pierce -= 1;
+          if (p.pierce <= 0) p.dead = true;
+        }
+      }
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+
+    // Update enemy projectiles (parryable!)
+    for (const b of this.enemyBolts) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < -30) b.dead = true;
+      if (!b.dead && Math.abs(b.x - this.hero.x) < 22 && Math.abs(b.y - (this.hero.y - 36)) < 32) {
+        b.dead = true;
+        this.applyHeroDamage(b.dmg);
+      }
+    }
+    this.enemyBolts = this.enemyBolts.filter((b) => !b.dead);
+
+    // Update entities & telegraph AI
+    let parryAlert = false;
+    for (const e of this.entities) {
+      if (e.dead) continue;
+      if (e.kind === 'coin') {
+        e.x -= worldSpeed * dt;
+        if (Math.abs(e.x - this.hero.x) < 30 && Math.abs(e.y - (this.hero.y - 36)) < 42) {
+          e.dead = true;
+          this.coins += 3;
+          this.addPopup(e.x, e.y - 16, '+3💠', '#22D3EE');
+          if (window.GameAudio) window.GameAudio.playCoin();
+        }
+      } else {
+        if (e.isBoss) {
+          const targetX = this.width - 110;
+          if (e.x > targetX) e.x -= 130 * dt;
+        } else {
+          e.x -= (worldSpeed * 0.42 + e.speed) * dt;
+        }
+
+        // Telegraph & Attack Fire Logic
+        if (e.x > this.hero.x + 65 && e.x < this.width - 20) {
+          e.telegraphTimer -= dt;
+          if (e.telegraphTimer <= 0.55 && e.telegraphTimer > 0) {
+            e.telegraphing = true;
+            parryAlert = true;
+          } else if (e.telegraphTimer <= 0) {
+            e.telegraphing = false;
+            e.telegraphTimer = e.isBoss ? 2.1 : 2.3;
+            if (e.isBoss || e.kind === 'drone' || e.kind === 'nemesis' || e.kind === 'wyvern') {
+              this.enemyBolts.push({
+                x: e.x - 24,
+                y: e.isBoss ? e.y - 54 : e.y - 32,
+                vx: e.isBoss ? -310 : -260,
+                vy: 0,
+                dmg: e.isBoss ? 18 : 12,
+                dead: false
+              });
+            }
+          }
+        } else {
+          e.telegraphing = false;
+        }
+
+        // Body collision with Hero
+        if (Math.abs(e.x - this.hero.x) < (e.isBoss ? 46 : 26) && Math.abs(e.y - this.hero.y) < 52) {
+          if (this.hero.dashTimer > 0) {
+            // Dash through harmlessly!
+          } else {
+            this.applyHeroDamage(e.isBoss ? 22 : 14);
+            if (!e.isBoss) e.x -= 40;
+          }
+        }
+      }
+      if (e.x < -80) e.dead = true;
+    }
+    this.entities = this.entities.filter((e) => !e.dead);
+
+    // Check incoming bolt proximity for parry alert glow
+    for (const b of this.enemyBolts) {
+      if (b.x > this.hero.x && b.x - this.hero.x <= 150) parryAlert = true;
+    }
+
+    // Update particles & popups
+    for (const pt of this.particles) {
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 320 * dt;
+      pt.life -= dt;
+    }
+    this.particles = this.particles.filter((pt) => pt.life > 0);
+    for (const p of this.popups) {
+      p.y -= 34 * dt;
+      p.life -= dt;
+    }
+    this.popups = this.popups.filter((p) => p.life > 0);
+
+    this.parryAlertNow = parryAlert;
+    this.emitHud(false);
+  }
+
+  applyHeroDamage(rawDmg) {
+    if (this.hero.hurtTimer > 0 || this.hero.dashTimer > 0 || this.finishing) return;
+    const armorMit = Math.min(8, Math.floor((this.config.armorLevel || 0) * 0.8));
+    const dmg = Math.max(4, rawDmg - armorMit);
+    this.hp = Math.max(0, this.hp - dmg);
+    this.hero.hurtTimer = 0.85;
+    this.comboHits = 0;
+    this.screenFlash = 0.18;
+    this.flashColor = '#F43F5E';
+    this.addPopup(this.hero.x, this.hero.y - 72, `-${dmg}🛡️`, '#FB7185');
+    if (window.GameAudio) window.GameAudio.playHurt();
+
+    if (this.hp <= 0) {
+      this.finishing = true;
+      this.finishTimer = 0.45;
+      this.addPopup(this.hero.x, this.hero.y - 90, '🛡️ 護盾歸零·戰術撤退！', '#F43F5E');
+    }
+  }
+
+  emitHud(force = false) {
+    const biome = this.getBiome(this.meters);
+    this.onHudUpdate({
+      force,
+      meters: Math.floor(this.meters),
+      hp: this.hp,
+      maxHp: this.maxHp,
+      kills: this.kills,
+      bossesDefeated: this.bossesDefeated,
+      parries: this.parries,
+      coins: this.coins,
+      comboHits: this.comboHits,
+      ultPct: Math.floor(this.ultPct),
+      parryCdRatio: Math.max(0, this.hero.dashCooldown / 1.1),
+      parryAlert: Boolean(this.parryAlertNow && this.hero.dashCooldown <= 0),
+      biomeName: biome.name
+    });
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    const biome = this.getBiome(this.meters);
+
+    // 1. Cyber Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, this.groundY);
+    sky.addColorStop(0, biome.skyTop);
+    sky.addColorStop(1, biome.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Parallax Cyber Skyline & Neon Grid Floor
+    const offsetFar = (this.distanceMoved * 14) % 140;
+    ctx.fillStyle = biome.farColor;
+    for (let x = -140; x < w + 140; x += 70) {
+      const bH = 60 + ((Math.abs(Math.sin(x * 0.17)) * 75) | 0);
+      ctx.fillRect(x - offsetFar, this.groundY - bH, 52, bH);
+      ctx.fillStyle = biome.gridColor;
+      ctx.fillRect(x - offsetFar + 8, this.groundY - bH + 10, 6, bH - 20);
+      ctx.fillStyle = biome.farColor;
+    }
+
+    // Ground Body & Neon Horizon Line
+    ctx.fillStyle = biome.groundBody;
+    ctx.fillRect(0, this.groundY, w, h - this.groundY);
+    ctx.fillStyle = biome.groundTop;
+    ctx.fillRect(0, this.groundY, w, 4);
+
+    // Perspective Neon Cyber Floor Lines
+    const offsetFloor = (this.distanceMoved * 38) % 60;
+    ctx.strokeStyle = biome.gridColor;
+    ctx.lineWidth = 1.5;
+    for (let x = -60; x < w + 60; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x - offsetFloor, this.groundY + 4);
+      ctx.lineTo(x - offsetFloor - 38, h);
+      ctx.stroke();
+    }
+
+    // 3. Companion Mythic Summon
+    if (this.config && this.config.summonId && window.P6Sprites) {
+      window.P6Sprites.drawSummonCanvas(
+        ctx,
+        this.config.summonId,
+        this.config.summonLevel || 1,
+        this.hero.x - 42,
+        this.hero.y - 54,
+        this.elapsed
+      );
+    }
+
+    // 4. Entities (Coins, Enemies, Nemesis, Raid Bosses)
+    for (const e of this.entities) {
+      if (e.kind === 'coin') {
+        const pulse = Math.sin(this.elapsed * 8 + e.x * 0.05) * 3;
+        ctx.fillStyle = '#22D3EE';
+        ctx.strokeStyle = '#E0F2FE';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y - 10 + pulse);
+        ctx.lineTo(e.x + 9, e.y + pulse);
+        ctx.lineTo(e.x, e.y + 10 + pulse);
+        ctx.lineTo(e.x - 9, e.y + pulse);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (e.isBoss && window.P6Sprites) {
+        window.P6Sprites.drawBossCanvas(ctx, e.kind, e.x, e.y, this.elapsed, e.telegraphing);
+        // Boss HP Bar
+        const bw = 96;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(e.x - bw / 2, e.y - 134, bw, 8);
+        ctx.fillStyle = '#F43F5E';
+        ctx.fillRect(e.x - bw / 2, e.y - 134, bw * Math.max(0, e.hp / e.maxHp), 8);
+      } else if (window.P6Sprites) {
+        window.P6Sprites.drawEnemyCanvas(ctx, e, e.x, e.y, this.elapsed);
+        const bw = 42;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(e.x - bw / 2, e.y - (e.kind === 'nemesis' ? 76 : 64), bw, 5);
+        ctx.fillStyle = e.kind === 'nemesis' ? '#FACC15' : '#22D3EE';
+        ctx.fillRect(
+          e.x - bw / 2,
+          e.y - (e.kind === 'nemesis' ? 76 : 64),
+          bw * Math.max(0, e.hp / e.maxHp),
+          5
+        );
+      }
+    }
+
+    // 5. Hero & Overdrive Slashes
+    if (window.P6Sprites) {
+      window.P6Sprites.drawHeroCanvas(ctx, this.config.role, this.config.level, this.hero.x, this.hero.y, {
+        elapsed: this.elapsed,
+        grounded: this.hero.grounded,
+        groundY: this.groundY,
+        slashTimer: this.hero.slashTimer,
+        comboStage: this.hero.comboStage,
+        overdriveTier: this.overdriveTier,
+        dashTimer: this.hero.dashTimer,
+        parryTriggered: this.hero.parryTriggered,
+        hurtTimer: this.hero.hurtTimer
+      });
+    }
+
+    // 6. Hero & Enemy Projectiles
+    for (const p of this.projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius * 1.4, p.radius * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const b of this.enemyBolts) {
+      ctx.fillStyle = '#F43F5E';
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 7. Particles & Damage Popups
+    for (const pt of this.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / 0.45);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+
+    for (const p of this.popups) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.font = '900 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // 8. Top-Left Combo Counter Overlay
+    if (this.comboHits >= 2) {
+      ctx.fillStyle = '#FACC15';
+      ctx.font = '900 17px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`⚡ COMBO x${this.comboHits}`, 14, 28);
+    }
+
+    // 9. Screen Flash & Anime Ultimate Cut-in Banner
+    if (this.screenFlash > 0) {
+      ctx.fillStyle = this.flashColor;
+      ctx.globalAlpha = Math.min(0.28, this.screenFlash);
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    if (this.cutInTimer > 0 && window.P6Sprites) {
+      const prog = 1 - this.cutInTimer / this.cutInDuration;
+      window.P6Sprites.drawCutInBanner(ctx, w, h, this.config.role, this.cutInSkill, prog);
+    }
+  }
+};
