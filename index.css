@@ -1179,6 +1179,40 @@ select {
   gap: 6px;
 }
 
+/* Animated Tutorial Modal */
+.tutorial-step-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+.tutorial-canvas-wrap {
+  border: 2.5px solid #f59e0b;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fffbeb;
+}
+
+#tutorial-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tutorial-caption-box {
+  margin-top: 10px;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #78350f;
+}
+
 /* Compact Header During Active Monster Run */
 body.runner-active .hero-header {
   padding: 10px 14px;
@@ -1196,6 +1230,19 @@ body.runner-active .hero-header .exp-row {
 
 /* Phone Portrait (手機打直) */
 @media (max-width: 640px) {
+  .tutorial-step-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .tutorial-step-pills .modal-tab {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+    text-align: center;
+    white-space: nowrap;
+  }
   .app-shell {
     padding: 6px 8px 14px;
     gap: 6px;

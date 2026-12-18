@@ -339,6 +339,7 @@
       chaptersClaimed: [],
       achievementsClaimed: [],
       difficultyMode: 'auto',
+      tutorialSeen: false,
       statsBySubject: {
         chinese: { right: 0, total: 0 },
         english: { right: 0, total: 0 },
@@ -2283,6 +2284,13 @@
     showToast('🗑️ 已重設勇者進度為 Lv.1');
   });
 
+  const tutBtn = document.getElementById('btn-open-tutorial');
+  if (tutBtn) {
+    tutBtn.addEventListener('click', () => {
+      if (window.P2Tutorial) window.P2Tutorial.open();
+    });
+  }
+
   // Register PWA Service Worker when served over http/https
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2292,4 +2300,9 @@
   renderHeader();
   updateSubjectTabUI();
   renderQuestion(pickNextQuestion(), false);
+  if (!state.tutorialSeen && window.P2Tutorial) {
+    state.tutorialSeen = true;
+    saveState();
+    window.P2Tutorial.open();
+  }
 })();

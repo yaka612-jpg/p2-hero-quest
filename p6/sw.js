@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p6-sspa-awakening-v1';
+const CACHE_NAME = 'p6-sspa-awakening-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './audio.js',
   './sprites.js',
   './combat.js',
+  './tutorial.js',
   './app.js',
   './manifest.json',
   './icon.svg'

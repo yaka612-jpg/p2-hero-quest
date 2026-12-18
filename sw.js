@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p2-hero-quest-v7';
+const CACHE_NAME = 'p2-hero-quest-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './audio.js',
   './sprites.js',
   './runner.js',
+  './tutorial.js',
   './app.js',
   './manifest.json',
   './icon.svg'

@@ -353,6 +353,7 @@
       chaptersClaimed: [],
       achievementsClaimed: [],
       difficultyMode: 'auto',
+      tutorialSeen: false,
       mockExamsDone: 0,
       bestMockScore: null,
       statsBySubject: {
@@ -2013,6 +2014,13 @@
     showToast('🗑️ 小六呈分版進度已重設');
   });
 
+  const tutBtn = document.getElementById('btn-open-tutorial');
+  if (tutBtn) {
+    tutBtn.addEventListener('click', () => {
+      if (window.P6Tutorial) window.P6Tutorial.open();
+    });
+  }
+
   // Service Worker Registration
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2021,4 +2029,9 @@
   // Initial Render
   renderHeader();
   loadNextQuestion();
+  if (!state.tutorialSeen && window.P6Tutorial) {
+    state.tutorialSeen = true;
+    saveState();
+    window.P6Tutorial.open();
+  }
 })();

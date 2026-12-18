@@ -36,6 +36,7 @@
 
         <div class="header-actions">
           <a id="link-to-p6" href="p6/" class="btn btn-sm" style="background:#0f172a;color:#38bdf8;border-color:#0284c7;text-decoration:none;">⚡ 小六呈分版</a>
+          <button id="btn-open-tutorial" type="button" class="btn btn-amber btn-sm">🎬 教學</button>
           <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm">🏃 試跑</button>
           <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
           <button id="btn-open-bestiary" type="button" class="btn btn-sm">📖 圖鑑成就 <span id="bestiary-dot" class="notif-pill hidden">0</span></button>
@@ -454,6 +455,36 @@
     </div>
   </div>
 
+  <!-- Animated Tutorial Modal -->
+  <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tutorial-title">🎬 新手勇者動畫教學（60fps 實機示範）</h2>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-tutorial-voice" type="button" class="btn btn-sm">🔇 粵語旁白：關</button>
+          <button id="btn-close-tutorial" type="button" class="btn btn-sm">跳過</button>
+        </div>
+      </div>
+
+      <div class="tutorial-step-pills">
+        <button type="button" class="modal-tab active" data-tut-step="0">1. 答題升級</button>
+        <button type="button" class="modal-tab" data-tut-step="1">2. 跑酷打怪</button>
+        <button type="button" class="modal-tab" data-tut-step="2">3. 重答破王</button>
+        <button type="button" class="modal-tab" data-tut-step="3">4. 鍛造進化</button>
+      </div>
+
+      <div class="tutorial-canvas-wrap">
+        <canvas id="tutorial-canvas" aria-label="小二勇者遠征團動畫教學畫面"></canvas>
+      </div>
+
+      <div id="tutorial-caption" class="tutorial-caption-box"></div>
+
+      <button id="btn-tutorial-start" type="button" class="btn btn-green" style="width:100%;margin-top:12px;padding:11px;font-size:0.98rem;">
+        🚀 立即開始冒險！
+      </button>
+    </div>
+  </div>
+
   <!-- Floating Level-Up Celebration Toast -->
   <div id="levelup-toast" class="toast-banner hidden" role="alert"></div>
 
@@ -461,6 +492,7 @@
   <script src="audio.js"></script>
   <script src="sprites.js"></script>
   <script src="runner.js"></script>
+  <script src="tutorial.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
