@@ -151,8 +151,9 @@ window.P6CombatArena = class P6CombatArena {
     this.meters = config.startMeter || 0;
     this.distanceMoved = 0;
     this.baseSpeed = (config.speed || 255) + Math.min(60, (config.overdriveTier || 1) * 12);
-    this.hp = config.maxHp || 110;
     this.maxHp = config.maxHp || 110;
+    this.hp = config.isNemesisRun ? Math.max(55, Math.round(this.maxHp * 0.7)) : this.maxHp;
+    this.healBudget = Math.round(this.maxHp * 0.45);
     this.atk = config.atk || 16;
     this.overdriveTier = config.overdriveTier || 1;
     this.critMult = config.critMult || 1.0;
@@ -175,6 +176,7 @@ window.P6CombatArena = class P6CombatArena {
       jumpsUsed: 0,
       grounded: true,
       slashTimer: 0,
+      slashCooldown: 0,
       comboStage: 0,
       comboWindow: 0,
       dashTimer: 0,
@@ -226,8 +228,27 @@ window.P6CombatArena = class P6CombatArena {
     }
   }
 
+  healHero(amount) {
+    if (this.finishing || !this.running || amount <= 0 || this.healBudget <= 0 || this.hp >= this.maxHp) return 0;
+    const allowed = Math.min(amount, this.healBudget, this.maxHp - this.hp);
+    if (allowed <= 0) return 0;
+    this.hp = Math.min(this.maxHp, this.hp + allowed);
+    this.healBudget = Math.max(0, this.healBudget - allowed);
+    return Math.round(allowed);
+  }
+
+  endSortieEarly() {
+    if (!this.running || this.finishing) return;
+    this.finishing = true;
+    this.finishTimer = 0.25;
+    this.addPopup(this.hero.x, this.hero.y - 84, '🏳️ 戰術撤退結算！', '#22D3EE');
+    this.emitHud(true);
+  }
+
   attack() {
     if (!this.running || this.finishing) return;
+    if (this.hero.slashCooldown > 0) return;
+    this.hero.slashCooldown = 0.22;
     this.hero.comboStage = this.hero.comboWindow > 0 ? (this.hero.comboStage % 3) + 1 : 1;
     this.hero.comboWindow = 0.85;
     this.hero.slashTimer = 0.22;
@@ -258,7 +279,7 @@ window.P6CombatArena = class P6CombatArena {
       pierce,
       radius: 9 + this.overdriveTier * 2,
       color: this.overdriveTier >= 4 ? '#FACC15' : this.hero.comboStage === 3 ? '#F43F5E' : '#22D3EE',
-      life: 1.3
+      life: 0.85
     });
 
     if (hitSomething) {
@@ -313,14 +334,19 @@ window.P6CombatArena = class P6CombatArena {
 
     if (countered) {
       this.hero.parryTriggered = true;
-      this.hero.dashCooldown = 0.35; // Instant Parry cooldown reward!
+      this.hero.dashCooldown = 0.55; // Balanced Parry counter cooldown
       this.parries += 1;
-      this.hp = Math.min(this.maxHp, this.hp + 12);
+      const healed = this.healHero(6);
       this.ultPct = Math.min(100, this.ultPct + 25);
       this.slowMoTimer = 0.18;
       this.screenFlash = 0.25;
       this.flashColor = '#22D3EE';
-      this.addPopup(this.hero.x + 48, this.hero.y - 84, '⚡ PERFECT PARRY! +12🛡️', '#FACC15');
+      this.addPopup(
+        this.hero.x + 48,
+        this.hero.y - 84,
+        healed > 0 ? `⚡ PERFECT PARRY! +${healed}🛡️` : '⚡ PERFECT PARRY!',
+        '#FACC15'
+      );
       this.spawnBurst(this.hero.x + 42, this.hero.y - 42, '#FACC15', 16);
       if (window.GameAudio) window.GameAudio.playParryCounter();
     } else {
@@ -337,8 +363,8 @@ window.P6CombatArena = class P6CombatArena {
     this.screenFlash = 0.35;
     this.flashColor = '#A855F7';
 
-    // Heal bonus shield & clear hostile bolts
-    this.hp = Math.min(this.maxHp, this.hp + 20);
+    // Heal bonus tactical energy (capped by run heal budget) & clear hostile bolts
+    this.healHero(10);
     for (const b of this.enemyBolts) b.dead = true;
 
     const ultDmg = Math.round(this.atk * 5.2 * this.critMult);
@@ -374,7 +400,7 @@ window.P6CombatArena = class P6CombatArena {
         this.bossActive = false;
         this.nextBossMeter = this.meters + 150;
         this.coins += 35;
-        this.hp = Math.min(this.maxHp, this.hp + 18);
+        this.healHero(12);
         this.addPopup(e.x, e.y - 125, '👹 魔神討伐成功 +35💠', '#FACC15');
         if (window.GameAudio) window.GameAudio.playMonsterDefeat();
       } else {
@@ -410,7 +436,7 @@ window.P6CombatArena = class P6CombatArena {
 
   spawnEntities(dt) {
     // Nemesis Elite spawns early if wrong-answer sortie!
-    if (this.config.isNemesisRun && !this.nemesisSpawned && this.distanceMoved >= 32) {
+    if (this.config.isNemesisRun && !this.nemesisSpawned && this.distanceMoved >= 22) {
       this.nemesisSpawned = true;
       const hp = Math.round(this.atk * 3.8 + 40);
       this.entities.push({
@@ -443,7 +469,7 @@ window.P6CombatArena = class P6CombatArena {
         hp,
         maxHp: hp,
         speed: 58,
-        telegraphTimer: 2.2,
+        telegraphTimer: 1.85,
         telegraphing: false,
         dead: false,
         isBoss: true
@@ -452,10 +478,11 @@ window.P6CombatArena = class P6CombatArena {
       this.addPopup(this.width * 0.65, 85, '👹 魔神降臨！留意紅光瞬步彈反！', '#FB7185');
     }
 
-    // Regular Enemy Spawns
+    // Regular Enemy Spawns (continue at 1.8x interval during Boss fights)
     this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0 && !this.bossActive) {
-      this.spawnTimer = Math.max(1.05, 2.0 - this.distanceMoved * 0.004);
+    if (this.spawnTimer <= 0) {
+      const baseInterval = Math.max(1.05, 2.0 - this.distanceMoved * 0.004);
+      this.spawnTimer = this.bossActive ? baseInterval * 1.8 : baseInterval;
       const pool = this.meters > 300 ? ['drone', 'hound', 'phantom', 'golem', 'wyvern'] : ['drone', 'hound', 'phantom'];
       const kind = pool[Math.floor(Math.random() * pool.length)];
       const hp = kind === 'golem' ? Math.round(this.atk * 2.4 + 28) : Math.round(this.atk * 1.4 + 14);
@@ -527,10 +554,11 @@ window.P6CombatArena = class P6CombatArena {
     const movePx = worldSpeed * dt;
     this.distanceMoved += movePx / this.pxPerMeter;
     this.meters += movePx / this.pxPerMeter;
-    this.ultPct = Math.min(100, this.ultPct + dt * 5.2);
+    this.ultPct = Math.min(100, this.ultPct + dt * 3.2);
 
     // Hero timers & physics
     if (this.hero.slashTimer > 0) this.hero.slashTimer = Math.max(0, this.hero.slashTimer - rawDt);
+    if (this.hero.slashCooldown > 0) this.hero.slashCooldown = Math.max(0, this.hero.slashCooldown - rawDt);
     if (this.hero.comboWindow > 0) this.hero.comboWindow = Math.max(0, this.hero.comboWindow - rawDt);
     if (this.hero.dashTimer > 0) this.hero.dashTimer = Math.max(0, this.hero.dashTimer - rawDt);
     if (this.hero.dashCooldown > 0) this.hero.dashCooldown = Math.max(0, this.hero.dashCooldown - rawDt);
@@ -589,7 +617,7 @@ window.P6CombatArena = class P6CombatArena {
         }
       } else {
         if (e.isBoss) {
-          const targetX = this.width - 110;
+          const targetX = this.width - 140;
           if (e.x > targetX) e.x -= 130 * dt;
         } else {
           e.x -= (worldSpeed * 0.42 + e.speed) * dt;
@@ -653,6 +681,19 @@ window.P6CombatArena = class P6CombatArena {
     this.popups = this.popups.filter((p) => p.life > 0);
 
     this.parryAlertNow = parryAlert;
+
+    // Continuous Tactical Energy Drain (prevents infinite idle/parry farming)
+    const baseDrain = this.config.isNemesisRun ? 5.4 : 4.2;
+    const escalationDrain = Math.min(28, this.distanceMoved * 0.036 + Math.max(0, this.elapsed - 22) * 0.35);
+    this.hp = Math.max(0, this.hp - (baseDrain + escalationDrain) * dt);
+    if (!this.finishing && this.hp <= 0) {
+      this.finishing = true;
+      this.finishTimer = 0.45;
+      this.addPopup(this.hero.x, this.hero.y - 90, '⚡ 戰術能量耗盡·撤退結算！', '#F43F5E');
+      this.emitHud(true);
+      return;
+    }
+
     this.emitHud(false);
   }
 
@@ -671,7 +712,7 @@ window.P6CombatArena = class P6CombatArena {
     if (this.hp <= 0) {
       this.finishing = true;
       this.finishTimer = 0.45;
-      this.addPopup(this.hero.x, this.hero.y - 90, '🛡️ 護盾歸零·戰術撤退！', '#F43F5E');
+      this.addPopup(this.hero.x, this.hero.y - 90, '⚡ 戰術能量歸零·撤退結算！', '#F43F5E');
     }
   }
 
@@ -680,7 +721,7 @@ window.P6CombatArena = class P6CombatArena {
     this.onHudUpdate({
       force,
       meters: Math.floor(this.meters),
-      hp: this.hp,
+      hp: Math.ceil(this.hp),
       maxHp: this.maxHp,
       kills: this.kills,
       bossesDefeated: this.bossesDefeated,

@@ -414,7 +414,8 @@
   let lastMissedQuestion = null;
   let isRevengeMode = false;
   let quizLocked = false;
-  let speedTimeLeft = 12;
+  let speedMaxTime = 35;
+  let speedTimeLeft = 35;
   let speedTimerId = null;
   let freezeSeconds = 0;
   let currentSpeedMult = 1.5;
@@ -430,7 +431,7 @@
     questions: [],
     idx: 0,
     answers: [],
-    timeLeft: 360,
+    timeLeft: 720,
     timerId: null
   };
 
@@ -442,7 +443,8 @@
     bossMaxHp: 4,
     heroHearts: 3,
     timerId: null,
-    timeLeft: 16,
+    timeLeft: 35,
+    maxTime: 35,
     locked: false,
     question: null,
     usedIds: []
@@ -531,6 +533,7 @@
     hudBosses: document.getElementById('hud-bosses'),
     hudCoins: document.getElementById('hud-coins'),
     runnerCanvas: document.getElementById('runner-canvas'),
+    btnEndSortie: document.getElementById('btn-end-sortie'),
     vbtnJump: document.getElementById('vbtn-jump'),
     vbtnParry: document.getElementById('vbtn-parry'),
     vbtnUlt: document.getElementById('vbtn-ult'),
@@ -838,9 +841,20 @@
     el.expText.textContent = `${state.exp} / ${need}`;
     el.expBar.style.width = `${Math.min(100, Math.round((state.exp / need) * 100))}%`;
 
-    el.chargeText.textContent = `${Math.min(5, state.sortieCharge)} / 5 題 · ${od.label}`;
+    const sortieLocked = state.sortieCharge < 3;
+    el.chargeText.textContent = `${Math.min(5, state.sortieCharge)} / 5 題（滿 3 題可出擊）· ${od.label}`;
     el.chargeBar.style.width = `${Math.min(100, Math.round((state.sortieCharge / 5) * 100))}%`;
-    el.sortieBtnCharge.textContent = state.sortieCharge >= 5 ? '(MAX)' : `(${state.sortieCharge}/5)`;
+    el.btnLaunchSortie.firstChild.nodeValue = sortieLocked
+      ? '🔒 儲能出擊 '
+      : state.sortieCharge >= 5
+        ? '🔥 滿載出擊 '
+        : '⚔️ 出擊討伐 ';
+    el.sortieBtnCharge.textContent = sortieLocked
+      ? `(${state.sortieCharge}/3)`
+      : state.sortieCharge >= 5
+        ? '(MAX)'
+        : `(${state.sortieCharge}/5)`;
+    el.btnLaunchSortie.style.opacity = sortieLocked ? '0.8' : '1';
     el.heroWeaponTier.textContent = `連擊倍率 x${od.critMult} · 武裝型態 ${od.label}`;
     el.runnerOverdriveBadge.textContent = `⚡ ${od.label} · 暴擊 x${od.critMult}`;
 
@@ -922,16 +936,23 @@
     return chosen;
   }
 
+  function getQuestionMaxTime(q) {
+    if (!q) return 35;
+    return q.subject === 'math' || (q.stars || 1) >= 3 ? 45 : 35;
+  }
+
   function startSpeedTimer() {
     clearInterval(speedTimerId);
-    speedTimeLeft = 12;
+    speedMaxTime = getQuestionMaxTime(currentQuestion);
+    speedTimeLeft = speedMaxTime;
     freezeSeconds = 0;
     currentSpeedMult = 1.5;
+    el.speedTimerBar.classList.remove('urgent', 'frozen');
     updateSpeedBar();
     speedTimerId = setInterval(() => {
       if (quizLocked) return;
       if (freezeSeconds > 0) {
-        freezeSeconds -= 0.25;
+        freezeSeconds = Math.max(0, freezeSeconds - 0.25);
         currentSpeedMult = 1.5;
         el.speedTimerText.textContent = `❄️ 時停鎖定 x1.5 (${Math.ceil(freezeSeconds)}s)`;
         el.speedTimerBar.classList.add('frozen');
@@ -940,16 +961,26 @@
       }
       el.speedTimerBar.classList.remove('frozen');
       speedTimeLeft = Math.max(0, speedTimeLeft - 0.25);
-      currentSpeedMult = speedTimeLeft >= 7 ? 1.5 : speedTimeLeft >= 3 ? 1.25 : 1.0;
+      const ratio = speedTimeLeft / speedMaxTime;
+      currentSpeedMult = ratio >= 0.5 ? 1.5 : ratio >= 0.2 ? 1.25 : speedTimeLeft > 0 ? 1.1 : 1.0;
       updateSpeedBar();
     }, 250);
   }
 
   function updateSpeedBar() {
-    const pct = Math.max(0, Math.round((speedTimeLeft / 12) * 100));
+    const pct = Math.max(0, Math.round((speedTimeLeft / speedMaxTime) * 100));
     el.speedTimerBar.style.width = `${pct}%`;
-    el.speedTimerBar.classList.toggle('urgent', speedTimeLeft <= 3.5);
-    const label = currentSpeedMult === 1.5 ? '⚡ 速答暴擊 x1.5' : currentSpeedMult === 1.25 ? '🔥 穩定發揮 x1.25' : '📘 細心審題 x1.0';
+    el.speedTimerBar.classList.remove('urgent');
+    if (speedTimeLeft <= 0) {
+      el.speedTimerText.textContent = '📘 安心思考 x1.0（不限時・慢慢計）';
+      return;
+    }
+    const label =
+      currentSpeedMult >= 1.5
+        ? '⚡ 速答暴擊 x1.5'
+        : currentSpeedMult >= 1.25
+          ? '🔥 穩定發揮 x1.25'
+          : '📘 細心審題 x1.1';
     el.speedTimerText.textContent = `${label} · ${Math.ceil(speedTimeLeft)}s`;
   }
 
@@ -1040,8 +1071,10 @@
       el.quizFeedback.textContent = `✅ 精準破題！+${earnedExp} EXP · +${earnedCoins} 💠 晶幣（速答 x${currentSpeedMult}${revMult > 1 ? ' · 2x 復仇加倍！' : ''}）`;
       el.quizFeedback.classList.remove('hidden');
 
-      if (state.sortieCharge >= 5) {
-        showToast('⚡ 出擊充能已滿 MAX！可隨時按上方「⚔️ 出擊討伐」帶全火力殺入戰場！');
+      if (state.sortieCharge === 3) {
+        showToast('⚔️ 已儲夠 3/5 題！可隨時按上方「⚔️ 出擊討伐」進入戰場！');
+      } else if (state.sortieCharge >= 5) {
+        showToast('⚡ 出擊充能已滿 MAX！可隨時按上方「🔥 滿載出擊」帶全火力殺入戰場！');
       }
 
       setTimeout(() => {
@@ -1050,7 +1083,7 @@
           document.querySelectorAll('.subject-tab').forEach((t) => t.classList.toggle('active', t.dataset.subject === 'all'));
         }
         loadNextQuestion();
-      }, 1550);
+      }, 2400);
     } else {
       state.streak = 0;
       lastMissedQuestion = currentQuestion;
@@ -1080,7 +1113,7 @@
 
       setTimeout(() => {
         launchCombatSortie(true);
-      }, 1700);
+      }, 3000);
     }
   }
 
@@ -1094,7 +1127,8 @@
     el.runnerScreen.classList.remove('hidden');
     document.body.classList.add('runner-active');
 
-    if (!isNemesis) state.sortieCharge = 0;
+    if (isNemesis) state.sortieCharge = Math.max(0, state.sortieCharge - 1);
+    else state.sortieCharge = 0;
     saveState();
     renderHeader();
 
@@ -1145,13 +1179,13 @@
   el.btnSkillFreeze.addEventListener('click', () => {
     if (quizLocked || state.tp < 1) return;
     state.tp -= 1;
-    freezeSeconds = 10;
+    freezeSeconds = 20;
     currentSpeedMult = 1.5;
     el.tpCount.textContent = String(state.tp);
     el.btnSkillFreeze.disabled = true;
     if (window.GameAudio) window.GameAudio.playTacticalSkill();
     saveState();
-    showToast('❄️ 已發動【時停領域】：凍結計時 10 秒並鎖定 x1.5 速答暴擊！');
+    showToast('❄️ 已發動【時停領域】：凍結計時 20 秒並鎖定 x1.5 速答暴擊！');
   });
 
   el.btnSkillInsight.addEventListener('click', () => {
@@ -1182,8 +1216,9 @@
     mockState.questions = [...pickN('chinese', 3), ...pickN('english', 3), ...pickN('math', 4), ...pickN('gs', 2)];
     mockState.idx = 0;
     mockState.answers = [];
-    mockState.timeLeft = 360;
+    mockState.timeLeft = 720;
     mockState.active = true;
+    el.mockTimerPill.textContent = '⏱️ 12:00';
 
     el.mockIntroPane.classList.add('hidden');
     el.mockResultPane.classList.add('hidden');
@@ -1312,16 +1347,21 @@
   function loadBossQuestion() {
     if (!bqState.active) return;
     bqState.locked = false;
-    bqState.timeLeft = 16;
     const pool = (window.P6_QUESTIONS || []).filter((q) => q.stars <= (bqState.chapter.quizStars || 2) && !bqState.usedIds.includes(q.id));
     const q = pool[Math.floor(Math.random() * pool.length)] || window.P6_QUESTIONS[0];
     bqState.question = q;
     bqState.usedIds.push(q.id);
 
+    const maxSec = getQuestionMaxTime(q);
+    bqState.maxTime = maxSec;
+    bqState.timeLeft = maxSec;
+
     el.bqHeroHearts.textContent = '🛡️'.repeat(bqState.heroHearts) + '⬛'.repeat(3 - bqState.heroHearts);
     el.bqBossHpBar.style.width = `${Math.round((bqState.bossHp / bqState.bossMaxHp) * 100)}%`;
     el.bqBossHpText.textContent = `SHIELD ${bqState.bossHp} / ${bqState.bossMaxHp}`;
     el.bqQuestionTopic.textContent = `${SUBJECT_LABELS[q.subject]} · ${q.topic}`;
+    el.bqTimerText.textContent = `⏱️ ${maxSec} 秒`;
+    el.bqTimerBar.style.width = '100%';
     el.bqQuestionText.textContent = q.q;
     el.bqOptBtns.forEach((btn, i) => {
       btn.disabled = false;
@@ -1334,7 +1374,7 @@
       if (bqState.locked || !bqState.active) return;
       bqState.timeLeft -= 0.25;
       el.bqTimerText.textContent = `⏱️ ${Math.ceil(Math.max(0, bqState.timeLeft))} 秒`;
-      el.bqTimerBar.style.width = `${Math.max(0, Math.round((bqState.timeLeft / 16) * 100))}%`;
+      el.bqTimerBar.style.width = `${Math.max(0, Math.round((bqState.timeLeft / bqState.maxTime) * 100))}%`;
       if (bqState.timeLeft <= 0) handleBossAnswer(-1);
     }, 250);
   }
@@ -1390,7 +1430,7 @@
         return;
       }
     }
-    setTimeout(loadBossQuestion, 1300);
+    setTimeout(loadBossQuestion, 2200);
   }
 
   // ==================== Modals Rendering (Map, Roles, Shop, Bestiary, Daily, Parent) ====================
@@ -1683,7 +1723,16 @@
     el.btnMute.textContent = next ? '🔇' : '🔊';
   });
 
-  el.btnLaunchSortie.addEventListener('click', () => launchCombatSortie(false));
+  el.btnLaunchSortie.addEventListener('click', () => {
+    if (state.sortieCharge < 3) {
+      showToast(`🔒 需答啱至少 3 題儲滿出擊能量先可以主動出擊（目前 ${state.sortieCharge}/3）！`);
+      return;
+    }
+    launchCombatSortie(false);
+  });
+  if (el.btnEndSortie) {
+    el.btnEndSortie.addEventListener('click', () => combatArena.endSortieEarly());
+  }
   el.btnReturnRetry.addEventListener('click', () => {
     returnToQuizScreen();
     loadNextQuestion();

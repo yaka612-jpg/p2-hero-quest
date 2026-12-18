@@ -38,7 +38,7 @@
         <div class="header-actions">
           <a id="link-to-p2" href="../" class="btn btn-p2-switch btn-sm">🌱 小二勇者版</a>
           <button id="btn-open-tutorial" type="button" class="btn btn-cyan btn-sm">🎬 教學</button>
-          <button id="btn-launch-sortie" type="button" class="btn btn-cyan btn-sm">⚔️ 出擊討伐 <span id="sortie-btn-charge">(0/5)</span></button>
+          <button id="btn-launch-sortie" type="button" class="btn btn-cyan btn-sm">🔒 儲能出擊 <span id="sortie-btn-charge">(0/3)</span></button>
           <button id="btn-mock-exam" type="button" class="btn btn-violet btn-sm">🏆 呈分模擬考</button>
           <button id="btn-open-roles" type="button" class="btn btn-sm">⚡ 覺醒職業</button>
           <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">🔧 武裝神獸</button>
@@ -138,7 +138,7 @@
         <div class="tactical-bar">
           <div class="speed-timer-wrap">
             <div class="speed-timer-meta">
-              <span id="speed-timer-text">⚡ 速答暴擊 x1.5 · 12s</span>
+              <span id="speed-timer-text">⚡ 速答暴擊 x1.5 · 35s</span>
               <span id="streak-pill" class="combo-pill">🔥 COMBO x0</span>
             </div>
             <div class="timer-track">
@@ -195,7 +195,10 @@
       <section id="runner-screen" class="stage-card hidden" aria-label="瞬步彈反動作戰場">
         <div class="runner-top-row">
           <span id="hud-biome-pill" class="biome-pill">🌃 霓虹維港天台</span>
-          <span id="runner-overdrive-badge" class="overdrive-pill">⚡ 武裝 Tier I · 倍率 x1.0</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="runner-overdrive-badge" class="overdrive-pill">⚡ 武裝 Tier I · 倍率 x1.0</span>
+            <button id="btn-end-sortie" type="button" class="btn btn-rose btn-sm">🏳️ 撤退結算</button>
+          </div>
         </div>
 
         <div class="runner-hud">
@@ -208,7 +211,7 @@
             <div id="hud-best" class="hud-box-val">0 米</div>
           </div>
           <div class="hud-box">
-            <div class="hud-box-label">🛡️ 護盾 (<span id="hud-hp-text">110/110</span>)</div>
+            <div class="hud-box-label">🛡️ 戰術能量 (<span id="hud-hp-text">110/110</span>)</div>
             <div class="progress-track" style="margin-top:4px;">
               <div id="hud-hp-bar" class="progress-fill hp" style="width:100%;"></div>
             </div>
@@ -313,7 +316,7 @@
           <div class="summary-stat"><div class="summary-stat-num">🌍 2 題</div><div class="summary-stat-lbl">常識（比重 ×6）</div></div>
         </div>
         <button id="btn-start-mock-exam" type="button" class="btn btn-violet" style="width:100%;padding:13px;font-size:1.02rem;">
-          🚀 開始 6 分鐘模擬呈分試（12 題）
+          🚀 開始 12 分鐘模擬呈分試（12 題）
         </button>
       </div>
 
@@ -321,7 +324,7 @@
       <div id="mock-active-pane" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
           <span id="mock-progress-pill" class="topic-tag">第 1 / 12 題</span>
-          <span id="mock-timer-pill" class="band-pill">⏱️ 06:00</span>
+          <span id="mock-timer-pill" class="band-pill">⏱️ 12:00</span>
         </div>
         <p id="mock-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.06rem;"></p>
         <div id="mock-options-grid" class="options-grid">
@@ -532,7 +535,7 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
         <span id="bq-question-topic" class="topic-tag">🔢 數學破盾戰</span>
-        <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 16 秒</span>
+        <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 35 秒</span>
       </div>
       <div class="timer-track">
         <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>
