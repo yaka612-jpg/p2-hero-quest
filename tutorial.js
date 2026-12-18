@@ -18,8 +18,8 @@ window.P2Tutorial = (function () {
       caption: '第三步：答錯一題會即刻顯示「💡 小貼士」並等 20 秒思考，倒數完再補答呢題過關！條件齊備後仲會亮燈提示挑戰魔王！'
     },
     {
-      title: '4. 鍛造進化',
-      caption: '第四步：執到金幣去鐵匠鋪強化裝備到 ＋10，仲可以培養同進化 4 隻超可愛 Q 版神獸寵物，齊齊解鎖六大世界！'
+      title: '4. 換角闖關',
+      caption: '第四步：答題升 Lv 會自動加血加攻同升級劍氣！儲到金幣仲可以一鍵換新勇者角色同可愛小拍檔，齊齊闖蕩六大世界！'
     }
   ];
 
@@ -283,26 +283,39 @@ window.P2Tutorial = (function () {
     ctx.stroke();
 
     ctx.fillStyle = '#92400E';
-    ctx.font = '900 17px "Noto Sans TC", sans-serif';
+    ctx.font = '900 16px "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⚒️ 鐵匠鋪鍛造 +10 · 🐣 寵物三段進化 · 🗺️ 六大世界！', w / 2, 54);
+    ctx.fillText('🎭 一鍵換角色 & 🐣 小拍檔 · 答題升 Lv 自動變強！', w / 2, 54);
 
     if (window.HeroSprites) {
-      window.HeroSprites.drawPetCanvas(ctx, 'vip_dragon', 10, w * 0.28, 138, totalElapsed);
-      window.HeroSprites.drawPetCanvas(ctx, 'vip_unicorn', 10, w * 0.5, 138, totalElapsed);
-      window.HeroSprites.drawPetCanvas(ctx, 'pet_owl', 8, w * 0.72, 138, totalElapsed);
+      const groundY = 186;
+      window.HeroSprites.drawHeroCanvas(
+        ctx,
+        { x: w * 0.25, y: groundY, stride: totalElapsed * 4, slashTimer: 0, invulnTimer: 0 },
+        { level: 3, roleId: 'knight', vipActive: false, dragonEquipped: false, petId: '' },
+        groundY,
+        totalElapsed
+      );
+      window.HeroSprites.drawHeroCanvas(
+        ctx,
+        { x: w * 0.50, y: groundY, stride: totalElapsed * 4, slashTimer: t > 2.4 ? 0.2 : 0, invulnTimer: 0 },
+        { level: 6, roleId: 'mage', vipActive: true, dragonEquipped: false, petId: '' },
+        groundY,
+        totalElapsed
+      );
+      window.HeroSprites.drawPetCanvas(ctx, 'vip_dragon', 8, w * 0.75, 146, totalElapsed);
     }
 
-    const lv = Math.min(10, Math.floor(t * 2.2) + 1);
+    const lv = Math.min(10, Math.floor(t * 1.8) + 1);
     ctx.fillStyle = '#DCFCE7';
     ctx.strokeStyle = '#16A34A';
     ctx.lineWidth = 2;
-    rRect(ctx, 64, 214, w - 128, 44, 12);
+    rRect(ctx, 54, 214, w - 108, 44, 12);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#166534';
     ctx.font = '900 15px "Noto Sans TC", sans-serif';
-    ctx.fillText(`⚡ 勇者聖劍 +${lv}！300 題＋無限題庫等你挑機！`, w / 2, 241);
+    ctx.fillText(`⚡ Lv.${lv} 自動強化體力攻擊！答問題再衝出去打怪獸就夠好玩！`, w / 2, 241);
   }
 
   function renderFrame() {

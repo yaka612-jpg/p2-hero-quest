@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>小二勇者遠征團｜香港小二教學遊戲：300題＋無限題庫・六大章節魔王戰・鍛造進化</title>
+  <title>小二勇者遠征團｜香港小二教學遊戲：答題升級・一鍵換角・語音魔王戰</title>
   <meta
     name="description"
-    content="專為香港小學二年級學生設計的Q版卡通繪本風純觸控教學遊戲。內置300條中英數常分級題庫與無限動態出題、六大章節地圖與魔王問答戰、裝備鍛造＋10、寵物進化、12圖鑑與16項勇者成就！"
+    content="專為香港小學二年級學生設計的Q版卡通繪本風純觸控教學遊戲。答題升級、儲滿出擊打怪獸、一鍵換角色與小拍檔、300題＋無限動態題庫、語音讀題讀貼士與六大世界魔王戰！"
   />
   <meta name="theme-color" content="#F59E0B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -46,9 +46,6 @@
           <button id="btn-open-bestiary" type="button" class="btn btn-sm icon-top-btn" aria-label="圖鑑與成就">
             🏆<span class="top-btn-lbl"> 成就</span><span id="bestiary-dot" class="red-dot hidden"></span>
           </button>
-          <button id="btn-open-daily" type="button" class="btn btn-sm icon-top-btn" aria-label="每日任務">
-            📅<span class="top-btn-lbl"> 任務</span><span id="daily-dot" class="red-dot hidden"></span>
-          </button>
           <button id="btn-open-more" type="button" class="btn btn-sm icon-top-btn" aria-label="更多功能與轉班">
             ⚙️<span class="top-btn-lbl"> 更多</span>
           </button>
@@ -57,9 +54,8 @@
 
       <div class="primary-actions-dock" aria-label="常用冒險捷徑">
         <button id="btn-voluntary-run" type="button" class="btn btn-coral btn-sm sortie-locked"><span id="p2-sortie-label">🔒 出擊 (0/3)</span><span id="sortie-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
-        <button id="btn-open-shop" type="button" class="btn btn-amber btn-sm">⚒️ 鍛造</button>
-        <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 角色</button>
-        <button id="btn-open-map" type="button" class="btn btn-sm icon-top-btn">🗺️ 地圖<span id="map-dot" class="red-dot hidden"></span></button>
+        <button id="btn-open-roles" type="button" class="btn btn-primary btn-sm">🎭 換角色</button>
+        <button id="btn-boss-quiz" type="button" class="btn btn-amber btn-sm icon-top-btn"><span id="p2-boss-btn-label">🏰 魔王戰</span><span id="boss-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
       </div>
 
       <div class="stats-strip">
@@ -106,21 +102,19 @@
 
     <!-- Main Interactive Stage -->
     <main>
-      <!-- Campaign Chapter Banner (hidden during runner) -->
-      <section id="chapter-banner" class="chapter-banner" aria-label="遠征章節進度">
+      <!-- Campaign Chapter Banner (hidden during runner, tap to open map) -->
+      <section id="chapter-banner" class="chapter-banner" aria-label="遠征章節進度（點擊開啟世界地圖）" title="點擊查看六大世界章節地圖">
         <div class="chapter-banner-top">
           <div class="chapter-banner-info">
             <div id="chapter-banner-title" class="chapter-banner-title">📍 第 1 章：☀️ 陽光綠野森林</div>
             <div id="chapter-start-pill" class="chapter-start-sub">🚩 出發點：0 米</div>
           </div>
-          <div class="chapter-banner-actions">
-            <button id="btn-boss-quiz" type="button" class="btn btn-coral btn-sm icon-top-btn"><span id="p2-boss-btn-label">🏰 魔王戰</span><span id="boss-ready-dot" class="red-dot hidden" aria-hidden="true"></span></button>
-          </div>
+          <span class="chapter-map-hint">🗺️ 世界地圖 ▸</span>
         </div>
         <div class="chapter-prog-row">
           <span id="chapter-prog-ans" class="chapter-pill">📝 0 / 10</span>
           <span id="chapter-prog-meters" class="chapter-pill">🏃 0 / 100 米</span>
-          <span id="chapter-prog-boss" class="chapter-pill">🏰 未擊敗</span>
+          <span id="chapter-prog-boss" class="chapter-pill">🏰 待達標</span>
         </div>
       </section>
 
@@ -299,48 +293,22 @@
     </div>
   </div>
 
-  <!-- Daily Quests Modal -->
-  <div id="daily-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="daily-title">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="daily-title">📅 每日溫習小任務</h2>
-        <button id="btn-close-daily" type="button" class="btn btn-sm">關閉</button>
-      </div>
-      <p id="daily-streak-info" style="margin:0 0 12px;font-weight:800;color:var(--coral);font-size:0.9rem;"></p>
-      <div id="daily-quests-list"></div>
-    </div>
-  </div>
-
-  <!-- Role Gallery Modal -->
+  <!-- Role & Companion Buddy Gallery Modal -->
   <div id="role-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="role-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="role-title">🎭 勇者角色館（切換人物 &amp; 必殺技）</h2>
+        <h2 id="role-title">🎭 換角色 &amp; 🐣 小拍檔（一鍵切換）</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <span style="font-weight:800;">💰 <span id="role-coins-display">0</span></span>
           <button id="btn-role-reset" type="button" class="btn btn-sm btn-reset-danger">🔄 重設角色</button>
           <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
         </div>
       </div>
-      <div id="role-cards-grid" class="shop-grid"></div>
-    </div>
-  </div>
-
-  <!-- Blacksmith Forge & Pet Evolution Shop Modal -->
-  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="shop-title">⚒️ 鐵匠鋪鍛造 &amp; 🐣 寵物進化</h2>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-weight:800;">💰 <span id="shop-coins-display">0</span></span>
-          <button id="btn-close-shop" type="button" class="btn btn-sm">關閉</button>
-        </div>
-      </div>
       <div class="modal-tabs">
-        <button id="shop-tab-gear" type="button" class="modal-tab active">⚒️ 裝備鍛造</button>
-        <button id="shop-tab-pets" type="button" class="modal-tab">🐣 寵物進化</button>
+        <button id="role-tab-heroes" type="button" class="modal-tab active">🎭 勇者角色 (6)</button>
+        <button id="role-tab-pets" type="button" class="modal-tab">🐣 隨行小拍檔 (4)</button>
       </div>
-      <div id="shop-items-grid" class="shop-grid"></div>
+      <div id="role-cards-grid" class="shop-grid"></div>
     </div>
   </div>
 
@@ -371,7 +339,7 @@
             <button id="toggle-vip-demo" type="button" class="btn btn-amber btn-sm">🔓 一鍵試開 VIP 效果 (Demo)</button>
           </div>
           <p style="margin:6px 0;font-size:0.86rem;color:#78350f;">
-            解鎖：🎭 4 位限定英雄角色（星光小魔女、未來機甲、烈焰忍者、功夫熊貓）、🐉 神獸小火龍 ＋ 🦄 星光獨角獸、⚡ 雷霆聖劍 ＋ 🛡️ 聖龍守護神鎧及答題 EXP +25%！
+            解鎖：🎭 4 位限定英雄角色（星光小魔女、未來機甲、烈焰忍者、功夫熊貓）、🐉 神獸小火龍 ＋ 🦄 星光獨角獸小拍檔、⚡ 自動金色雷霆劍氣及答題 EXP +25%！
           </p>
           <div class="pricing-pills">
             <div class="price-option">
@@ -508,7 +476,7 @@
         <button type="button" class="modal-tab active" data-tut-step="0">1. 答題升級</button>
         <button type="button" class="modal-tab" data-tut-step="1">2. 跑酷打怪</button>
         <button type="button" class="modal-tab" data-tut-step="2">3. 重答破王</button>
-        <button type="button" class="modal-tab" data-tut-step="3">4. 鍛造進化</button>
+        <button type="button" class="modal-tab" data-tut-step="3">4. 換角闖關</button>
       </div>
 
       <div class="tutorial-canvas-wrap">
@@ -532,6 +500,7 @@
       </div>
       <div class="more-menu-grid">
         <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
+        <button id="btn-open-map" type="button" class="btn">🗺️ 六大世界章節地圖</button>
         <button id="btn-more-rename" type="button" class="btn btn-amber">✏️ 更改勇者名字 / 炫耀海報</button>
         <button id="btn-open-tutorial" type="button" class="btn btn-primary">🎬 動畫玩法教學</button>
         <button id="btn-mute" type="button" class="btn" aria-label="開關音效">🔊 音效：開</button>
@@ -572,7 +541,7 @@
         <h2 id="reset-modal-title">🔄 重設勇者角色進度</h2>
         <button id="btn-close-reset" type="button" class="btn btn-sm">關閉</button>
       </div>
-      <p style="margin:0 0 8px;font-weight:700;color:#7f1d1d;">注意：此操作會重設目前勇者等級、金幣、裝備、寵物與章節進度為 Lv.1！</p>
+      <p style="margin:0 0 8px;font-weight:700;color:#7f1d1d;">注意：此操作會重設目前勇者等級、金幣、角色、小拍檔與章節進度為 Lv.1！</p>
       <p style="margin:0 0 6px;font-weight:700;">為防止小朋友誤觸，請先完成三位數乘三位數驗證題：</p>
       <p id="reset-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:6px 0 10px;color:#0f172a;"></p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">

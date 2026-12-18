@@ -196,22 +196,11 @@
     }
   ];
 
-  const SHOP_ITEMS = [
-    { id: 'steel_sword', name: '⚔️ 精鋼勇者劍', desc: '提升揮劍與劍氣攻擊力', cost: 60, baseAtk: 8, perLvAtk: 5, baseHp: 0, perLvHp: 0, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
-    { id: 'oak_shield', name: '🛡️ 橡木守護盾', desc: '提升遠征體力上限，衝得更遠', cost: 80, baseAtk: 0, perLvAtk: 0, baseHp: 35, perLvHp: 20, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
-    { id: 'wing_boots', name: '👟 疾風飛翼鞋', desc: '加快跑酷速度與少量體力', cost: 100, baseAtk: 0, perLvAtk: 0, baseHp: 0, perLvHp: 8, baseSpeed: 30, perLvSpeed: 6, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
-    { id: 'hero_cape', name: '🧣 勇者紅披風', desc: '同時提升攻擊力與體力上限', cost: 130, baseAtk: 10, perLvAtk: 4, baseHp: 25, perLvHp: 15, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
-    { id: 'wisdom_ring', name: '💍 智慧星光戒', desc: '增加答題金幣收益與攻擊力', cost: 180, baseAtk: 5, perLvAtk: 3, baseHp: 0, perLvHp: 0, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 15, perLvCoinsPct: 5, vipOnly: false },
-    { id: 'royal_crown', name: '👑 王者聖冠', desc: '高階神裝！大幅強化攻守屬性', cost: 260, baseAtk: 16, perLvAtk: 7, baseHp: 45, perLvHp: 22, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: false },
-    { id: 'vip_thunder', name: '⚡ 傳說雷霆聖劍', desc: 'VIP專屬神兵，貫穿金色劍氣＋答題EXP+25%', cost: 0, upgradeBaseCost: 120, baseAtk: 18, perLvAtk: 7, baseHp: 25, perLvHp: 15, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: true },
-    { id: 'vip_aegis', name: '🛡️ 聖龍守護神鎧', desc: 'VIP專屬聖鎧，極大幅提升體力與防禦', cost: 0, upgradeBaseCost: 140, baseAtk: 10, perLvAtk: 4, baseHp: 55, perLvHp: 26, baseSpeed: 0, perLvSpeed: 0, baseCoinsPct: 0, perLvCoinsPct: 0, vipOnly: true }
-  ];
-
   const PET_DEFS = [
-    { id: 'pet_fairy', name: '🐣 森林小精靈', cost: 180, vipOnly: false, expMult: 1.0, desc: '每 3 秒自動回復勇者體力，進化後治癒更強！' },
-    { id: 'pet_owl', name: '🦉 智慧貓頭鷹', cost: 340, vipOnly: false, expMult: 1.1, desc: '自動發射魔法羽箭助戰 ＋ 答題 EXP +10%！' },
-    { id: 'vip_dragon', name: '🐉 神獸小火龍', cost: 0, vipOnly: true, expMult: 1.0, desc: 'VIP專屬！高速噴射烈焰火球助戰，火力猛烈！' },
-    { id: 'vip_unicorn', name: '🦄 星光獨角獸', cost: 0, vipOnly: true, expMult: 1.15, desc: 'VIP專屬！發射星光射線並定期治癒 ＋ EXP +15%！' }
+    { id: 'pet_fairy', name: '🐣 森林小精靈', cost: 150, vipOnly: false, expMult: 1.0, desc: '每 3 秒自動為勇者回復體力，隨勇者升 Lv 自動變強！' },
+    { id: 'pet_owl', name: '🦉 智慧貓頭鷹', cost: 280, vipOnly: false, expMult: 1.1, desc: '自動發射魔法羽箭助戰 ＋ 答題 EXP +10%！' },
+    { id: 'vip_dragon', name: '🐉 神獸小火龍', cost: 0, vipOnly: true, expMult: 1.0, desc: 'VIP專屬！高速噴射烈焰火球助戰，火力超猛！' },
+    { id: 'vip_unicorn', name: '🦄 星光獨角獸', cost: 0, vipOnly: true, expMult: 1.15, desc: 'VIP專屬！發射星光射線並定期回血 ＋ 答題 EXP +15%！' }
   ];
 
   const BESTIARY_ENTRIES = [
@@ -243,15 +232,9 @@
     { id: 'ach_lv_5', title: '⚔️ 劍聖覺醒', desc: '勇者等級達到 Lv.5', rewardCoins: 60, rewardExp: 0, check: (st) => (st.level || 1) >= 5, progress: (st) => `Lv.${Math.min(5, st.level || 1)}/5` },
     { id: 'ach_lv_15', title: '🐉 龍騎士降臨', desc: '勇者等級達到 Lv.15', rewardCoins: 180, rewardExp: 0, check: (st) => (st.level || 1) >= 15, progress: (st) => `Lv.${Math.min(15, st.level || 1)}/15` },
     { id: 'ach_lv_30', title: '👑 至尊戰神', desc: '勇者等級達到 Lv.30', rewardCoins: 420, rewardExp: 0, check: (st) => (st.level || 1) >= 30, progress: (st) => `Lv.${Math.min(30, st.level || 1)}/30` },
-    { id: 'ach_forge_5', title: '🔨 神匠鍛造師', desc: '任意裝備強化至 +5 級', rewardCoins: 140, rewardExp: 100, check: (st) => Math.max(0, ...Object.values(st.gearLevels || {})) >= 5, progress: (st) => `Lv.${Math.min(5, Math.max(0, ...Object.values(st.gearLevels || {})))}/5` },
+    { id: 'ach_partner_1', title: '🎭 勇者好拍檔', desc: '解鎖任意新角色或隨行小拍檔', rewardCoins: 140, rewardExp: 100, check: (st) => (st.ownedRoles || []).length > 1 || (st.ownedPets || []).length > 0 || Boolean(st.vipActive), progress: (st) => ((st.ownedRoles || []).length > 1 || (st.ownedPets || []).length > 0 || st.vipActive ? '1/1' : '0/1') },
     { id: 'ach_chap_1', title: '🏰 初破魔王關', desc: '通過第 1 章魔王問答戰', rewardCoins: 80, rewardExp: 60, check: (st) => Boolean((st.bossQuizCleared || {})[1]), progress: (st) => (st.bossQuizCleared || {})[1] ? '1/1' : '0/1' },
     { id: 'ach_chap_6', title: '🌠 六大世界救世主', desc: '通過第 6 章魔王問答戰', rewardCoins: 600, rewardExp: 450, check: (st) => Boolean((st.bossQuizCleared || {})[6]), progress: (st) => (st.bossQuizCleared || {})[6] ? '1/1' : '0/1' }
-  ];
-
-  const DAILY_QUEST_DEFS = [
-    { id: 'q_answer5', title: '📝 今日答中 5 題小二題目', target: 5, metric: 'answeredRight', rewardCoins: 40, rewardExp: 30 },
-    { id: 'q_run60', title: '🏃 單次遠征衝過 90 米', target: 90, metric: 'bestRunMeters', rewardCoins: 60, rewardExp: 0 },
-    { id: 'q_boss1', title: '👹 擊破 1 隻首領 BOSS', target: 1, metric: 'bossesDefeated', rewardCoins: 80, rewardExp: 50 }
   ];
 
   function getTodayKey() {
@@ -439,6 +422,13 @@
     }
     if (typeof st.maxQuizStreak !== 'number') st.maxQuizStreak = st.streak || 0;
     if (typeof st.aegisEquipped !== 'boolean') st.aegisEquipped = true;
+    if (!st.simplifiedV2Migrated) {
+      let refund = (st.ownedGear || []).length * 140;
+      refund += Object.values(st.gearLevels || {}).reduce((s, lv) => s + Math.max(0, (lv || 1) - 1) * 90, 0);
+      refund += Object.values(st.petLevels || {}).reduce((s, lv) => s + Math.max(0, (lv || 1) - 1) * 110, 0);
+      if (refund > 0) st.coins = (st.coins || 0) + refund;
+      st.simplifiedV2Migrated = true;
+    }
     return st;
   }
 
@@ -482,7 +472,7 @@
   let parentUnlocked = false;
   let parentGatePair = [12, 3];
   let currentRunWasPenalty = false;
-  let activeShopTab = 'gear';
+  let activeRoleTab = 'heroes';
   let activeBestiaryTab = 'monsters';
   let bqState = {
     active: false,
@@ -525,7 +515,6 @@
     p2BossBtnLabel: document.getElementById('p2-boss-btn-label'),
     bossReadyDot: document.getElementById('boss-ready-dot'),
     btnOpenMap: document.getElementById('btn-open-map'),
-    mapDot: document.getElementById('map-dot'),
 
     btnOpenShowoff: document.getElementById('btn-open-showoff'),
     btnOpenMore: document.getElementById('btn-open-more'),
@@ -543,9 +532,6 @@
     btnOpenRoles: document.getElementById('btn-open-roles'),
     btnOpenBestiary: document.getElementById('btn-open-bestiary'),
     bestiaryDot: document.getElementById('bestiary-dot'),
-    btnOpenDaily: document.getElementById('btn-open-daily'),
-    dailyDot: document.getElementById('daily-dot'),
-    btnOpenShop: document.getElementById('btn-open-shop'),
     btnOpenParent: document.getElementById('btn-open-parent'),
     btnMute: document.getElementById('btn-mute'),
 
@@ -615,22 +601,12 @@
     bestiaryTabAch: document.getElementById('bestiary-tab-ach'),
     bestiaryGrid: document.getElementById('bestiary-grid'),
 
-    dailyModal: document.getElementById('daily-modal'),
-    btnCloseDaily: document.getElementById('btn-close-daily'),
-    dailyStreakInfo: document.getElementById('daily-streak-info'),
-    dailyQuestsList: document.getElementById('daily-quests-list'),
-
     roleModal: document.getElementById('role-modal'),
     btnCloseRole: document.getElementById('btn-close-role'),
+    roleTabHeroes: document.getElementById('role-tab-heroes'),
+    roleTabPets: document.getElementById('role-tab-pets'),
     roleCoinsDisplay: document.getElementById('role-coins-display'),
     roleCardsGrid: document.getElementById('role-cards-grid'),
-
-    shopModal: document.getElementById('shop-modal'),
-    btnCloseShop: document.getElementById('btn-close-shop'),
-    shopCoinsDisplay: document.getElementById('shop-coins-display'),
-    shopTabGear: document.getElementById('shop-tab-gear'),
-    shopTabPets: document.getElementById('shop-tab-pets'),
-    shopItemsGrid: document.getElementById('shop-items-grid'),
 
     mapModal: document.getElementById('map-modal'),
     btnCloseMap: document.getElementById('btn-close-map'),
@@ -696,75 +672,37 @@
     return found;
   }
 
-  function getGearLevel(item) {
-    const lv = state.gearLevels[item.id] || 1;
-    return Math.min(10, Math.max(1, lv));
-  }
-
-  function getGearUpgradeCost(item, currentLv) {
-    const base = item.cost || item.upgradeBaseCost || 100;
-    return Math.round(base * currentLv * 0.85);
-  }
-
-  function getItemStatsAtLevel(item, lv) {
-    return {
-      atk: (item.baseAtk || 0) + (lv - 1) * (item.perLvAtk || 0),
-      hp: (item.baseHp || 0) + (lv - 1) * (item.perLvHp || 0),
-      speed: (item.baseSpeed || 0) + (lv - 1) * (item.perLvSpeed || 0),
-      coinsPct: (item.baseCoinsPct || 0) + (lv - 1) * (item.perLvCoinsPct || 0)
-    };
+  function getAutoPetLevel() {
+    return Math.min(10, Math.max(4, Math.floor((state.level || 1) / 2) + 3));
   }
 
   function getActivePet() {
     const pid = state.equippedPet;
+    const autoLv = getAutoPetLevel();
     if (pid) {
       const pet = PET_DEFS.find((p) => p.id === pid);
       if (pet) {
         if (pet.vipOnly && state.vipActive) {
-          return { pet, level: Math.min(10, Math.max(1, state.petLevels[pet.id] || 1)) };
+          return { pet, level: autoLv };
         }
         if (!pet.vipOnly && state.ownedPets.includes(pet.id)) {
-          return { pet, level: Math.min(10, Math.max(1, state.petLevels[pet.id] || 1)) };
+          return { pet, level: autoLv };
         }
       }
     }
     if (state.vipActive && state.dragonEquipped && state.equippedPet === '') {
-      return { pet: PET_DEFS[2], level: Math.min(10, Math.max(1, state.petLevels.vip_dragon || 1)) };
+      return { pet: PET_DEFS[2], level: autoLv };
     }
     return null;
   }
 
-  function getPetStageName(lv) {
-    if (lv >= 9) return '神獸完全體';
-    if (lv >= 5) return '覺醒期';
-    return '幼年期';
-  }
-
   function getGearBonuses() {
     const role = getActiveRole();
-    let hpBonus = role.hpBonus || 0;
-    let atkBonus = role.atkBonus || 0;
-    let speedBonus = role.speedBonus || 0;
-    let coinsPct = 0;
-
-    for (const item of SHOP_ITEMS) {
-      const lv = getGearLevel(item);
-      const st = getItemStatsAtLevel(item, lv);
-      if (item.vipOnly) {
-        if (!state.vipActive) continue;
-        if ((item.id === 'vip_thunder' && state.thunderSwordEquipped) || (item.id === 'vip_aegis' && state.aegisEquipped)) {
-          hpBonus += st.hp;
-          atkBonus += st.atk;
-          speedBonus += st.speed;
-          coinsPct += st.coinsPct;
-        }
-      } else if (state.equippedGear.includes(item.id)) {
-        hpBonus += st.hp;
-        atkBonus += st.atk;
-        speedBonus += st.speed;
-        coinsPct += st.coinsPct;
-      }
-    }
+    const lv = Math.max(1, state.level || 1);
+    const hpBonus = (role.hpBonus || 0) + (lv - 1) * 15 + (state.vipActive ? 35 : 0);
+    const atkBonus = (role.atkBonus || 0) + (lv - 1) * 4 + (state.vipActive ? 10 : 0);
+    const speedBonus = (role.speedBonus || 0) + Math.min(45, (lv - 1) * 3);
+    const coinsPct = state.vipActive ? 15 : 0;
     return { hpBonus, atkBonus, speedBonus, coinsPct };
   }
 
@@ -791,8 +729,8 @@
   function getWeaponTierLabel(lv) {
     const role = getActiveRole();
     const petInfo = getActivePet();
-    const petText = petInfo ? ` · ${petInfo.pet.name}(Lv.${petInfo.level})` : '';
-    if (state.vipActive && state.thunderSwordEquipped) return `${role.skill} · ⚡ 雷霆貫穿波${petText}`;
+    const petText = petInfo ? ` · ${petInfo.pet.name}` : '';
+    if (state.vipActive) return `${role.skill} · ⚡ 雷霆貫穿波${petText}`;
     if (role.id !== 'knight') return `${role.skill}${petText}`;
     if (lv >= 6) return `劍技：⚡ 金色雷霆貫穿波${petText}`;
     if (lv >= 4) return `劍技：🔥 烈焰雙重劍氣${petText}`;
@@ -827,18 +765,10 @@
     return isChapterUnlocked(ch) ? ch : CHAPTER_DEFS[0];
   }
 
-  function countMapClaimable() {
-    return CHAPTER_DEFS.filter((ch) => isChapterCleared(ch) && !state.chaptersClaimed.includes(ch.id)).length;
-  }
-
   function countBestiaryClaimable() {
     const mCount = BESTIARY_ENTRIES.filter((b) => (state.bestiaryKills[b.id] || 0) > 0 && !state.bestiaryClaimed.includes(b.id)).length;
     const aCount = ACHIEVEMENT_DEFS.filter((a) => a.check(state) && !state.achievementsClaimed.includes(a.id)).length;
     return mCount + aCount;
-  }
-
-  function countDailyClaimable() {
-    return DAILY_QUEST_DEFS.filter((q) => (state.daily[q.metric] || 0) >= q.target && !state.daily.claimed.includes(q.id)).length;
   }
 
   function isChapterBossReady(ch) {
@@ -890,10 +820,6 @@
     if (el.bossReadyDot) {
       el.bossReadyDot.classList.toggle('hidden', !bossReady);
     }
-
-    const mClaim = countMapClaimable();
-    el.mapDot.textContent = '';
-    el.mapDot.classList.toggle('hidden', mClaim === 0);
   }
 
   function getDifficultyButtonLabel() {
@@ -955,15 +881,11 @@
     el.bestiaryDot.textContent = '';
     el.bestiaryDot.classList.toggle('hidden', bClaim === 0);
 
-    const dClaim = countDailyClaimable();
-    el.dailyDot.textContent = '';
-    el.dailyDot.classList.toggle('hidden', dClaim === 0);
-
     el.heroAvatarBox.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 46, {
       level: state.level,
       vipActive: state.vipActive,
       petId: petInfo ? petInfo.pet.id : '',
-      thunderSwordEquipped: state.thunderSwordEquipped
+      thunderSwordEquipped: state.vipActive
     });
 
     renderChapterBanner();
@@ -1332,7 +1254,7 @@
       if (isChapterBossReady(frontier)) {
         el.summaryPowerTip.textContent = `🔥 跑步與答題條件已齊備！返學堂撳發光「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`;
       } else {
-        el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題儲滿能量又可以衝刺（下級體力 ${nextHp} · 攻擊 ${nextAtk}），仲可以鍛造強化裝備！`;
+        el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題又可以出擊（升下一級體力 ${nextHp} · 攻擊 ${nextAtk}），儲夠金幣仲可以撳「🎭 換角色」換新造型或小拍檔！`;
       }
 
       el.summaryLead.textContent = `勇者今次衝咗 ${result.meters} 米！返學堂繼續答題賺 EXP 升級啦！`;
@@ -1372,8 +1294,8 @@
       gearSpeedBonus: gear.speedBonus,
       vipActive: state.vipActive,
       dragonEquipped: state.dragonEquipped,
-      thunderSwordEquipped: state.thunderSwordEquipped,
-      capeEquipped: state.equippedGear.includes('hero_cape'),
+      thunderSwordEquipped: state.vipActive,
+      capeEquipped: state.level >= 4 || state.vipActive,
       roleId: role.id,
       petId: petInfo ? petInfo.pet.id : '',
       petLevel: petInfo ? petInfo.level : 1,
@@ -1591,8 +1513,14 @@
         state.bossQuizCleared[ch.id] = true;
         syncDailyRollover(state);
         state.daily.bossesDefeated = (state.daily.bossesDefeated || 0) + 1;
-        const winCoins = 50 * ch.id;
-        const winExp = 40 * ch.id;
+        let winCoins = 50 * ch.id;
+        let winExp = 40 * ch.id;
+        const firstClear = isChapterCleared(ch) && !state.chaptersClaimed.includes(ch.id);
+        if (firstClear) {
+          state.chaptersClaimed.push(ch.id);
+          winCoins += ch.rewardCoins;
+          winExp += ch.rewardExp;
+        }
         state.coins += winCoins;
         const leveledUp = addExpAndCheckLevelUp(winExp);
 
@@ -1608,7 +1536,7 @@
 
         el.bqFeedback.className = 'quiz-feedback success';
         el.bqFeedback.innerHTML = `
-          <span>🏆 恭喜擊敗「${ch.bossName}」！獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
+          <span>🏆 恭喜擊敗「${ch.bossName}」！${firstClear ? '連同通關大獎 ' : ''}獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
           <button id="btn-bq-finish" type="button" class="btn btn-green btn-sm">🎉 完成試煉！</button>
         `;
         el.bqFeedback.classList.remove('hidden');
@@ -1787,61 +1715,46 @@
     }
   });
 
-  // ==================== Daily Quests Modal ====================
-  function renderDailyQuests() {
-    syncDailyRollover(state);
-    el.dailyStreakInfo.textContent = `🔥 已連續溫習 ${state.studyStreak || 1} 日！每日完成任務可賺取大量金幣同 EXP！`;
-    el.dailyQuestsList.innerHTML = '';
-
-    DAILY_QUEST_DEFS.forEach((q) => {
-      const val = state.daily[q.metric] || 0;
-      const done = val >= q.target;
-      const claimed = state.daily.claimed.includes(q.id);
-      const rewardStr = q.rewardExp > 0 ? `+${q.rewardCoins} 💰 · +${q.rewardExp} EXP` : `+${q.rewardCoins} 💰`;
-
-      const row = document.createElement('div');
-      row.className = 'daily-quest-card';
-
-      let btnHtml = '';
-      if (claimed) {
-        btnHtml = '<span style="font-size:0.82rem;font-weight:800;color:var(--green);">✅ 已領取</span>';
-      } else if (done) {
-        btnHtml = `<button type="button" class="btn btn-sm btn-green" data-claim-daily="${q.id}">🎁 領取獎勵</button>`;
-      } else {
-        btnHtml = `<span style="font-size:0.84rem;font-weight:800;color:var(--text-muted);">${Math.min(val, q.target)} / ${q.target}</span>`;
-      }
-
-      row.innerHTML = `
-        <div>
-          <div style="font-weight:800;font-size:0.94rem;">${q.title}</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">獎勵：${rewardStr}</div>
-        </div>
-        <div>${btnHtml}</div>
-      `;
-      el.dailyQuestsList.appendChild(row);
-    });
-  }
-
-  el.dailyQuestsList.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-claim-daily]');
-    if (!btn) return;
-    const q = DAILY_QUEST_DEFS.find((d) => d.id === btn.dataset.claimDaily);
-    if (!q || state.daily.claimed.includes(q.id) || (state.daily[q.metric] || 0) < q.target) return;
-
-    state.daily.claimed.push(q.id);
-    state.coins += q.rewardCoins;
-    const leveledUp = q.rewardExp > 0 ? addExpAndCheckLevelUp(q.rewardExp) : false;
-    window.GameAudio.playLevelUp();
-    saveState();
-    renderHeader();
-    renderDailyQuests();
-    showToast(leveledUp ? `🎉 任務完成並升級到 Lv.${state.level}！` : `🎁 已領取每日任務獎勵 +${q.rewardCoins} 💰！`);
-  });
-
-  // ==================== Role Gallery Modal ====================
+  // ==================== Role & Companion Buddy Gallery Modal ====================
   function renderRoles() {
     el.roleCoinsDisplay.textContent = String(state.coins);
+    if (el.roleTabHeroes) el.roleTabHeroes.classList.toggle('active', activeRoleTab === 'heroes');
+    if (el.roleTabPets) el.roleTabPets.classList.toggle('active', activeRoleTab === 'pets');
     el.roleCardsGrid.innerHTML = '';
+
+    if (activeRoleTab === 'pets') {
+      const activePet = getActivePet();
+      const autoLv = getAutoPetLevel();
+      PET_DEFS.forEach((pet) => {
+        const card = document.createElement('div');
+        const unlocked = pet.vipOnly ? state.vipActive : state.ownedPets.includes(pet.id);
+        const equipped = Boolean(activePet && activePet.pet.id === pet.id);
+        card.className = 'shop-item' + (pet.vipOnly ? ' vip-item' : '') + (equipped ? ' selected-role' : '');
+
+        let actionHtml = '';
+        if (!unlocked) {
+          actionHtml = pet.vipOnly
+            ? `<button type="button" class="btn btn-sm btn-amber" data-pet-id="${pet.id}">👑 VIP 解鎖（HK$8/月起）</button>`
+            : `<button type="button" class="btn btn-sm btn-amber" data-pet-id="${pet.id}">收養拍檔 · ${pet.cost} 💰</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-sm ${equipped ? 'btn-green' : 'btn-primary'}" data-pet-id="${pet.id}">${equipped ? '✅ 拍檔出戰中（點擊休息）' : '點擊攜帶出戰'}</button>`;
+        }
+
+        card.innerHTML = `
+          <div class="role-card-top">
+            <div class="role-portrait">${window.HeroSprites.buildPetSvg(pet.id, 46, unlocked ? autoLv : 4)}</div>
+            <div>
+              <div class="shop-item-title">${pet.name}</div>
+              <div class="shop-item-desc">${pet.desc}</div>
+            </div>
+          </div>
+          <div>${actionHtml}</div>
+        `;
+        el.roleCardsGrid.appendChild(card);
+      });
+      return;
+    }
+
     const activeRole = getActiveRole();
 
     HERO_ROLES.forEach((role) => {
@@ -1881,6 +1794,45 @@
   }
 
   el.roleCardsGrid.addEventListener('click', (e) => {
+    const petBtn = e.target.closest('button[data-pet-id]');
+    if (petBtn) {
+      const pet = PET_DEFS.find((p) => p.id === petBtn.dataset.petId);
+      if (!pet) return;
+      if (pet.vipOnly && !state.vipActive) {
+        el.roleModal.classList.add('hidden');
+        openParentModal();
+        showToast('👑 去家長專區輸入激活碼（如 VIP48）或試開 VIP Demo 即可解鎖神獸小拍檔！');
+        return;
+      }
+      if (!pet.vipOnly && !state.ownedPets.includes(pet.id)) {
+        if (state.coins < pet.cost) {
+          window.GameAudio.playHurt();
+          showToast(`💰 金幣唔夠呀（仲差 ${pet.cost - state.coins} 💰），答啱問題或打 Boss 就可以賺好多金幣！`);
+          return;
+        }
+        state.coins -= pet.cost;
+        state.ownedPets.push(pet.id);
+        state.equippedPet = pet.id;
+        state.dragonEquipped = false;
+        window.GameAudio.playLevelUp();
+        saveState();
+        renderHeader();
+        renderRoles();
+        showToast(`🎉 成功收養「${pet.name}」並伴隨出戰！`);
+        return;
+      }
+      const activePet = getActivePet();
+      const currentlyEquipped = Boolean(activePet && activePet.pet.id === pet.id);
+      state.equippedPet = currentlyEquipped ? '__none__' : pet.id;
+      state.dragonEquipped = !currentlyEquipped && pet.id === 'vip_dragon';
+      window.GameAudio.playCorrect();
+      saveState();
+      renderHeader();
+      renderRoles();
+      showToast(currentlyEquipped ? `已讓「${pet.name}」先休息一陣。` : `🐣 已帶上「${pet.name}」並肩出戰！`);
+      return;
+    }
+
     const btn = e.target.closest('button[data-role-id]');
     if (!btn) return;
     const role = HERO_ROLES.find((r) => r.id === btn.dataset.roleId);
@@ -1921,232 +1873,6 @@
     } else {
       window.GameAudio.playHurt();
       showToast(`💰 金幣唔夠呀（仲差 ${role.cost - state.coins} 💰），答啱問題或打 Boss 就可以賺好多金幣！`);
-    }
-  });
-
-  // ==================== Blacksmith Forge & Pet Evolution Shop Modal ====================
-  function formatStatBonusStr(st) {
-    const parts = [];
-    if (st.atk > 0) parts.push(`⚔️ +${st.atk}`);
-    if (st.hp > 0) parts.push(`❤️ +${st.hp}`);
-    if (st.speed > 0) parts.push(`💨 +${st.speed}`);
-    if (st.coinsPct > 0) parts.push(`💰 +${st.coinsPct}%`);
-    return parts.join(' · ');
-  }
-
-  function renderShop() {
-    el.shopCoinsDisplay.textContent = String(state.coins);
-    el.shopTabGear.classList.toggle('active', activeShopTab === 'gear');
-    el.shopTabPets.classList.toggle('active', activeShopTab === 'pets');
-    el.shopItemsGrid.innerHTML = '';
-
-    if (activeShopTab === 'pets') {
-      PET_DEFS.forEach((pet) => {
-        const card = document.createElement('div');
-        const unlocked = pet.vipOnly ? state.vipActive : state.ownedPets.includes(pet.id);
-        const equipped = (getActivePet() && getActivePet().pet.id === pet.id);
-        const lv = Math.min(10, Math.max(1, state.petLevels[pet.id] || 1));
-        const evoCost = 110 * lv;
-        card.className = 'shop-item' + (pet.vipOnly ? ' vip-item' : '') + (equipped ? ' selected-role' : '');
-
-        let actionHtml = '';
-        if (!unlocked) {
-          if (pet.vipOnly) {
-            actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-pet-buy="${pet.id}">👑 VIP 專屬解鎖</button>`;
-          } else {
-            actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-pet-buy="${pet.id}">收養 · ${pet.cost} 💰</button>`;
-          }
-        } else {
-          const eqBtn = `<button type="button" class="btn btn-sm ${equipped ? 'btn-green' : 'btn-primary'}" data-pet-equip="${pet.id}">${equipped ? '✅ 伴隨出戰中' : '點擊攜帶出戰'}</button>`;
-          const evoBtn = lv >= 10
-            ? '<span class="lv-mini-badge">👑 完全體 MAX</span>'
-            : `<button type="button" class="btn btn-sm btn-amber" data-pet-upgrade="${pet.id}">🍎 進化升級 Lv.${lv + 1} · ${evoCost} 💰</button>`;
-          actionHtml = `${eqBtn} ${evoBtn}`;
-        }
-
-        card.innerHTML = `
-          <div class="role-card-top">
-            <div class="role-portrait">${window.HeroSprites.buildPetSvg(pet.id, 46, unlocked ? lv : 1)}</div>
-            <div>
-              <div class="shop-item-title">${pet.name} ${unlocked ? `<span class="lv-mini-badge">Lv.${lv} ${getPetStageName(lv)}</span>` : ''}</div>
-              <div class="shop-item-desc">${pet.desc}</div>
-            </div>
-          </div>
-          <div class="upgrade-row">${actionHtml}</div>
-        `;
-        el.shopItemsGrid.appendChild(card);
-      });
-      return;
-    }
-
-    SHOP_ITEMS.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'shop-item' + (item.vipOnly ? ' vip-item' : '');
-      const owned = item.vipOnly ? state.vipActive : state.ownedGear.includes(item.id);
-      const lv = getGearLevel(item);
-      const stats = getItemStatsAtLevel(item, lv);
-      const upCost = getGearUpgradeCost(item, lv);
-
-      let actionHtml = '';
-      if (!owned) {
-        if (item.vipOnly) {
-          actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-shop-id="${item.id}">👑 VIP 專屬（HK$8/月起）</button>`;
-        } else {
-          actionHtml = `<button type="button" class="btn btn-sm btn-amber" data-shop-id="${item.id}">購買 · ${item.cost} 💰</button>`;
-        }
-      } else {
-        const equipped = item.vipOnly
-          ? (item.id === 'vip_thunder' ? state.thunderSwordEquipped : state.aegisEquipped)
-          : state.equippedGear.includes(item.id);
-        const eqBtn = `<button type="button" class="btn btn-sm ${equipped ? 'btn-green' : 'btn-primary'}" data-shop-id="${item.id}">${equipped ? '✅ 裝備中' : '點擊裝備'}</button>`;
-        const forgeBtn = lv >= 10
-          ? '<span class="lv-mini-badge">✨ +10 MAX</span>'
-          : `<button type="button" class="btn btn-sm btn-amber" data-upgrade-gear="${item.id}">🔨 鍛造強化 +1 (${upCost} 💰)</button>`;
-        actionHtml = `${eqBtn} ${forgeBtn}`;
-      }
-
-      card.innerHTML = `
-        <div>
-          <div class="shop-item-title">${item.name} ${owned ? `<span class="lv-mini-badge">Lv.${lv}</span>` : ''}</div>
-          <div class="shop-item-desc">${item.desc}</div>
-          <div class="shop-item-desc" style="color:var(--coral);font-weight:800;">目前加成：${formatStatBonusStr(stats)}</div>
-        </div>
-        <div class="upgrade-row">${actionHtml}</div>
-      `;
-      el.shopItemsGrid.appendChild(card);
-    });
-  }
-
-  el.shopItemsGrid.addEventListener('click', (e) => {
-    // Gear Forge Upgrade
-    const forgeBtn = e.target.closest('button[data-upgrade-gear]');
-    if (forgeBtn) {
-      const item = SHOP_ITEMS.find((x) => x.id === forgeBtn.dataset.upgradeGear);
-      if (!item) return;
-      const lv = getGearLevel(item);
-      if (lv >= 10) return;
-      const cost = getGearUpgradeCost(item, lv);
-      if (state.coins < cost) {
-        window.GameAudio.playHurt();
-        showToast(`💰 金幣唔夠鍛造呀（仲差 ${cost - state.coins} 💰）！`);
-        return;
-      }
-      state.coins -= cost;
-      state.gearLevels[item.id] = lv + 1;
-      window.GameAudio.playLevelUp();
-      saveState();
-      renderHeader();
-      renderShop();
-      showToast(`🔨 鍛造成功！「${item.name}」強化至 Lv.${lv + 1}！`);
-      return;
-    }
-
-    // Pet Buy / Equip / Evolution
-    const petBuyBtn = e.target.closest('button[data-pet-buy]');
-    if (petBuyBtn) {
-      const pet = PET_DEFS.find((p) => p.id === petBuyBtn.dataset.petBuy);
-      if (!pet) return;
-      if (pet.vipOnly) {
-        el.shopModal.classList.add('hidden');
-        openParentModal();
-        showToast('👑 去家長專區開通 VIP 即可解鎖神獸小火龍與星光獨角獸！');
-        return;
-      }
-      if (state.coins < pet.cost) {
-        window.GameAudio.playHurt();
-        showToast(`💰 金幣唔夠收養（仲差 ${pet.cost - state.coins} 💰）！`);
-        return;
-      }
-      state.coins -= pet.cost;
-      state.ownedPets.push(pet.id);
-      state.petLevels[pet.id] = 1;
-      state.equippedPet = pet.id;
-      window.GameAudio.playLevelUp();
-      saveState();
-      renderHeader();
-      renderShop();
-      showToast(`🎉 成功收養「${pet.name}」並伴隨出戰！`);
-      return;
-    }
-
-    const petEqBtn = e.target.closest('button[data-pet-equip]');
-    if (petEqBtn) {
-      const pid = petEqBtn.dataset.petEquip;
-      state.equippedPet = state.equippedPet === pid ? '' : pid;
-      if (pid === 'vip_dragon') state.dragonEquipped = state.equippedPet === 'vip_dragon';
-      window.GameAudio.playCorrect();
-      saveState();
-      renderHeader();
-      renderShop();
-      return;
-    }
-
-    const petUpBtn = e.target.closest('button[data-pet-upgrade]');
-    if (petUpBtn) {
-      const pet = PET_DEFS.find((p) => p.id === petUpBtn.dataset.petUpgrade);
-      if (!pet) return;
-      const lv = Math.min(10, Math.max(1, state.petLevels[pet.id] || 1));
-      if (lv >= 10) return;
-      const cost = 110 * lv;
-      if (state.coins < cost) {
-        window.GameAudio.playHurt();
-        showToast(`💰 金幣唔夠進化呀（仲差 ${cost - state.coins} 💰）！`);
-        return;
-      }
-      state.coins -= cost;
-      state.petLevels[pet.id] = lv + 1;
-      window.GameAudio.playNewRecord();
-      saveState();
-      renderHeader();
-      renderShop();
-      showToast(`✨ 進化成功！「${pet.name}」升到 Lv.${lv + 1} (${getPetStageName(lv + 1)})！`);
-      return;
-    }
-
-    // Gear Buy / Equip
-    const btn = e.target.closest('button[data-shop-id]');
-    if (!btn) return;
-    const item = SHOP_ITEMS.find((x) => x.id === btn.dataset.shopId);
-    if (!item) return;
-
-    if (item.vipOnly) {
-      if (!state.vipActive) {
-        el.shopModal.classList.add('hidden');
-        openParentModal();
-        showToast('👑 去家長專區輸入激活碼（如 VIP48）或試開 VIP Demo 即可裝備神裝！');
-        return;
-      }
-      if (item.id === 'vip_thunder') state.thunderSwordEquipped = !state.thunderSwordEquipped;
-      if (item.id === 'vip_aegis') state.aegisEquipped = !state.aegisEquipped;
-      saveState();
-      renderHeader();
-      renderShop();
-      return;
-    }
-
-    if (state.ownedGear.includes(item.id)) {
-      if (state.equippedGear.includes(item.id)) {
-        state.equippedGear = state.equippedGear.filter((id) => id !== item.id);
-      } else {
-        state.equippedGear.push(item.id);
-      }
-      window.GameAudio.playCorrect();
-      saveState();
-      renderHeader();
-      renderShop();
-    } else if (state.coins >= item.cost) {
-      state.coins -= item.cost;
-      state.ownedGear.push(item.id);
-      state.gearLevels[item.id] = 1;
-      state.equippedGear.push(item.id);
-      window.GameAudio.playLevelUp();
-      saveState();
-      renderHeader();
-      renderShop();
-      showToast(`🛍️ 成功購買並裝備「${item.name}」！`);
-    } else {
-      window.GameAudio.playHurt();
-      showToast(`💰 金幣唔夠呀（仲差 ${item.cost - state.coins} 💰），答啱問題或打怪獸就可以賺金幣！`);
     }
   });
 
@@ -2398,9 +2124,16 @@
   });
 
   el.btnOpenMap.addEventListener('click', () => {
+    if (el.moreModal) el.moreModal.classList.add('hidden');
     renderChapterMap();
     el.mapModal.classList.remove('hidden');
   });
+  if (el.chapterBanner) {
+    el.chapterBanner.addEventListener('click', () => {
+      renderChapterMap();
+      el.mapModal.classList.remove('hidden');
+    });
+  }
   el.btnCloseMap.addEventListener('click', () => el.mapModal.classList.add('hidden'));
 
   el.btnBossQuiz.addEventListener('click', () => openBossQuiz(getFrontierChapter()));
@@ -2420,31 +2153,24 @@
     renderBestiaryModal();
   });
 
-  el.btnOpenDaily.addEventListener('click', () => {
-    renderDailyQuests();
-    el.dailyModal.classList.remove('hidden');
-  });
-  el.btnCloseDaily.addEventListener('click', () => el.dailyModal.classList.add('hidden'));
-
   el.btnOpenRoles.addEventListener('click', () => {
+    activeRoleTab = 'heroes';
     renderRoles();
     el.roleModal.classList.remove('hidden');
   });
   el.btnCloseRole.addEventListener('click', () => el.roleModal.classList.add('hidden'));
-
-  el.btnOpenShop.addEventListener('click', () => {
-    renderShop();
-    el.shopModal.classList.remove('hidden');
-  });
-  el.btnCloseShop.addEventListener('click', () => el.shopModal.classList.add('hidden'));
-  el.shopTabGear.addEventListener('click', () => {
-    activeShopTab = 'gear';
-    renderShop();
-  });
-  el.shopTabPets.addEventListener('click', () => {
-    activeShopTab = 'pets';
-    renderShop();
-  });
+  if (el.roleTabHeroes) {
+    el.roleTabHeroes.addEventListener('click', () => {
+      activeRoleTab = 'heroes';
+      renderRoles();
+    });
+  }
+  if (el.roleTabPets) {
+    el.roleTabPets.addEventListener('click', () => {
+      activeRoleTab = 'pets';
+      renderRoles();
+    });
+  }
 
   el.btnOpenParent.addEventListener('click', () => {
     el.moreModal.classList.add('hidden');
@@ -2474,7 +2200,7 @@
     state.dragonEquipped = true;
     state.thunderSwordEquipped = true;
     state.aegisEquipped = true;
-    if (!state.equippedPet) state.equippedPet = 'vip_dragon';
+    if (!state.equippedPet || state.equippedPet === '__none__') state.equippedPet = 'vip_dragon';
     try {
       localStorage.setItem('hk_shared_vip_v1', JSON.stringify({ vipActive: true, vipPlanLabel: planLabel, vipExpiresAt: expiresAt }));
     } catch (_) {}
@@ -2708,7 +2434,7 @@
           dragonEquipped: state.dragonEquipped,
           petId: petInfo ? petInfo.pet.id : '',
           petLevel: petInfo ? petInfo.level : 1,
-          thunderSwordEquipped: state.thunderSwordEquipped
+          thunderSwordEquipped: state.vipActive
         },
         0,
         0.9

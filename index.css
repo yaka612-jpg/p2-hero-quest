@@ -243,8 +243,8 @@ a.btn {
 
 .primary-actions-dock {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .primary-actions-dock .btn {
@@ -1421,6 +1421,7 @@ a.btn {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  cursor: pointer;
 }
 
 @media (min-width: 641px) {
@@ -1448,11 +1449,17 @@ a.btn {
   color: #7c2d12;
 }
 
-.chapter-banner-actions {
-  display: flex;
+.chapter-map-hint {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid #f59e0b;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #92400e;
+  white-space: nowrap;
 }
 
 .chapter-prog-row {
@@ -1774,12 +1781,12 @@ body.runner-active .hero-header .exp-row {
     border-width: 1.5px;
   }
   .primary-actions-dock {
-    gap: 4px;
+    gap: 5px;
   }
   .primary-actions-dock .btn {
-    padding: 4px 2px;
-    font-size: 0.82rem;
-    letter-spacing: -0.02em;
+    padding: 5px 6px;
+    font-size: 0.88rem;
+    letter-spacing: 0;
     border-width: 2px;
     box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
   }
@@ -1832,11 +1839,9 @@ body.runner-active .hero-header .exp-row {
   .chapter-banner-title {
     font-size: 0.91rem;
   }
-  .chapter-banner-actions .btn {
-    padding: 3px 8px;
-    font-size: 0.81rem;
-    border-width: 1.5px;
-    box-shadow: 0 2px 0 #c2410c;
+  .chapter-map-hint {
+    font-size: 0.76rem;
+    padding: 1px 7px;
   }
   .chapter-prog-row {
     flex-wrap: nowrap;
