@@ -580,6 +580,7 @@
     streakPill: document.getElementById('streak-pill'),
     btnSpeakQuestion: document.getElementById('btn-speak-question'),
     questionText: document.getElementById('question-text'),
+    optionsGrid: document.getElementById('options-grid'),
     optionBtns: [0, 1, 2, 3].map((i) => document.getElementById(`option-btn-${i}`)),
     quizFeedback: document.getElementById('quiz-feedback'),
 
@@ -1094,6 +1095,15 @@
     restTimerId = setInterval(tick, 250);
   }
 
+  function syncOptionsGridColumns(options) {
+    if (!el.optionsGrid || !Array.isArray(options)) return;
+    const maxUnits = options.reduce((mx, opt) => {
+      const units = Array.from(String(opt || '')).reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 2 : 1.05), 0);
+      return Math.max(mx, units);
+    }, 0);
+    el.optionsGrid.classList.toggle('options-long', maxUnits > 20);
+  }
+
   function renderQuestion(q, retryFlag = false) {
     if (nextAfterMissTimer) {
       clearTimeout(nextAfterMissTimer);
@@ -1124,6 +1134,7 @@
     el.quizFeedback.className = 'quiz-feedback hidden';
     el.quizFeedback.innerHTML = '';
 
+    syncOptionsGridColumns(q.options);
     const letters = ['A', 'B', 'C', 'D'];
     const eliminated = makeupMode && Array.isArray(state.eliminatedIndices) ? state.eliminatedIndices : [];
     el.optionBtns.forEach((btn, idx) => {

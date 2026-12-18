@@ -1094,6 +1094,15 @@
     el.speedTimerText.textContent = `${label} · ${Math.ceil(speedTimeLeft)}s`;
   }
 
+  function syncOptionsGridColumns(options) {
+    if (!el.optionsGrid || !Array.isArray(options)) return;
+    const maxUnits = options.reduce((mx, opt) => {
+      const units = Array.from(String(opt || '')).reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 2 : 1.05), 0);
+      return Math.max(mx, units);
+    }, 0);
+    el.optionsGrid.classList.toggle('options-long', maxUnits > 20);
+  }
+
   function loadNextQuestion(forceQuestion = null) {
     quizLocked = false;
     currentQuestion = forceQuestion || pickQuestion();
@@ -1116,6 +1125,7 @@
     el.btnSkillInsight.disabled = state.tp < 1;
 
     el.questionText.textContent = currentQuestion.q;
+    syncOptionsGridColumns(currentQuestion.options);
     el.optionBtns.forEach((btn, idx) => {
       btn.disabled = false;
       btn.classList.remove('correct', 'wrong', 'eliminated');
