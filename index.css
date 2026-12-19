@@ -2084,3 +2084,55 @@ body.runner-active .hero-header .exp-row {
     max-width: 760px;
   }
 }
+
+.bq-subject-shields {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.bq-shield-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #475569;
+  line-height: 1.25;
+}
+
+.bq-shield-pill.current {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.bq-shield-pill.cleared {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #166534;
+}
+
+@media (max-width: 640px) {
+  #chapter-prog-ans {
+    font-size: 0.73rem;
+    letter-spacing: -0.02em;
+    padding: 2px 6px;
+  }
+  .chapter-prog-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .chapter-prog-row .chapter-pill {
+    white-space: nowrap;
+    font-size: 0.73rem;
+    padding: 2px 6px;
+  }
+}

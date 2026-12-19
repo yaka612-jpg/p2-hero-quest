@@ -103,7 +103,8 @@
       id: 1,
       title: '第 1 戰區：🌃 霓虹維港天台',
       startMeter: 0,
-      targetAnswers: 10,
+      perSubjectTarget: 2,
+      targetAnswers: 8,
       quizUnlockAnswers: 3,
       targetMeters: 140,
       bossKind: 'boss_neon',
@@ -117,12 +118,13 @@
       id: 2,
       title: '第 2 戰區：💾 量子數據迷宮',
       startMeter: 140,
-      targetAnswers: 28,
-      quizUnlockAnswers: 14,
+      perSubjectTarget: 5,
+      targetAnswers: 20,
+      quizUnlockAnswers: 10,
       targetMeters: 300,
       bossKind: 'boss_matrix',
       bossName: '🔮 量子矩陣支配者',
-      quizHits: 5,
+      quizHits: 4,
       quizStars: 1,
       rewardCoins: 200,
       rewardExp: 110
@@ -131,12 +133,13 @@
       id: 3,
       title: '第 3 戰區：🌊 深海軌道電梯',
       startMeter: 300,
-      targetAnswers: 55,
-      quizUnlockAnswers: 35,
+      perSubjectTarget: 9,
+      targetAnswers: 36,
+      quizUnlockAnswers: 24,
       targetMeters: 480,
       bossKind: 'boss_abyss',
       bossName: '🔱 深淵泰坦機神',
-      quizHits: 5,
+      quizHits: 4,
       quizStars: 2,
       rewardCoins: 280,
       rewardExp: 160
@@ -145,12 +148,13 @@
       id: 4,
       title: '第 4 戰區：🌋 赤紅熔核要塞',
       startMeter: 480,
-      targetAnswers: 90,
-      quizUnlockAnswers: 65,
+      perSubjectTarget: 14,
+      targetAnswers: 56,
+      quizUnlockAnswers: 40,
       targetMeters: 680,
       bossKind: 'boss_magma',
       bossName: '🔥 煉獄災厄炎帝',
-      quizHits: 6,
+      quizHits: 4,
       quizStars: 2,
       rewardCoins: 360,
       rewardExp: 220
@@ -159,12 +163,13 @@
       id: 5,
       title: '第 5 戰區：🕰️ 時空圖書聖殿',
       startMeter: 680,
-      targetAnswers: 135,
-      quizUnlockAnswers: 105,
+      perSubjectTarget: 20,
+      targetAnswers: 80,
+      quizUnlockAnswers: 60,
       targetMeters: 920,
       bossKind: 'boss_chrono',
       bossName: '⏳ 時序裂隙審判者',
-      quizHits: 6,
+      quizHits: 4,
       quizStars: 3,
       rewardCoins: 460,
       rewardExp: 300
@@ -173,12 +178,13 @@
       id: 6,
       title: '第 6 戰區：🌌 星穹狀元神域',
       startMeter: 920,
-      targetAnswers: 190,
-      quizUnlockAnswers: 150,
+      perSubjectTarget: 27,
+      targetAnswers: 108,
+      quizUnlockAnswers: 84,
       targetMeters: 1200,
       bossKind: 'boss_astral',
       bossName: '👑 星穹終焉魔神皇',
-      quizHits: 7,
+      quizHits: 4,
       quizStars: 3,
       rewardCoins: 650,
       rewardExp: 450
@@ -468,11 +474,13 @@
     bossMaxHp: 4,
     heroHearts: 3,
     timerId: null,
-    timeLeft: 35,
-    maxTime: 35,
+    timeLeft: 40,
+    maxTime: 40,
     locked: false,
     question: null,
-    usedIds: []
+    usedIds: [],
+    subjectQueue: ['chinese', 'english', 'math', 'gs'],
+    clearedSubjects: []
   };
 
   function saveState() {
@@ -680,6 +688,7 @@
     bqBossName: document.getElementById('bq-boss-name'),
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
+    bqSubjectShields: document.getElementById('bq-subject-shields'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
     bqQuestionStars: document.getElementById('bq-question-stars'),
     btnBqSpeak: document.getElementById('btn-bq-speak'),
@@ -874,11 +883,58 @@
     return WARZONES.find((w) => w.id === startId) || WARZONES[0];
   }
 
+  const CORE_SUBJECTS = ['chinese', 'english', 'math', 'gs'];
+  const SHORT_SUBJ_NAMES = { chinese: '中', english: '英', math: '數', gs: '常' };
+  const FULL_SUBJ_NAMES = { chinese: '中文', english: '英文', math: '數學', gs: '常識' };
+
+  function shuffleList(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function getWarzoneSubjectProgress(wz) {
+    const perTarget = (wz && wz.perSubjectTarget) || Math.max(1, Math.ceil(((wz && wz.targetAnswers) || 8) / 4));
+    const counts = {};
+    const missing = [];
+    let cappedSum = 0;
+    CORE_SUBJECTS.forEach((s) => {
+      const right = ((state.statsBySubject && state.statsBySubject[s] && state.statsBySubject[s].right) || 0);
+      counts[s] = right;
+      cappedSum += Math.min(perTarget, right);
+      if (right < perTarget) {
+        missing.push(`${FULL_SUBJ_NAMES[s]}欠 ${perTarget - right} 題`);
+      }
+    });
+    return {
+      perTarget,
+      counts,
+      cappedSum,
+      totalTarget: perTarget * 4,
+      allOk: missing.length === 0,
+      missingText: missing.join('、')
+    };
+  }
+
+  function formatWarzoneAnsPill(wz, prog) {
+    if (prog.allOk) return '📝 四科達標 ✅';
+    const parts = CORE_SUBJECTS.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
+    return `📝 ${parts} (各${prog.perTarget})`;
+  }
+
   function isWarzoneCleared(wz) {
+    const prog = getWarzoneSubjectProgress(wz);
+    const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
+    const ansSatisfied = prog.allOk || (bossDone && (state.totalAnsweredRight || 0) >= wz.targetAnswers);
     return (
-      (state.totalAnsweredRight || 0) >= wz.targetAnswers &&
+      ansSatisfied &&
       (state.bestMeters || 0) >= wz.targetMeters &&
-      Boolean((state.bossQuizCleared || {})[wz.id])
+      bossDone
     );
   }
 
@@ -896,10 +952,10 @@
 
   function isWarzoneBossReady(wz) {
     if (!wz) return false;
-    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const prog = getWarzoneSubjectProgress(wz);
     const metOk = (state.bestMeters || 0) >= wz.targetMeters;
     const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
-    return ansOk && metOk && !bossDone;
+    return prog.allOk && metOk && !bossDone;
   }
 
   function checkBossReadyToast() {
@@ -911,7 +967,7 @@
     if (state.bossReadyNotified[wz.id]) return false;
     state.bossReadyNotified[wz.id] = true;
     saveState();
-    showToast(`🔥 戰區條件已達標！可隨時撳發光「🔥 可破魔神！」挑戰「${wz.bossName}」（非強制）！`);
+    showToast(`🔥 四科條件已達標！可隨時撳發光「🔥 可破魔神！」挑戰「${wz.bossName}」（非強制）！`);
     return true;
   }
 
@@ -963,15 +1019,15 @@
 
     // Warzone Banner
     const wz = getActiveWarzone();
-    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const prog = getWarzoneSubjectProgress(wz);
     const metOk = state.bestMeters >= wz.targetMeters;
     const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
-    const bossReady = ansOk && metOk && !bossDone;
+    const bossReady = prog.allOk && metOk && !bossDone;
 
     el.chapterBannerTitle.textContent = `📍 ${wz.title}`;
     el.chapterStartPill.textContent = `🚩 傳送座標：${wz.startMeter} 米`;
-    el.chapterProgAns.textContent = `📝 ${Math.min(wz.targetAnswers, state.totalAnsweredRight || 0)}/${wz.targetAnswers}`;
-    el.chapterProgAns.classList.toggle('done', ansOk);
+    el.chapterProgAns.textContent = formatWarzoneAnsPill(wz, prog);
+    el.chapterProgAns.classList.toggle('done', prog.allOk);
     el.chapterProgMeters.textContent = `🏃 ${Math.min(wz.targetMeters, state.bestMeters)}/${wz.targetMeters}m`;
     el.chapterProgMeters.classList.toggle('done', metOk);
     el.chapterProgBoss.textContent = bossDone ? '👹 ✅' : bossReady ? '🔥 條件已齊！' : '👹 未破盾';
@@ -1027,17 +1083,32 @@
           : 1
         : Number(state.difficultyMode);
 
-    // 35% procedural dynamic question chance when subject is all / math / english
-    if (
-      window.P6QuestionGenerator &&
-      (activeSubject === 'all' || activeSubject === 'math' || activeSubject === 'english') &&
-      Math.random() < 0.35
-    ) {
-      const gq = window.P6QuestionGenerator.generate(activeSubject, starPref);
-      if (gq) return gq;
+    let chosenSubj = activeSubject;
+    if (activeSubject === 'all') {
+      const wz = getActiveWarzone();
+      const prog = getWarzoneSubjectProgress(wz);
+      const underQuota = CORE_SUBJECTS.filter((s) => prog.counts[s] < prog.perTarget);
+      let subjPool = underQuota.length > 0 ? underQuota : CORE_SUBJECTS;
+      const lastSubj = currentQuestion && currentQuestion.subject;
+      if (lastSubj && subjPool.length > 1) {
+        const alt = subjPool.filter((s) => s !== lastSubj);
+        if (alt.length > 0) subjPool = alt;
+      }
+      chosenSubj = subjPool[Math.floor(Math.random() * subjPool.length)];
     }
 
-    let pool = activeSubject === 'all' ? bank : bank.filter((q) => q.subject === activeSubject);
+    // 35% procedural dynamic question chance strictly for math / english
+    if (
+      window.P6QuestionGenerator &&
+      (chosenSubj === 'math' || chosenSubj === 'english') &&
+      Math.random() < 0.35
+    ) {
+      const gq = window.P6QuestionGenerator.generate(chosenSubj, starPref);
+      if (gq && gq.subject === chosenSubj) return gq;
+    }
+
+    let pool = bank.filter((q) => q.subject === chosenSubj);
+    if (pool.length === 0) pool = bank;
     if (state.difficultyMode !== 'auto') {
       const starPool = pool.filter((q) => q.stars === starPref);
       if (starPool.length > 0) pool = starPool;
@@ -1503,33 +1574,71 @@
     }
   }
 
+  function pickBossQuestion(wz, targetSubject) {
+    const subj = CORE_SUBJECTS.includes(targetSubject) ? targetSubject : CORE_SUBJECTS[0];
+    const maxStars = (wz && wz.quizStars) || 2;
+    if ((subj === 'math' || subj === 'english') && window.P6QuestionGenerator && Math.random() < 0.35) {
+      const gq = window.P6QuestionGenerator.generate(subj, maxStars);
+      if (gq && gq.subject === subj) return gq;
+    }
+    const subjPool = (window.P6_QUESTIONS || []).filter((q) => q.subject === subj && (q.stars || 1) <= maxStars);
+    const basePool = subjPool.length > 0 ? subjPool : (window.P6_QUESTIONS || []).filter((q) => q.subject === subj);
+    const minStar = Math.max(1, maxStars - 1);
+    const freshHigh = basePool.filter((q) => (q.stars || 1) >= minStar && !bqState.usedIds.includes(q.id));
+    const fresh = basePool.filter((q) => !bqState.usedIds.includes(q.id));
+    const pool = freshHigh.length > 0 ? freshHigh : fresh.length > 0 ? fresh : basePool;
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || (window.P6_QUESTIONS || [])[0];
+    if (chosen && chosen.id) bqState.usedIds.push(chosen.id);
+    return chosen;
+  }
+
+  function renderBossSubjectShields() {
+    if (!el.bqSubjectShields) return;
+    const cleared = bqState.clearedSubjects || [];
+    const currentSubj = bqState.question && bqState.bossHp > 0 ? bqState.question.subject : null;
+    el.bqSubjectShields.innerHTML = CORE_SUBJECTS.map((s) => {
+      const name = SHORT_SUBJ_NAMES[s];
+      if (cleared.includes(s)) {
+        return `<span class="bq-shield-pill cleared">✅${name}</span>`;
+      }
+      if (s === currentSubj) {
+        return `<span class="bq-shield-pill current">🎯${name}</span>`;
+      }
+      return `<span class="bq-shield-pill">🛡️${name}</span>`;
+    }).join('');
+  }
+
   function openBossQuizModal(wzId) {
     const wz = WARZONES.find((w) => w.id === wzId) || getActiveWarzone();
     if (wz.id > 1 && !isWarzoneCleared(WARZONES[wz.id - 2])) {
       showToast('🔒 請先完成上一戰區所有目標！');
       return;
     }
-    const ansOk = (state.totalAnsweredRight || 0) >= wz.targetAnswers;
+    const prog = getWarzoneSubjectProgress(wz);
     const metOk = (state.bestMeters || 0) >= wz.targetMeters;
-    if ((!ansOk || !metOk) && !(state.bossQuizCleared || {})[wz.id]) {
-      showToast(`👹 需先達成突進及答題目標（📝 ${Math.min(state.totalAnsweredRight || 0, wz.targetAnswers)}/${wz.targetAnswers} · 🏃 ${Math.min(state.bestMeters || 0, wz.targetMeters)}/${wz.targetMeters}m），達標後會亮燈提示挑戰「${wz.bossName}」！`);
+    if ((!prog.allOk || !metOk) && !(state.bossQuizCleared || {})[wz.id]) {
+      showToast(`👹 挑戰「${wz.bossName}」唔可以偏科！四科需各答啱 ${prog.perTarget} 題（${prog.allOk ? '已達標 ✅' : prog.missingText}）及突進 ${Math.min(state.bestMeters || 0, wz.targetMeters)}/${wz.targetMeters}m！`);
       return;
     }
     clearBossTimers();
     const stats = getHeroStats();
+    const deck = shuffleList(CORE_SUBJECTS);
     bqState = {
       active: true,
       chapter: wz,
-      bossHp: wz.quizHits,
-      bossMaxHp: wz.quizHits,
+      bossHp: deck.length,
+      bossMaxHp: deck.length,
       heroHearts: 3,
       timerId: null,
       nextTimerId: null,
       closeTimerId: null,
-      timeLeft: 16,
+      timeLeft: 40,
+      maxTime: 40,
       locked: false,
       question: null,
-      usedIds: []
+      usedIds: [],
+      subjectQueue: deck,
+      clearedSubjects: []
     };
 
     el.bqTitle.textContent = `👹 ${wz.title} · 破盾決戰`;
@@ -1548,10 +1657,9 @@
     bqState.locked = false;
     el.bqFeedback.classList.add('hidden');
     el.bqFeedback.innerHTML = '';
-    const pool = (window.P6_QUESTIONS || []).filter((q) => q.stars <= (bqState.chapter.quizStars || 2) && !bqState.usedIds.includes(q.id));
-    const q = pool[Math.floor(Math.random() * pool.length)] || window.P6_QUESTIONS[0];
+    const targetSubj = (bqState.subjectQueue && bqState.subjectQueue[0]) || CORE_SUBJECTS[0];
+    const q = pickBossQuestion(bqState.chapter, targetSubj);
     bqState.question = q;
-    bqState.usedIds.push(q.id);
 
     const maxSec = getBossQuestionMaxTime(q);
     bqState.maxTime = maxSec;
@@ -1560,6 +1668,7 @@
     el.bqHeroHearts.textContent = '🛡️'.repeat(bqState.heroHearts) + '⬛'.repeat(3 - bqState.heroHearts);
     el.bqBossHpBar.style.width = `${Math.round((bqState.bossHp / bqState.bossMaxHp) * 100)}%`;
     el.bqBossHpText.textContent = `SHIELD ${bqState.bossHp} / ${bqState.bossMaxHp}`;
+    renderBossSubjectShields();
     el.bqQuestionTopic.textContent = `${SUBJECT_LABELS[q.subject]} · ${q.topic}`;
     if (el.bqQuestionStars) {
       const starNames = { 1: '⭐ 基礎固本', 2: '⭐⭐ 呈分實戰', 3: '⭐⭐⭐ Band 1' };
@@ -1598,11 +1707,27 @@
       else if (i === idx && !isRight) b.classList.add('wrong');
     });
 
+    const subjKey = q.subject && state.statsBySubject && state.statsBySubject[q.subject] ? q.subject : null;
+    if (subjKey) state.statsBySubject[subjKey].total += 1;
+
     if (isRight) {
-      bqState.bossHp -= 1;
+      if (subjKey) state.statsBySubject[subjKey].right += 1;
+      state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
+      if (!Array.isArray(bqState.subjectQueue)) bqState.subjectQueue = [];
+      if (!Array.isArray(bqState.clearedSubjects)) bqState.clearedSubjects = [];
+      const qSubjIdx = bqState.subjectQueue.indexOf(q.subject);
+      if (qSubjIdx !== -1) bqState.subjectQueue.splice(qSubjIdx, 1);
+      if (q.subject && !bqState.clearedSubjects.includes(q.subject)) {
+        bqState.clearedSubjects.push(q.subject);
+      }
+      bqState.bossHp = bqState.subjectQueue.length;
+      el.bqBossHpBar.style.width = `${Math.round((bqState.bossHp / bqState.bossMaxHp) * 100)}%`;
+      el.bqBossHpText.textContent = `SHIELD ${bqState.bossHp} / ${bqState.bossMaxHp}`;
+      renderBossSubjectShields();
+
       if (window.GameAudio) window.GameAudio.playParryCounter();
       el.bqFeedback.className = 'quiz-feedback good';
-      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>⚡ 完美破盾！魔神護盾 −1！${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>⚡ 擊破「${FULL_SUBJ_NAMES[q.subject] || ''}」護盾！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} 盾！${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
 
       if (bqState.bossHp <= 0) {
@@ -1622,15 +1747,22 @@
           const chName = bqState.chapter ? bqState.chapter.bossName : '魔神';
           const reward = bqState.chapter ? bqState.chapter.rewardCoins : 0;
           closeBossQuizModal();
-          showToast(`🏆 擊破 ${chName}！獲得 +${reward} 💠！`);
+          showToast(`🏆 四科全破！擊破 ${chName}，獲得 +${reward} 💠！`);
         }, 1500);
         return;
       }
+      saveState();
+      renderHeader();
     } else {
       bqState.heroHearts -= 1;
+      if (Array.isArray(bqState.subjectQueue) && bqState.subjectQueue.length > 1) {
+        bqState.subjectQueue.push(bqState.subjectQueue.shift());
+      }
+      el.bqHeroHearts.textContent = '🛡️'.repeat(Math.max(0, bqState.heroHearts)) + '⬛'.repeat(Math.max(0, 3 - bqState.heroHearts));
+      saveState();
       if (window.GameAudio) window.GameAudio.playHurt();
       el.bqFeedback.className = 'quiz-feedback miss';
-      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>❌ 遭魔神反擊！正解：${q.options[q.answer]}${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-row"><span>❌ 遭魔神反擊！「${FULL_SUBJ_NAMES[q.subject] || ''}」護盾稍後會再考一題！正解：${q.options[q.answer]}${q.hint ? `（${q.hint}）` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀提示">🔊 聽提示</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       if (bqState.heroHearts <= 0) {
         bqState.closeTimerId = setTimeout(() => {
@@ -1648,17 +1780,22 @@
     el.mapChaptersList.innerHTML = '';
     WARZONES.forEach((wz, idx) => {
       const prevCleared = idx === 0 || isWarzoneCleared(WARZONES[idx - 1]);
+      const prog = getWarzoneSubjectProgress(wz);
       const bossDone = Boolean((state.bossQuizCleared || {})[wz.id]);
       const bossReady = isWarzoneBossReady(wz);
       const isSelected = state.selectedStartChapter === wz.id;
+
+      const mapSubjText = prog.allOk
+        ? `四科各 ${prog.perTarget} 題 ✅`
+        : `四科各 ${prog.perTarget} 題（中${Math.min(prog.perTarget, prog.counts.chinese)}·英${Math.min(prog.perTarget, prog.counts.english)}·數${Math.min(prog.perTarget, prog.counts.math)}·常${Math.min(prog.perTarget, prog.counts.gs)}）`;
 
       const card = document.createElement('div');
       card.className = 'chapter-card' + (isSelected ? ' active-start' : '') + (!prevCleared ? ' locked' : '');
       card.innerHTML = `
         <div class="shop-item-title">${wz.title}</div>
-        <div class="shop-item-desc">魔神：${wz.bossName} · 出發點 ${wz.startMeter}m</div>
+        <div class="shop-item-desc">魔神：${wz.bossName} · 出發點 ${wz.startMeter}m · 魔神四科 4 盾</div>
         <div class="chapter-goal-list">
-          <span class="chapter-pill ${(state.totalAnsweredRight || 0) >= wz.targetAnswers ? 'done' : ''}">答題 ${wz.targetAnswers}</span>
+          <span class="chapter-pill ${prog.allOk ? 'done' : ''}">📝 ${mapSubjText}</span>
           <span class="chapter-pill ${state.bestMeters >= wz.targetMeters ? 'done' : ''}">距離 ${wz.targetMeters}m</span>
           <span class="chapter-pill ${bossDone ? 'done' : ''}">${bossDone ? '✅ 已破盾' : '👹 待破盾'}</span>
         </div>

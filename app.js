@@ -99,7 +99,8 @@
       id: 1,
       title: '第 1 章：☀️ 陽光綠野森林',
       startMeter: 0,
-      targetAnswers: 10,
+      perSubjectTarget: 2,
+      targetAnswers: 8,
       quizUnlockAnswers: 3,
       targetMeters: 100,
       bossKind: 'boss_slime',
@@ -113,12 +114,13 @@
       id: 2,
       title: '第 2 章：🍂 黃昏蘑菇峽谷',
       startMeter: 110,
-      targetAnswers: 30,
-      quizUnlockAnswers: 15,
+      perSubjectTarget: 5,
+      targetAnswers: 20,
+      quizUnlockAnswers: 10,
       targetMeters: 230,
       bossKind: 'boss_bull',
       bossName: '🐂 烈焰牛頭魔王',
-      quizHits: 5,
+      quizHits: 4,
       quizStars: 1,
       rewardCoins: 180,
       rewardExp: 100
@@ -127,12 +129,13 @@
       id: 3,
       title: '第 3 章：❄️ 冰雪水晶洞窟',
       startMeter: 240,
-      targetAnswers: 60,
-      quizUnlockAnswers: 40,
+      perSubjectTarget: 9,
+      targetAnswers: 36,
+      quizUnlockAnswers: 24,
       targetMeters: 380,
       bossKind: 'boss_ice',
       bossName: '🧊 寒冰巨像王',
-      quizHits: 5,
+      quizHits: 4,
       quizStars: 2,
       rewardCoins: 260,
       rewardExp: 150
@@ -141,12 +144,13 @@
       id: 4,
       title: '第 4 章：🏜️ 黃金沙漠遺跡',
       startMeter: 400,
-      targetAnswers: 100,
-      quizUnlockAnswers: 75,
+      perSubjectTarget: 14,
+      targetAnswers: 56,
+      quizUnlockAnswers: 40,
       targetMeters: 560,
       bossKind: 'boss_sphinx',
       bossName: '🏺 法老獅身魔像',
-      quizHits: 6,
+      quizHits: 4,
       quizStars: 2,
       rewardCoins: 360,
       rewardExp: 220
@@ -155,12 +159,13 @@
       id: 5,
       title: '第 5 章：🌋 烈焰熔岩城堡',
       startMeter: 580,
-      targetAnswers: 150,
-      quizUnlockAnswers: 120,
+      perSubjectTarget: 20,
+      targetAnswers: 80,
+      quizUnlockAnswers: 60,
       targetMeters: 780,
       bossKind: 'boss_dragon',
       bossName: '🐉 暗影骨龍王',
-      quizHits: 6,
+      quizHits: 4,
       quizStars: 3,
       rewardCoins: 500,
       rewardExp: 320
@@ -169,12 +174,13 @@
       id: 6,
       title: '第 6 章：🌌 星夜魔龍神殿',
       startMeter: 800,
-      targetAnswers: 210,
-      quizUnlockAnswers: 175,
+      perSubjectTarget: 27,
+      targetAnswers: 108,
+      quizUnlockAnswers: 84,
       targetMeters: 1050,
       bossKind: 'boss_mecha',
       bossName: '🤖 混沌機械魔神',
-      quizHits: 7,
+      quizHits: 4,
       quizStars: 3,
       rewardCoins: 800,
       rewardExp: 500
@@ -183,12 +189,13 @@
       id: 7,
       title: '第 7 章：♾️ 無盡時空裂縫',
       startMeter: 800,
-      targetAnswers: 300,
-      quizUnlockAnswers: 210,
+      perSubjectTarget: 35,
+      targetAnswers: 140,
+      quizUnlockAnswers: 108,
       targetMeters: 1600,
       bossKind: 'boss_mecha',
       bossName: '⚡ 無盡狂暴魔神',
-      quizHits: 8,
+      quizHits: 4,
       quizStars: 3,
       rewardCoins: 1200,
       rewardExp: 800,
@@ -485,7 +492,9 @@
     maxTime: 35,
     locked: false,
     question: null,
-    usedIds: []
+    usedIds: [],
+    subjectQueue: ['chinese', 'english', 'math', 'gs'],
+    clearedSubjects: []
   };
 
   const el = {
@@ -624,6 +633,7 @@
     bqBossName: document.getElementById('bq-boss-name'),
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
+    bqSubjectShields: document.getElementById('bq-subject-shields'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
     bqQuestionStars: document.getElementById('bq-question-stars'),
     btnBqSpeak: document.getElementById('btn-bq-speak'),
@@ -742,12 +752,59 @@
     return `劍技：基礎近戰斬擊（Lv.2 解鎖劍氣波！）${petText}`;
   }
 
-  // ==================== Campaign Chapters ====================
+  // ==================== Campaign Chapters (4-Subject Anti-Bias Balance) ====================
+  const CORE_SUBJECTS = ['chinese', 'english', 'math', 'gs'];
+  const SHORT_SUBJ_NAMES = { chinese: '中', english: '英', math: '數', gs: '常' };
+  const FULL_SUBJ_NAMES = { chinese: '中文', english: '英文', math: '數學', gs: '常識' };
+
+  function shuffleList(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function getChapterSubjectProgress(ch) {
+    const perTarget = (ch && ch.perSubjectTarget) || Math.max(1, Math.ceil(((ch && ch.targetAnswers) || 8) / 4));
+    const counts = {};
+    const missing = [];
+    let cappedSum = 0;
+    CORE_SUBJECTS.forEach((s) => {
+      const right = ((state.statsBySubject && state.statsBySubject[s] && state.statsBySubject[s].right) || 0);
+      counts[s] = right;
+      cappedSum += Math.min(perTarget, right);
+      if (right < perTarget) {
+        missing.push(`${FULL_SUBJ_NAMES[s]}欠 ${perTarget - right} 題`);
+      }
+    });
+    return {
+      perTarget,
+      counts,
+      cappedSum,
+      totalTarget: perTarget * 4,
+      allOk: missing.length === 0,
+      missingText: missing.join('、')
+    };
+  }
+
+  function formatChapterAnsPill(ch, prog) {
+    if (prog.allOk) return '📝 四科達標 ✅';
+    const parts = CORE_SUBJECTS.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
+    return `📝 ${parts} (各${prog.perTarget})`;
+  }
+
   function isChapterCleared(ch) {
+    const prog = getChapterSubjectProgress(ch);
+    const bossDone = Boolean((state.bossQuizCleared || {})[ch.id]);
+    const ansSatisfied = prog.allOk || (bossDone && (state.totalAnsweredRight || 0) >= ch.targetAnswers);
     return (
-      (state.totalAnsweredRight || 0) >= ch.targetAnswers &&
+      ansSatisfied &&
       (state.bestMeters || 0) >= ch.targetMeters &&
-      Boolean((state.bossQuizCleared || {})[ch.id])
+      bossDone
     );
   }
 
@@ -777,10 +834,10 @@
 
   function isChapterBossReady(ch) {
     if (!ch) return false;
-    const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+    const prog = getChapterSubjectProgress(ch);
     const metOk = (state.bestMeters || 0) >= ch.targetMeters;
     const bossOk = Boolean((state.bossQuizCleared || {})[ch.id]);
-    return ansOk && metOk && !bossOk;
+    return prog.allOk && metOk && !bossOk;
   }
 
   function checkBossReadyToast() {
@@ -792,23 +849,23 @@
     if (state.bossReadyNotified[frontier.id]) return false;
     state.bossReadyNotified[frontier.id] = true;
     saveState();
-    showToast(`🔥 條件已達標！隨時可撳「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`);
+    showToast(`🔥 四科條件已達標！隨時可撳「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`);
     return true;
   }
 
   function renderChapterBanner() {
     const frontier = getFrontierChapter();
     const startCh = getSelectedStartChapter();
-    const ansOk = (state.totalAnsweredRight || 0) >= frontier.targetAnswers;
+    const prog = getChapterSubjectProgress(frontier);
     const metOk = (state.bestMeters || 0) >= frontier.targetMeters;
     const bossOk = Boolean((state.bossQuizCleared || {})[frontier.id]);
-    const bossReady = ansOk && metOk && !bossOk;
+    const bossReady = prog.allOk && metOk && !bossOk;
 
     el.chapterBannerTitle.textContent = `📍 ${frontier.title}`;
     el.chapterStartPill.textContent = `🚩 出發點：${startCh.title.split('：')[1] || startCh.title}（${startCh.startMeter} 米）`;
 
-    el.chapterProgAns.textContent = `📝 ${Math.min(state.totalAnsweredRight || 0, frontier.targetAnswers)}/${frontier.targetAnswers}`;
-    el.chapterProgAns.classList.toggle('done', ansOk);
+    el.chapterProgAns.textContent = formatChapterAnsPill(frontier, prog);
+    el.chapterProgAns.classList.toggle('done', prog.allOk);
 
     el.chapterProgMeters.textContent = `🏃 ${Math.min(state.bestMeters || 0, frontier.targetMeters)}/${frontier.targetMeters}m`;
     el.chapterProgMeters.classList.toggle('done', metOk);
@@ -940,18 +997,31 @@
     const fixedStar = state.difficultyMode === '1' ? 1 : state.difficultyMode === '2' ? 2 : state.difficultyMode === '3' ? 3 : null;
     const desiredStar = fixedStar || pickTargetStarsForAuto();
 
-    // ~35% chance to draw fresh infinite procedural question on all / math / english
-    if (window.P2QuestionGenerator && (activeSubject === 'all' || activeSubject === 'math' || activeSubject === 'english')) {
+    let chosenSubj = activeSubject;
+    if (activeSubject === 'all') {
+      const frontier = getFrontierChapter();
+      const prog = getChapterSubjectProgress(frontier);
+      const underQuota = CORE_SUBJECTS.filter((s) => prog.counts[s] < prog.perTarget);
+      let subjPool = underQuota.length > 0 ? underQuota : CORE_SUBJECTS;
+      const lastSubj = currentQuestion && currentQuestion.subject;
+      if (lastSubj && subjPool.length > 1) {
+        const alt = subjPool.filter((s) => s !== lastSubj);
+        if (alt.length > 0) subjPool = alt;
+      }
+      chosenSubj = subjPool[Math.floor(Math.random() * subjPool.length)];
+    }
+
+    // ~35% chance to draw fresh infinite procedural question strictly for math / english
+    if (window.P2QuestionGenerator && (chosenSubj === 'math' || chosenSubj === 'english')) {
       if (Math.random() < 0.35) {
-        const dyn = window.P2QuestionGenerator.generate(activeSubject, desiredStar);
-        if (dyn) return dyn;
+        const dyn = window.P2QuestionGenerator.generate(chosenSubj, desiredStar);
+        if (dyn && dyn.subject === chosenSubj) return dyn;
       }
     }
 
-    let pool = (window.P2_QUESTIONS || []).concat(state.customQuestions || []);
-    if (activeSubject !== 'all') {
-      pool = pool.filter((q) => q.subject === activeSubject);
-    }
+    const allStatic = (window.P2_QUESTIONS || []).concat(state.customQuestions || []);
+    let pool = allStatic.filter((q) => q.subject === chosenSubj);
+    if (pool.length === 0) pool = allStatic;
     const starred = pool.filter((q) => (q.stars || 1) === desiredStar);
     const tierPool = starred.length > 0 ? starred : pool;
     const fresh = tierPool.filter((q) => !recentQuestionIds.includes(q.id));
@@ -1320,7 +1390,8 @@
       const card = document.createElement('div');
       card.className = 'chapter-card' + (isStart ? ' active-start' : '') + (!unlocked ? ' locked' : '');
 
-      const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+      const prog = getChapterSubjectProgress(ch);
+      const ansOk = prog.allOk;
       const metOk = (state.bestMeters || 0) >= ch.targetMeters;
       const bossOk = Boolean((state.bossQuizCleared || {})[ch.id]);
 
@@ -1341,16 +1412,20 @@
         actionsHtml = `${startBtn} ${duelBtn} ${claimBtn}`;
       }
 
+      const mapSubjText = ansOk
+        ? `四科各 ${prog.perTarget} 題 ✅`
+        : `四科各 ${prog.perTarget} 題（中${Math.min(prog.perTarget, prog.counts.chinese)}·英${Math.min(prog.perTarget, prog.counts.english)}·數${Math.min(prog.perTarget, prog.counts.math)}·常${Math.min(prog.perTarget, prog.counts.gs)}）`;
+
       card.innerHTML = `
         <div class="role-card-top">
           <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked)}</div>
           <div>
             <div class="shop-item-title">${ch.title}</div>
-            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m</div>
+            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m · 魔王四科 4 盾</div>
           </div>
         </div>
         <div class="chapter-goal-list">
-          <span class="chapter-pill ${ansOk ? 'done' : ''}">📝 答題 ${Math.min(state.totalAnsweredRight || 0, ch.targetAnswers)}/${ch.targetAnswers}</span>
+          <span class="chapter-pill ${ansOk ? 'done' : ''}">📝 ${mapSubjText}</span>
           <span class="chapter-pill ${metOk ? 'done' : ''}">🏃 遠征 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m</span>
           <span class="chapter-pill ${bossOk ? 'done' : ''}">🏰 魔王戰 ${bossOk ? '✅' : '未通過'}</span>
         </div>
@@ -1424,17 +1499,37 @@
     }
   }
 
-  function pickBossQuestion(ch) {
-    const basePool = (window.P2_QUESTIONS || []).filter((q) => (q.stars || 1) <= ch.quizStars);
-    if (window.P2QuestionGenerator && Math.random() < 0.35) {
-      const dyn = window.P2QuestionGenerator.generate('all', ch.quizStars);
-      if (dyn) return dyn;
+  function pickBossQuestion(ch, targetSubject) {
+    const subj = CORE_SUBJECTS.includes(targetSubject) ? targetSubject : CORE_SUBJECTS[0];
+    if ((subj === 'math' || subj === 'english') && window.P2QuestionGenerator && Math.random() < 0.35) {
+      const dyn = window.P2QuestionGenerator.generate(subj, ch.quizStars);
+      if (dyn && dyn.subject === subj) return dyn;
     }
+    const subjPool = (window.P2_QUESTIONS || []).filter((q) => q.subject === subj && (q.stars || 1) <= ch.quizStars);
+    const basePool = subjPool.length > 0 ? subjPool : (window.P2_QUESTIONS || []).filter((q) => q.subject === subj);
+    const minStar = Math.max(1, (ch.quizStars || 1) - 1);
+    const freshHigh = basePool.filter((q) => (q.stars || 1) >= minStar && !bqState.usedIds.includes(q.id));
     const fresh = basePool.filter((q) => !bqState.usedIds.includes(q.id));
-    const list = fresh.length > 0 ? fresh : basePool;
-    const chosen = list[Math.floor(Math.random() * list.length)];
-    bqState.usedIds.push(chosen.id);
+    const list = freshHigh.length > 0 ? freshHigh : fresh.length > 0 ? fresh : basePool;
+    const chosen = list[Math.floor(Math.random() * list.length)] || (window.P2_QUESTIONS || [])[0];
+    if (chosen && chosen.id) bqState.usedIds.push(chosen.id);
     return chosen;
+  }
+
+  function renderBossSubjectShields() {
+    if (!el.bqSubjectShields) return;
+    const cleared = bqState.clearedSubjects || [];
+    const currentSubj = bqState.question && bqState.bossHp > 0 ? bqState.question.subject : null;
+    el.bqSubjectShields.innerHTML = CORE_SUBJECTS.map((s) => {
+      const name = SHORT_SUBJ_NAMES[s];
+      if (cleared.includes(s)) {
+        return `<span class="bq-shield-pill cleared">✅${name}</span>`;
+      }
+      if (s === currentSubj) {
+        return `<span class="bq-shield-pill current">🎯${name}</span>`;
+      }
+      return `<span class="bq-shield-pill">🛡️${name}</span>`;
+    }).join('');
   }
 
   function renderBossQuizHud() {
@@ -1454,6 +1549,7 @@
     const hpPct = Math.max(0, Math.round((bqState.bossHp / bqState.bossMaxHp) * 100));
     el.bqBossHpBar.style.width = `${hpPct}%`;
     el.bqBossHpText.textContent = `HP ${Math.max(0, bqState.bossHp)} / ${bqState.bossMaxHp}`;
+    renderBossSubjectShields();
   }
 
   const BOSS_TIME_BY_SUBJECT = {
@@ -1476,12 +1572,14 @@
   function nextBossQuizQuestion() {
     if (!bqState.active) return;
     clearBossQuizTimer();
-    const q = pickBossQuestion(bqState.chapter);
+    const targetSubj = (bqState.subjectQueue && bqState.subjectQueue[0]) || CORE_SUBJECTS[0];
+    const q = pickBossQuestion(bqState.chapter, targetSubj);
     const maxSec = getBossQuestionMaxTime(q);
     bqState.question = q;
     bqState.locked = false;
     bqState.maxTime = maxSec;
     bqState.timeLeft = maxSec;
+    renderBossSubjectShields();
 
     const subjLabel = SUBJECT_LABELS[q.subject] || q.subject;
     el.bqQuestionTopic.textContent = `${subjLabel} · ${q.topic}`;
@@ -1529,10 +1627,21 @@
     const isCorrect = selectedIndex === q.answer;
     el.bqOpts.forEach((btn) => { btn.disabled = true; });
 
+    const subjKey = q.subject && state.statsBySubject[q.subject] ? q.subject : null;
+    if (subjKey) state.statsBySubject[subjKey].total += 1;
+
     if (isCorrect) {
       el.bqOpts[selectedIndex].classList.add('correct');
-      bqState.bossHp -= 1;
+      if (subjKey) state.statsBySubject[subjKey].right += 1;
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
+      if (!Array.isArray(bqState.subjectQueue)) bqState.subjectQueue = [];
+      if (!Array.isArray(bqState.clearedSubjects)) bqState.clearedSubjects = [];
+      const qSubjIdx = bqState.subjectQueue.indexOf(q.subject);
+      if (qSubjIdx !== -1) bqState.subjectQueue.splice(qSubjIdx, 1);
+      if (q.subject && !bqState.clearedSubjects.includes(q.subject)) {
+        bqState.clearedSubjects.push(q.subject);
+      }
+      bqState.bossHp = bqState.subjectQueue.length;
       renderBossQuizHud();
 
       if (bqState.bossHp <= 0) {
@@ -1563,7 +1672,7 @@
 
         el.bqFeedback.className = 'quiz-feedback success';
         el.bqFeedback.innerHTML = `
-          <span>🏆 恭喜擊敗「${ch.bossName}」！${firstClear ? '連同通關大獎 ' : ''}獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
+          <span>🏆 四科全破！恭喜擊敗「${ch.bossName}」！${firstClear ? '連同通關大獎 ' : ''}獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
           <button id="btn-bq-finish" type="button" class="btn btn-green btn-sm">🎉 完成試煉！</button>
         `;
         el.bqFeedback.classList.remove('hidden');
@@ -1575,7 +1684,7 @@
       saveState();
       renderHeader();
       el.bqFeedback.className = 'quiz-feedback success';
-      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>💥 命中魔王！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} HP！${q.hint ? `💡 ${escapeHtml(q.hint)}` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>💥 擊破「${FULL_SUBJ_NAMES[q.subject] || ''}」護盾！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} 盾！${q.hint ? `💡 ${escapeHtml(q.hint)}` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       clearBossQuizTimer();
       bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), q.hint ? 1600 : 850);
@@ -1583,8 +1692,12 @@
       if (selectedIndex >= 0 && el.bqOpts[selectedIndex]) {
         el.bqOpts[selectedIndex].classList.add('wrong');
       }
+      if (Array.isArray(bqState.subjectQueue) && bqState.subjectQueue.length > 1) {
+        bqState.subjectQueue.push(bqState.subjectQueue.shift());
+      }
       window.GameAudio.playHurt();
       bqState.heroHearts -= 1;
+      saveState();
       renderBossQuizHud();
 
       if (bqState.heroHearts <= 0) {
@@ -1602,7 +1715,7 @@
       }
 
       el.bqFeedback.className = 'quiz-feedback sortie';
-      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王閃避成功！'}💡 貼士：${escapeHtml(q.hint || '')}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
+      el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王護盾未破！'}「${FULL_SUBJ_NAMES[q.subject] || ''}」稍後會再考一題！💡 貼士：${escapeHtml(q.hint || '')}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       clearBossQuizTimer();
       bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), 1800);
@@ -1623,25 +1736,29 @@
       showToast(`🔒 請先解鎖「${ch.title}」！`);
       return;
     }
-    const ansOk = (state.totalAnsweredRight || 0) >= ch.targetAnswers;
+    const prog = getChapterSubjectProgress(ch);
     const metOk = (state.bestMeters || 0) >= ch.targetMeters;
-    if ((!ansOk || !metOk) && !(state.bossQuizCleared || {})[ch.id]) {
-      showToast(`🏰 需先達成跑步及答題目標（📝 ${Math.min(state.totalAnsweredRight || 0, ch.targetAnswers)}/${ch.targetAnswers} · 🏃 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m），達標後會亮燈提示挑戰「${ch.bossName}」！`);
+    if ((!prog.allOk || !metOk) && !(state.bossQuizCleared || {})[ch.id]) {
+      showToast(`🏰 挑戰「${ch.bossName}」唔可以偏科！四科需各答啱 ${prog.perTarget} 題（${prog.allOk ? '已達標 ✅' : prog.missingText}）及遠征 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m！`);
       return;
     }
     clearBossQuizTimer();
+    const deck = shuffleList(CORE_SUBJECTS);
     bqState = {
       active: true,
       chapter: ch,
-      bossHp: ch.quizHits,
-      bossMaxHp: ch.quizHits,
+      bossHp: deck.length,
+      bossMaxHp: deck.length,
       heroHearts: 3,
       timerId: null,
       nextTimerId: null,
-      timeLeft: 15,
+      timeLeft: 35,
+      maxTime: 35,
       locked: false,
       question: null,
-      usedIds: []
+      usedIds: [],
+      subjectQueue: deck,
+      clearedSubjects: []
     };
     renderBossQuizHud();
     el.bossQuizModal.classList.remove('hidden');
