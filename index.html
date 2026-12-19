@@ -46,6 +46,9 @@
           <button id="btn-open-bestiary" type="button" class="btn btn-sm icon-top-btn" aria-label="圖鑑與成就">
             🏆<span class="top-btn-lbl"> 成就</span><span id="bestiary-dot" class="red-dot hidden"></span>
           </button>
+          <button id="btn-fullscreen" type="button" class="btn btn-sm icon-top-btn" aria-label="開啟或退出全螢幕" aria-pressed="false" title="開啟全螢幕">
+            ⛶<span class="top-btn-lbl"> 全屏</span>
+          </button>
           <button id="btn-open-more" type="button" class="btn btn-sm icon-top-btn" aria-label="更多功能與轉班">
             ⚙️<span class="top-btn-lbl"> 更多</span>
           </button>
@@ -437,11 +440,14 @@
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
-        <span id="bq-question-topic" class="topic-tag">🔢 數學決戰</span>
-        <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
+        <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+          <span id="bq-question-topic" class="topic-tag">🔢 數學決戰</span>
+          <span id="bq-question-stars" class="stars-pill">⭐ 初階</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button id="btn-bq-speak" type="button" class="btn-speak-inline bq-speak-btn" aria-label="朗讀魔王題目" title="朗讀魔王題目">🔊 讀題</button>
-          <span id="bq-timer-text" style="color:var(--coral);">⏱️ 15 秒</span>
+          <span id="bq-timer-text" style="color:var(--coral);">⏱️ 35 秒</span>
         </div>
       </div>
       <div class="timer-track">
@@ -500,6 +506,7 @@
       </div>
       <div class="more-menu-grid">
         <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
+        <button id="btn-more-fullscreen" type="button" class="btn">⛶ 開啟全螢幕模式</button>
         <button id="btn-open-map" type="button" class="btn">🗺️ 六大世界章節地圖</button>
         <button id="btn-more-rename" type="button" class="btn btn-amber">✏️ 更改勇者名字 / 炫耀海報</button>
         <button id="btn-open-tutorial" type="button" class="btn btn-primary">🎬 動畫玩法教學</button>

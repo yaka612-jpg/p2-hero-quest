@@ -1731,17 +1731,17 @@ body.runner-active .hero-header .exp-row {
     gap: 4px;
   }
   .brand-group {
-    gap: 7px;
+    gap: 6px;
   }
   .hero-avatar-box {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 12px;
     border-width: 2px;
     box-shadow: 0 2px 0 #d97706;
   }
   .brand-title-wrap h1 {
-    font-size: 1.1rem;
+    font-size: 1.04rem;
     line-height: 1.15;
   }
   .hero-rank-row {
@@ -1758,11 +1758,11 @@ body.runner-active .hero-header .exp-row {
     display: none;
   }
   .header-top-right {
-    gap: 4px;
+    gap: 3px;
   }
   .header-top-right .icon-top-btn {
-    padding: 4px 7px;
-    font-size: 0.94rem;
+    padding: 4px 6px;
+    font-size: 0.92rem;
     border-width: 2px;
     box-shadow: 0 2px 0 rgba(15, 23, 42, 0.18);
   }

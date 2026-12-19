@@ -50,6 +50,9 @@
           <button id="btn-open-daily" type="button" class="btn btn-sm icon-top-btn" aria-label="每日任務">
             📅<span class="top-btn-lbl"> 任務</span><span id="daily-dot" class="red-dot hidden"></span>
           </button>
+          <button id="btn-fullscreen" type="button" class="btn btn-sm icon-top-btn" aria-label="開啟或退出全螢幕" aria-pressed="false" title="開啟全螢幕">
+            ⛶<span class="top-btn-lbl"> 全屏</span>
+          </button>
           <button id="btn-open-more" type="button" class="btn btn-sm icon-top-btn" aria-label="更多功能與轉班">
             ⚙️<span class="top-btn-lbl"> 更多</span>
           </button>
@@ -552,11 +555,14 @@
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
-        <span id="bq-question-topic" class="topic-tag">🔢 數學破盾戰</span>
-        <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;font-size:0.82rem;font-weight:800;">
+        <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+          <span id="bq-question-topic" class="topic-tag">🔢 數學破盾戰</span>
+          <span id="bq-question-stars" class="stars-pill">⭐ 基礎固本</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button id="btn-bq-speak" type="button" class="btn-speak-inline no-float" aria-label="朗讀魔神戰題目" title="朗讀題目">🔊 讀題</button>
-          <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 35 秒</span>
+          <span id="bq-timer-text" style="color:var(--accent-amber);">⏱️ 40 秒</span>
         </div>
       </div>
       <div class="timer-track">
@@ -615,6 +621,7 @@
       </div>
       <div class="more-menu-grid">
         <a id="link-to-p2" href="../" class="btn btn-p2-switch">🌱 切換至小二勇者版</a>
+        <button id="btn-more-fullscreen" type="button" class="btn">⛶ 開啟全螢幕模式</button>
         <button id="btn-more-rename" type="button" class="btn btn-violet">✏️ 更改學員名字 / 炫耀證書</button>
         <button id="btn-open-tutorial" type="button" class="btn btn-cyan">🎬 戰術動畫教學</button>
         <button id="btn-mute" type="button" class="btn" aria-label="開關音效">🔊 音效：開</button>

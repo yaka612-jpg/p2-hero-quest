@@ -481,7 +481,8 @@
     bossMaxHp: 4,
     heroHearts: 3,
     timerId: null,
-    timeLeft: 15,
+    timeLeft: 35,
+    maxTime: 35,
     locked: false,
     question: null,
     usedIds: []
@@ -517,6 +518,7 @@
     btnOpenMap: document.getElementById('btn-open-map'),
 
     btnOpenShowoff: document.getElementById('btn-open-showoff'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
     btnOpenMore: document.getElementById('btn-open-more'),
     btnVoluntaryRun: document.getElementById('btn-voluntary-run'),
     p2SortieLabel: document.getElementById('p2-sortie-label'),
@@ -537,6 +539,7 @@
 
     moreModal: document.getElementById('more-modal'),
     btnCloseMore: document.getElementById('btn-close-more'),
+    btnMoreFullscreen: document.getElementById('btn-more-fullscreen'),
     btnMoreRename: document.getElementById('btn-more-rename'),
     showoffModal: document.getElementById('showoff-modal'),
     btnCloseShowoff: document.getElementById('btn-close-showoff'),
@@ -622,6 +625,7 @@
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
+    bqQuestionStars: document.getElementById('bq-question-stars'),
     btnBqSpeak: document.getElementById('btn-bq-speak'),
     bqTimerText: document.getElementById('bq-timer-text'),
     bqTimerBar: document.getElementById('bq-timer-bar'),
@@ -1452,16 +1456,39 @@
     el.bqBossHpText.textContent = `HP ${Math.max(0, bqState.bossHp)} / ${bqState.bossMaxHp}`;
   }
 
+  const BOSS_TIME_BY_SUBJECT = {
+    math:    { 1: 35, 2: 45, 3: 60 },
+    english: { 1: 30, 2: 40, 3: 50 },
+    chinese: { 1: 25, 2: 35, 3: 45 },
+    gs:      { 1: 25, 2: 32, 3: 40 },
+    custom:  { 1: 25, 2: 32, 3: 40 }
+  };
+
+  function getBossQuestionMaxTime(q) {
+    if (!q) return 35;
+    const stars = q.stars === 3 ? 3 : q.stars === 2 ? 2 : 1;
+    const table = BOSS_TIME_BY_SUBJECT[q.subject] || BOSS_TIME_BY_SUBJECT.gs;
+    const baseSec = table[stars] || 35;
+    const longBonus = String(q.q || '').length >= 36 ? 5 : 0;
+    return baseSec + longBonus;
+  }
+
   function nextBossQuizQuestion() {
     if (!bqState.active) return;
     clearBossQuizTimer();
     const q = pickBossQuestion(bqState.chapter);
+    const maxSec = getBossQuestionMaxTime(q);
     bqState.question = q;
     bqState.locked = false;
-    bqState.timeLeft = 15;
+    bqState.maxTime = maxSec;
+    bqState.timeLeft = maxSec;
 
     const subjLabel = SUBJECT_LABELS[q.subject] || q.subject;
     el.bqQuestionTopic.textContent = `${subjLabel} · ${q.topic}`;
+    if (el.bqQuestionStars) {
+      const s = q.stars === 3 ? 3 : q.stars === 2 ? 2 : 1;
+      el.bqQuestionStars.textContent = s === 3 ? '⭐⭐⭐ 挑戰' : s === 2 ? '⭐⭐ 進階' : '⭐ 初階';
+    }
     el.bqQuestionText.textContent = q.q;
     el.bqFeedback.classList.add('hidden');
     el.bqFeedback.className = 'quiz-feedback hidden';
@@ -1475,7 +1502,7 @@
       btn.querySelector('.option-label').textContent = q.options[idx] || '';
     });
 
-    el.bqTimerText.textContent = '⏱️ 15 秒';
+    el.bqTimerText.textContent = `⏱️ ${maxSec} 秒`;
     el.bqTimerBar.style.width = '100%';
     el.bqTimerBar.classList.remove('urgent');
 
@@ -1484,8 +1511,8 @@
       bqState.timeLeft = Math.max(0, bqState.timeLeft - 0.2);
       const sec = Math.ceil(bqState.timeLeft);
       el.bqTimerText.textContent = `⏱️ ${sec} 秒`;
-      el.bqTimerBar.style.width = `${(bqState.timeLeft / 15) * 100}%`;
-      el.bqTimerBar.classList.toggle('urgent', bqState.timeLeft <= 5);
+      el.bqTimerBar.style.width = `${Math.max(0, (bqState.timeLeft / bqState.maxTime) * 100)}%`;
+      el.bqTimerBar.classList.toggle('urgent', bqState.timeLeft <= 6);
       if (bqState.timeLeft <= 0) {
         handleBossQuizAnswer(-1);
       }
@@ -2643,6 +2670,68 @@
       triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
     }
   }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+
+  function syncFullscreenUI() {
+    const active = Boolean(getFullscreenElement());
+    if (el.btnFullscreen) {
+      el.btnFullscreen.innerHTML = active
+        ? '🗗<span class="top-btn-lbl"> 退出</span>'
+        : '⛶<span class="top-btn-lbl"> 全屏</span>';
+      el.btnFullscreen.classList.toggle('btn-green', active);
+      el.btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.btnFullscreen.title = active ? '退出全螢幕' : '開啟全螢幕';
+    }
+    if (el.btnMoreFullscreen) {
+      el.btnMoreFullscreen.textContent = active ? '🗗 退出全螢幕模式' : '⛶ 開啟全螢幕模式';
+      el.btnMoreFullscreen.classList.toggle('btn-green', active);
+    }
+  }
+
+  function notifyFullscreenUnavailable() {
+    showToast('📲 如瀏覽器限制全螢幕（例如 iPhone Safari），可點選「分享 ⬆️ → 加入主畫面」全螢幕遊玩！');
+  }
+
+  function toggleFullscreen() {
+    try {
+      if (getFullscreenElement()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (!exitFn) return notifyFullscreenUnavailable();
+        const result = exitFn.call(document);
+        if (result && typeof result.catch === 'function') result.catch(notifyFullscreenUnavailable);
+      } else {
+        const root = document.documentElement;
+        const reqFn = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
+        if (!reqFn) return notifyFullscreenUnavailable();
+        const result = reqFn.call(root);
+        if (result && typeof result.catch === 'function') result.catch(notifyFullscreenUnavailable);
+      }
+    } catch (_) {
+      notifyFullscreenUnavailable();
+    }
+  }
+
+  function handleFullscreenChange() {
+    syncFullscreenUI();
+    window.dispatchEvent(new Event('resize'));
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+  }
+
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  if (el.btnFullscreen) {
+    el.btnFullscreen.addEventListener('click', toggleFullscreen);
+  }
+  if (el.btnMoreFullscreen) {
+    el.btnMoreFullscreen.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
+      toggleFullscreen();
+    });
+  }
+  syncFullscreenUI();
 
   if (el.btnOpenMore) {
     el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));

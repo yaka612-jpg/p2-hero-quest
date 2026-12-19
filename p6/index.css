@@ -1706,16 +1706,16 @@ body.runner-active .hero-header .exp-row {
     gap: 4px;
   }
   .brand-group {
-    gap: 7px;
+    gap: 6px;
   }
   .hero-avatar-box {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     box-shadow: 0 2px 0 #0369a1;
   }
   .brand-title-wrap h1 {
-    font-size: 1.06rem;
+    font-size: 0.98rem;
     line-height: 1.15;
   }
   .hero-rank-row {
@@ -1732,11 +1732,11 @@ body.runner-active .hero-header .exp-row {
     display: none;
   }
   .header-top-right {
-    gap: 4px;
+    gap: 3px;
   }
   .header-top-right .icon-top-btn {
-    padding: 4px 7px;
-    font-size: 0.92rem;
+    padding: 4px 5.5px;
+    font-size: 0.88rem;
     box-shadow: 0 2px 0 rgba(15, 23, 42, 0.16);
   }
   .name-edit-pill {
@@ -2098,5 +2098,11 @@ body.runner-active .hero-header .exp-row {
   }
   .modal-card {
     max-width: 760px;
+  }
+}
+
+@media (max-width: 440px) {
+  .title-streak-row #daily-streak-badge {
+    display: none;
   }
 }

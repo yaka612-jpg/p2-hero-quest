@@ -491,6 +491,7 @@
     dailyStreakBadge: document.getElementById('daily-streak-badge'),
     vipStatusBadge: document.getElementById('vip-status-badge'),
     btnOpenShowoff: document.getElementById('btn-open-showoff'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
     btnOpenMore: document.getElementById('btn-open-more'),
     btnLaunchSortie: document.getElementById('btn-launch-sortie'),
     sortieBtnCharge: document.getElementById('sortie-btn-charge'),
@@ -507,6 +508,7 @@
     btnMute: document.getElementById('btn-mute'),
     moreModal: document.getElementById('more-modal'),
     btnCloseMore: document.getElementById('btn-close-more'),
+    btnMoreFullscreen: document.getElementById('btn-more-fullscreen'),
     btnMoreRename: document.getElementById('btn-more-rename'),
     btnOpenReset: document.getElementById('btn-open-reset'),
     resetModal: document.getElementById('reset-modal'),
@@ -679,6 +681,7 @@
     bqBossHpBar: document.getElementById('bq-boss-hp-bar'),
     bqBossHpText: document.getElementById('bq-boss-hp-text'),
     bqQuestionTopic: document.getElementById('bq-question-topic'),
+    bqQuestionStars: document.getElementById('bq-question-stars'),
     btnBqSpeak: document.getElementById('btn-bq-speak'),
     bqTimerText: document.getElementById('bq-timer-text'),
     bqTimerBar: document.getElementById('bq-timer-bar'),
@@ -1049,9 +1052,36 @@
     return chosen;
   }
 
+  const QUIZ_TIME_BY_SUBJECT = {
+    math:    { 1: 35, 2: 45, 3: 55 },
+    english: { 1: 30, 2: 40, 3: 50 },
+    chinese: { 1: 28, 2: 35, 3: 45 },
+    gs:      { 1: 25, 2: 32, 3: 40 },
+    custom:  { 1: 25, 2: 32, 3: 40 }
+  };
+
+  const BOSS_TIME_BY_SUBJECT = {
+    math:    { 1: 40, 2: 55, 3: 70 },
+    english: { 1: 35, 2: 45, 3: 55 },
+    chinese: { 1: 30, 2: 40, 3: 50 },
+    gs:      { 1: 28, 2: 35, 3: 45 },
+    custom:  { 1: 28, 2: 35, 3: 45 }
+  };
+
   function getQuestionMaxTime(q) {
     if (!q) return 35;
-    return q.subject === 'math' || (q.stars || 1) >= 3 ? 45 : 35;
+    const stars = q.stars === 3 ? 3 : q.stars === 2 ? 2 : 1;
+    const table = QUIZ_TIME_BY_SUBJECT[q.subject] || QUIZ_TIME_BY_SUBJECT.gs;
+    const longBonus = String(q.q || '').length >= 42 ? 5 : 0;
+    return (table[stars] || 35) + longBonus;
+  }
+
+  function getBossQuestionMaxTime(q) {
+    if (!q) return 40;
+    const stars = q.stars === 3 ? 3 : q.stars === 2 ? 2 : 1;
+    const table = BOSS_TIME_BY_SUBJECT[q.subject] || BOSS_TIME_BY_SUBJECT.gs;
+    const longBonus = String(q.q || '').length >= 42 ? 5 : 0;
+    return (table[stars] || 40) + longBonus;
   }
 
   function startSpeedTimer() {
@@ -1523,7 +1553,7 @@
     bqState.question = q;
     bqState.usedIds.push(q.id);
 
-    const maxSec = getQuestionMaxTime(q);
+    const maxSec = getBossQuestionMaxTime(q);
     bqState.maxTime = maxSec;
     bqState.timeLeft = maxSec;
 
@@ -1531,8 +1561,13 @@
     el.bqBossHpBar.style.width = `${Math.round((bqState.bossHp / bqState.bossMaxHp) * 100)}%`;
     el.bqBossHpText.textContent = `SHIELD ${bqState.bossHp} / ${bqState.bossMaxHp}`;
     el.bqQuestionTopic.textContent = `${SUBJECT_LABELS[q.subject]} · ${q.topic}`;
+    if (el.bqQuestionStars) {
+      const starNames = { 1: '⭐ 基礎固本', 2: '⭐⭐ 呈分實戰', 3: '⭐⭐⭐ Band 1' };
+      el.bqQuestionStars.textContent = starNames[q.stars || 1] || starNames[1];
+    }
     el.bqTimerText.textContent = `⏱️ ${maxSec} 秒`;
     el.bqTimerBar.style.width = '100%';
+    el.bqTimerBar.classList.remove('urgent');
     el.bqQuestionText.textContent = q.q;
     el.bqOptBtns.forEach((btn, i) => {
       btn.disabled = false;
@@ -1545,6 +1580,7 @@
       bqState.timeLeft -= 0.25;
       el.bqTimerText.textContent = `⏱️ ${Math.ceil(Math.max(0, bqState.timeLeft))} 秒`;
       el.bqTimerBar.style.width = `${Math.max(0, Math.round((bqState.timeLeft / bqState.maxTime) * 100))}%`;
+      el.bqTimerBar.classList.toggle('urgent', bqState.timeLeft <= 7);
       if (bqState.timeLeft <= 0) handleBossAnswer(-1);
     }, 250);
   }
@@ -2634,6 +2670,68 @@
       triggerDownload(el.showoffCanvas.toDataURL('image/png'), false);
     }
   }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+
+  function syncFullscreenUI() {
+    const active = Boolean(getFullscreenElement());
+    if (el.btnFullscreen) {
+      el.btnFullscreen.innerHTML = active
+        ? '🗗<span class="top-btn-lbl"> 退出</span>'
+        : '⛶<span class="top-btn-lbl"> 全屏</span>';
+      el.btnFullscreen.classList.toggle('btn-green', active);
+      el.btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.btnFullscreen.title = active ? '退出全螢幕' : '開啟全螢幕';
+    }
+    if (el.btnMoreFullscreen) {
+      el.btnMoreFullscreen.textContent = active ? '🗗 退出全螢幕模式' : '⛶ 開啟全螢幕模式';
+      el.btnMoreFullscreen.classList.toggle('btn-green', active);
+    }
+  }
+
+  function notifyFullscreenUnavailable() {
+    showToast('📲 如瀏覽器限制全螢幕（例如 iPhone Safari），可點選「分享 ⬆️ → 加入主畫面」全螢幕遊玩！');
+  }
+
+  function toggleFullscreen() {
+    try {
+      if (getFullscreenElement()) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (!exitFn) return notifyFullscreenUnavailable();
+        const result = exitFn.call(document);
+        if (result && typeof result.catch === 'function') result.catch(notifyFullscreenUnavailable);
+      } else {
+        const root = document.documentElement;
+        const reqFn = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
+        if (!reqFn) return notifyFullscreenUnavailable();
+        const result = reqFn.call(root);
+        if (result && typeof result.catch === 'function') result.catch(notifyFullscreenUnavailable);
+      }
+    } catch (_) {
+      notifyFullscreenUnavailable();
+    }
+  }
+
+  function handleFullscreenChange() {
+    syncFullscreenUI();
+    window.dispatchEvent(new Event('resize'));
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+  }
+
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  if (el.btnFullscreen) {
+    el.btnFullscreen.addEventListener('click', toggleFullscreen);
+  }
+  if (el.btnMoreFullscreen) {
+    el.btnMoreFullscreen.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
+      toggleFullscreen();
+    });
+  }
+  syncFullscreenUI();
 
   if (el.btnOpenMore) {
     el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));
