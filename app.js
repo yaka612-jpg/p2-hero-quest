@@ -16,6 +16,8 @@
     english: '🔤 English',
     math: '🔢 數學',
     gs: '🌍 常識',
+    humanities: '🏛️ 人文',
+    science: '🔬 科學',
     custom: '⭐ 家長自訂'
   };
 
@@ -352,12 +354,15 @@
       chaptersClaimed: [],
       achievementsClaimed: [],
       difficultyMode: 'auto',
+      examMode: Boolean(window.P2_EXAM_PACK),
       tutorialSeen: false,
       statsBySubject: {
         chinese: { right: 0, total: 0 },
         english: { right: 0, total: 0 },
         math: { right: 0, total: 0 },
-        gs: { right: 0, total: 0 }
+        gs: { right: 0, total: 0 },
+        humanities: { right: 0, total: 0 },
+        science: { right: 0, total: 0 }
       },
       weaknessLog: [],
       reviewDeckIds: [],
@@ -423,6 +428,13 @@
     if (!Array.isArray(st.dynamicReviewQuestions)) st.dynamicReviewQuestions = [];
     if (!st.selectedStartChapter || st.selectedStartChapter < 1) st.selectedStartChapter = 1;
     if (!st.difficultyMode) st.difficultyMode = 'auto';
+    if (typeof st.examMode !== 'boolean') st.examMode = Boolean(window.P2_EXAM_PACK);
+    if (!st.statsBySubject || typeof st.statsBySubject !== 'object') st.statsBySubject = {};
+    ['chinese', 'english', 'math', 'gs', 'humanities', 'science'].forEach((k) => {
+      if (!st.statsBySubject[k] || typeof st.statsBySubject[k] !== 'object') {
+        st.statsBySubject[k] = { right: 0, total: 0 };
+      }
+    });
     if (typeof st.totalAnsweredRight !== 'number') {
       const sum = Object.values(st.statsBySubject || {}).reduce((acc, s) => acc + ((s && s.right) || 0), 0);
       st.totalAnsweredRight = sum;
@@ -548,6 +560,7 @@
 
     moreModal: document.getElementById('more-modal'),
     btnCloseMore: document.getElementById('btn-close-more'),
+    btnMoreExamMode: document.getElementById('btn-more-exam-mode'),
     btnMoreFullscreen: document.getElementById('btn-more-fullscreen'),
     btnMoreRename: document.getElementById('btn-more-rename'),
     showoffModal: document.getElementById('showoff-modal'),
@@ -560,7 +573,14 @@
 
     quizScreen: document.getElementById('quiz-screen'),
     runnerScreen: document.getElementById('runner-screen'),
+    examModeBar: document.getElementById('exam-mode-bar'),
+    examModeLabel: document.getElementById('exam-mode-label'),
+    btnToggleExamMode: document.getElementById('btn-toggle-exam-mode'),
+    subjectStrip: document.getElementById('subject-strip'),
     subjectTabs: Array.from(document.querySelectorAll('.subject-tab')),
+    subjectGsTab: document.getElementById('subject-filter-gs'),
+    subjectHumanitiesTab: document.getElementById('subject-filter-humanities'),
+    subjectScienceTab: document.getElementById('subject-filter-science'),
     subjectWeaknessTab: document.getElementById('subject-filter-weakness'),
     weaknessCountPill: document.getElementById('weakness-count-pill'),
     weaknessModeBanner: document.getElementById('weakness-mode-banner'),
@@ -752,10 +772,19 @@
     return `劍技：基礎近戰斬擊（Lv.2 解鎖劍氣波！）${petText}`;
   }
 
-  // ==================== Campaign Chapters (4-Subject Anti-Bias Balance) ====================
+  // ==================== Campaign Chapters (4/5-Subject Anti-Bias Balance) ====================
   const CORE_SUBJECTS = ['chinese', 'english', 'math', 'gs'];
-  const SHORT_SUBJ_NAMES = { chinese: '中', english: '英', math: '數', gs: '常' };
-  const FULL_SUBJ_NAMES = { chinese: '中文', english: '英文', math: '數學', gs: '常識' };
+  const EXAM_CORE_SUBJECTS = ['chinese', 'english', 'math', 'humanities', 'science'];
+  const SHORT_SUBJ_NAMES = { chinese: '中', english: '英', math: '數', gs: '常', humanities: '人', science: '科' };
+  const FULL_SUBJ_NAMES = { chinese: '中文', english: '英文', math: '數學', gs: '常識', humanities: '人文', science: '科學' };
+
+  function isExamModeActive() {
+    return Boolean(window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions) && state.examMode);
+  }
+
+  function getActiveCoreSubjects() {
+    return isExamModeActive() ? EXAM_CORE_SUBJECTS : CORE_SUBJECTS;
+  }
 
   function shuffleList(arr) {
     const copy = arr.slice();
@@ -769,11 +798,12 @@
   }
 
   function getChapterSubjectProgress(ch) {
+    const activeSubjects = getActiveCoreSubjects();
     const perTarget = (ch && ch.perSubjectTarget) || Math.max(1, Math.ceil(((ch && ch.targetAnswers) || 8) / 4));
     const counts = {};
     const missing = [];
     let cappedSum = 0;
-    CORE_SUBJECTS.forEach((s) => {
+    activeSubjects.forEach((s) => {
       const right = ((state.statsBySubject && state.statsBySubject[s] && state.statsBySubject[s].right) || 0);
       counts[s] = right;
       cappedSum += Math.min(perTarget, right);
@@ -782,18 +812,20 @@
       }
     });
     return {
+      subjects: activeSubjects,
+      subjectCountLabel: activeSubjects.length === 5 ? '五科' : '四科',
       perTarget,
       counts,
       cappedSum,
-      totalTarget: perTarget * 4,
+      totalTarget: perTarget * activeSubjects.length,
       allOk: missing.length === 0,
       missingText: missing.join('、')
     };
   }
 
   function formatChapterAnsPill(ch, prog) {
-    if (prog.allOk) return '📝 四科達標 ✅';
-    const parts = CORE_SUBJECTS.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
+    if (prog.allOk) return `📝 ${prog.subjectCountLabel}達標 ✅`;
+    const parts = prog.subjects.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
     return `📝 ${parts} (各${prog.perTarget})`;
   }
 
@@ -930,7 +962,11 @@
     el.heroWeaponTier.textContent = getWeaponTierLabel(state.level);
     el.btnDifficultyMode.textContent = getDifficultyButtonLabel();
 
-    const totalQCount = (window.P2_QUESTIONS || []).length + (state.customQuestions || []).length;
+    const examActive = isExamModeActive();
+    const baseQCount = examActive
+      ? (window.P2_EXAM_PACK.questions || []).length
+      : (window.P2_QUESTIONS || []).length;
+    const totalQCount = baseQCount + (state.customQuestions || []).length;
     el.questionCountBadge.textContent = String(totalQCount);
 
     const weakCount = (state.reviewDeckIds || []).length;
@@ -949,7 +985,36 @@
       thunderSwordEquipped: state.vipActive
     });
 
+    syncExamModeUI();
     renderChapterBanner();
+  }
+
+  function syncExamModeUI() {
+    const hasPack = Boolean(window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions));
+    const examOn = isExamModeActive();
+    if (el.examModeBar) {
+      el.examModeBar.classList.toggle('hidden', !hasPack);
+      el.examModeBar.classList.toggle('exam-inactive', !examOn);
+    }
+    if (el.examModeLabel) {
+      el.examModeLabel.textContent = examOn
+        ? `📝 1月考試特訓（${window.P2_EXAM_PACK.examDates || '7/1–12/1'} · 五科全齊）`
+        : '🌟 一般題庫模式（可隨時開啟 1月考試特訓）';
+    }
+    if (el.btnToggleExamMode) {
+      el.btnToggleExamMode.textContent = examOn ? '切回一般題庫' : '📝 開啟考試特訓';
+      el.btnToggleExamMode.classList.toggle('btn-amber', examOn);
+      el.btnToggleExamMode.classList.toggle('btn-primary', !examOn);
+    }
+    if (el.btnMoreExamMode) {
+      el.btnMoreExamMode.classList.toggle('hidden', !hasPack);
+      el.btnMoreExamMode.textContent = examOn ? '📝 1月考試特訓：開（按此切回一般題庫）' : '📝 開啟 1月考試特訓（五科範圍）';
+      el.btnMoreExamMode.classList.toggle('btn-amber', examOn);
+    }
+    if (el.subjectGsTab) el.subjectGsTab.classList.toggle('hidden', examOn);
+    if (el.subjectHumanitiesTab) el.subjectHumanitiesTab.classList.toggle('hidden', !examOn);
+    if (el.subjectScienceTab) el.subjectScienceTab.classList.toggle('hidden', !examOn);
+    if (el.subjectStrip) el.subjectStrip.classList.toggle('exam-5subj', examOn);
   }
 
   function showToast(msg) {
@@ -962,7 +1027,11 @@
   }
 
   function getAllQuestions() {
+    const examList = (window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions))
+      ? window.P2_EXAM_PACK.questions
+      : [];
     return (window.P2_QUESTIONS || [])
+      .concat(examList)
       .concat(state.customQuestions || [])
       .concat(state.dynamicReviewQuestions || []);
   }
@@ -994,6 +1063,13 @@
       updateSubjectTabUI();
     }
 
+    const examOn = isExamModeActive();
+    const activeCore = getActiveCoreSubjects();
+    if (activeSubject !== 'all' && !activeCore.includes(activeSubject)) {
+      activeSubject = 'all';
+      updateSubjectTabUI();
+    }
+
     const fixedStar = state.difficultyMode === '1' ? 1 : state.difficultyMode === '2' ? 2 : state.difficultyMode === '3' ? 3 : null;
     const desiredStar = fixedStar || pickTargetStarsForAuto();
 
@@ -1001,8 +1077,8 @@
     if (activeSubject === 'all') {
       const frontier = getFrontierChapter();
       const prog = getChapterSubjectProgress(frontier);
-      const underQuota = CORE_SUBJECTS.filter((s) => prog.counts[s] < prog.perTarget);
-      let subjPool = underQuota.length > 0 ? underQuota : CORE_SUBJECTS;
+      const underQuota = activeCore.filter((s) => prog.counts[s] < prog.perTarget);
+      let subjPool = underQuota.length > 0 ? underQuota : activeCore;
       const lastSubj = currentQuestion && currentQuestion.subject;
       if (lastSubj && subjPool.length > 1) {
         const alt = subjPool.filter((s) => s !== lastSubj);
@@ -1011,15 +1087,22 @@
       chosenSubj = subjPool[Math.floor(Math.random() * subjPool.length)];
     }
 
-    // ~35% chance to draw fresh infinite procedural question strictly for math / english
-    if (window.P2QuestionGenerator && (chosenSubj === 'math' || chosenSubj === 'english')) {
+    if (examOn) {
+      // In Exam Mode: dynamic questions strictly come from the exam-scoped math generator (Time Interval & Multiplication)
+      if (chosenSubj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < 0.35) {
+        const dyn = window.P2_EXAM_PACK.generate('math', desiredStar);
+        if (dyn && dyn.subject === 'math') return dyn;
+      }
+    } else if (window.P2QuestionGenerator && (chosenSubj === 'math' || chosenSubj === 'english')) {
+      // ~35% chance to draw fresh infinite procedural question strictly for math / english
       if (Math.random() < 0.35) {
         const dyn = window.P2QuestionGenerator.generate(chosenSubj, desiredStar);
         if (dyn && dyn.subject === chosenSubj) return dyn;
       }
     }
 
-    const allStatic = (window.P2_QUESTIONS || []).concat(state.customQuestions || []);
+    const baseList = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const allStatic = examOn ? baseList : baseList.concat(state.customQuestions || []);
     let pool = allStatic.filter((q) => q.subject === chosenSubj);
     if (pool.length === 0) pool = allStatic;
     const starred = pool.filter((q) => (q.stars || 1) === desiredStar);
@@ -1412,16 +1495,17 @@
         actionsHtml = `${startBtn} ${duelBtn} ${claimBtn}`;
       }
 
+      const mapSubjParts = prog.subjects.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
       const mapSubjText = ansOk
-        ? `四科各 ${prog.perTarget} 題 ✅`
-        : `四科各 ${prog.perTarget} 題（中${Math.min(prog.perTarget, prog.counts.chinese)}·英${Math.min(prog.perTarget, prog.counts.english)}·數${Math.min(prog.perTarget, prog.counts.math)}·常${Math.min(prog.perTarget, prog.counts.gs)}）`;
+        ? `${prog.subjectCountLabel}各 ${prog.perTarget} 題 ✅`
+        : `${prog.subjectCountLabel}各 ${prog.perTarget} 題（${mapSubjParts}）`;
 
       card.innerHTML = `
         <div class="role-card-top">
           <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked)}</div>
           <div>
             <div class="shop-item-title">${ch.title}</div>
-            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m · 魔王四科 4 盾</div>
+            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m · 魔王${prog.subjectCountLabel} ${prog.subjects.length} 盾</div>
           </div>
         </div>
         <div class="chapter-goal-list">
@@ -1500,18 +1584,26 @@
   }
 
   function pickBossQuestion(ch, targetSubject) {
-    const subj = CORE_SUBJECTS.includes(targetSubject) ? targetSubject : CORE_SUBJECTS[0];
-    if ((subj === 'math' || subj === 'english') && window.P2QuestionGenerator && Math.random() < 0.35) {
+    const examOn = isExamModeActive();
+    const activeCore = getActiveCoreSubjects();
+    const subj = activeCore.includes(targetSubject) ? targetSubject : activeCore[0];
+    if (examOn) {
+      if (subj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < 0.35) {
+        const dyn = window.P2_EXAM_PACK.generate('math', ch.quizStars);
+        if (dyn && dyn.subject === 'math') return dyn;
+      }
+    } else if ((subj === 'math' || subj === 'english') && window.P2QuestionGenerator && Math.random() < 0.35) {
       const dyn = window.P2QuestionGenerator.generate(subj, ch.quizStars);
       if (dyn && dyn.subject === subj) return dyn;
     }
-    const subjPool = (window.P2_QUESTIONS || []).filter((q) => q.subject === subj && (q.stars || 1) <= ch.quizStars);
-    const basePool = subjPool.length > 0 ? subjPool : (window.P2_QUESTIONS || []).filter((q) => q.subject === subj);
+    const sourceBank = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const subjPool = sourceBank.filter((q) => q.subject === subj && (q.stars || 1) <= ch.quizStars);
+    const basePool = subjPool.length > 0 ? subjPool : sourceBank.filter((q) => q.subject === subj);
     const minStar = Math.max(1, (ch.quizStars || 1) - 1);
     const freshHigh = basePool.filter((q) => (q.stars || 1) >= minStar && !bqState.usedIds.includes(q.id));
     const fresh = basePool.filter((q) => !bqState.usedIds.includes(q.id));
     const list = freshHigh.length > 0 ? freshHigh : fresh.length > 0 ? fresh : basePool;
-    const chosen = list[Math.floor(Math.random() * list.length)] || (window.P2_QUESTIONS || [])[0];
+    const chosen = list[Math.floor(Math.random() * list.length)] || sourceBank[0];
     if (chosen && chosen.id) bqState.usedIds.push(chosen.id);
     return chosen;
   }
@@ -1520,8 +1612,9 @@
     if (!el.bqSubjectShields) return;
     const cleared = bqState.clearedSubjects || [];
     const currentSubj = bqState.question && bqState.bossHp > 0 ? bqState.question.subject : null;
-    el.bqSubjectShields.innerHTML = CORE_SUBJECTS.map((s) => {
-      const name = SHORT_SUBJ_NAMES[s];
+    const shieldSubjects = (bqState.allSubjects && bqState.allSubjects.length > 0) ? bqState.allSubjects : getActiveCoreSubjects();
+    el.bqSubjectShields.innerHTML = shieldSubjects.map((s) => {
+      const name = SHORT_SUBJ_NAMES[s] || s;
       if (cleared.includes(s)) {
         return `<span class="bq-shield-pill cleared">✅${name}</span>`;
       }
@@ -1537,7 +1630,7 @@
     if (!ch) return;
     const role = getActiveRole();
     const petInfo = getActivePet();
-    el.bqTitle.textContent = `🏰 第 ${ch.id} 章魔王問答決戰`;
+    el.bqTitle.textContent = isExamModeActive() ? `📝 第 ${ch.id} 章 1月考試魔王戰` : `🏰 第 ${ch.id} 章魔王問答決戰`;
     el.bqHeroSvg.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 52, {
       level: state.level,
       vipActive: state.vipActive,
@@ -1553,11 +1646,13 @@
   }
 
   const BOSS_TIME_BY_SUBJECT = {
-    math:    { 1: 35, 2: 45, 3: 60 },
-    english: { 1: 30, 2: 40, 3: 50 },
-    chinese: { 1: 25, 2: 35, 3: 45 },
-    gs:      { 1: 25, 2: 32, 3: 40 },
-    custom:  { 1: 25, 2: 32, 3: 40 }
+    math:       { 1: 35, 2: 45, 3: 60 },
+    english:    { 1: 30, 2: 40, 3: 50 },
+    chinese:    { 1: 25, 2: 35, 3: 45 },
+    gs:         { 1: 25, 2: 32, 3: 40 },
+    humanities: { 1: 25, 2: 32, 3: 40 },
+    science:    { 1: 25, 2: 32, 3: 40 },
+    custom:     { 1: 25, 2: 32, 3: 40 }
   };
 
   function getBossQuestionMaxTime(q) {
@@ -1670,9 +1765,10 @@
         saveState();
         renderHeader();
 
+        const subjCountTxt = (bqState.allSubjects && bqState.allSubjects.length === 5) ? '五科' : '四科';
         el.bqFeedback.className = 'quiz-feedback success';
         el.bqFeedback.innerHTML = `
-          <span>🏆 四科全破！恭喜擊敗「${ch.bossName}」！${firstClear ? '連同通關大獎 ' : ''}獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
+          <span>🏆 ${subjCountTxt}全破！恭喜擊敗「${ch.bossName}」！${firstClear ? '連同通關大獎 ' : ''}獲得 +${winCoins} 💰、+${winExp} EXP${leveledUp ? `（升到 Lv.${state.level}！）` : '！'}</span>
           <button id="btn-bq-finish" type="button" class="btn btn-green btn-sm">🎉 完成試煉！</button>
         `;
         el.bqFeedback.classList.remove('hidden');
@@ -1739,11 +1835,12 @@
     const prog = getChapterSubjectProgress(ch);
     const metOk = (state.bestMeters || 0) >= ch.targetMeters;
     if ((!prog.allOk || !metOk) && !(state.bossQuizCleared || {})[ch.id]) {
-      showToast(`🏰 挑戰「${ch.bossName}」唔可以偏科！四科需各答啱 ${prog.perTarget} 題（${prog.allOk ? '已達標 ✅' : prog.missingText}）及遠征 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m！`);
+      showToast(`🏰 挑戰「${ch.bossName}」唔可以偏科！${prog.subjectCountLabel}需各答啱 ${prog.perTarget} 題（${prog.allOk ? '已達標 ✅' : prog.missingText}）及遠征 ${Math.min(state.bestMeters || 0, ch.targetMeters)}/${ch.targetMeters}m！`);
       return;
     }
     clearBossQuizTimer();
-    const deck = shuffleList(CORE_SUBJECTS);
+    const activeCore = getActiveCoreSubjects();
+    const deck = shuffleList(activeCore);
     bqState = {
       active: true,
       chapter: ch,
@@ -1757,6 +1854,7 @@
       locked: false,
       question: null,
       usedIds: [],
+      allSubjects: activeCore.slice(),
       subjectQueue: deck,
       clearedSubjects: []
     };
@@ -2071,7 +2169,7 @@
       el.vipCodeStatus.classList.add('hidden');
     }
 
-    const keys = ['chinese', 'english', 'math', 'gs'];
+    const keys = getActiveCoreSubjects();
     el.accuracyBars.innerHTML = keys
       .map((k) => {
         const s = state.statsBySubject[k] || { right: 0, total: 0 };
@@ -2605,7 +2703,7 @@
     ctx.fillText(`📅 ${getTodayKey()}  ·  第 ${getFrontierChapter().id} 章冒險中`, 236, 254);
 
     // Compute Accuracy & KPI Cards
-    const subjKeys = ['chinese', 'english', 'math', 'gs'];
+    const subjKeys = getActiveCoreSubjects();
     const totals = subjKeys.reduce(
       (acc, k) => {
         const s = (state.statsBySubject || {})[k] || { right: 0, total: 0 };
@@ -2642,7 +2740,7 @@
       ctx.fillText(k.val, cx + cardW / 2, cy + 74);
     });
 
-    // 4 Subject Progress Panel
+    // 4/5 Subject Progress Panel
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = '#FCD34D';
     ctx.lineWidth = 2.5;
@@ -2650,21 +2748,32 @@
     ctx.fill();
     ctx.stroke();
 
+    const examPoster = isExamModeActive();
     ctx.textAlign = 'left';
     ctx.fillStyle = '#78350F';
     ctx.font = '900 20px "PingFang HK", "Noto Sans TC", sans-serif';
-    ctx.fillText('📊 中・英・數・常 四科成績表現', 56, 452);
+    ctx.fillText(examPoster ? '📝 1月考試特訓 · 五科成績表現' : '📊 中・英・數・常 四科成績表現', 56, 450);
 
-    const subjMeta = [
-      { k: 'chinese', name: '📖 中文', col: '#F59E0B' },
-      { k: 'english', name: '🔤 English', col: '#0EA5E9' },
-      { k: 'math', name: '🔢 數學', col: '#8B5CF6' },
-      { k: 'gs', name: '🌍 常識', col: '#10B981' }
-    ];
+    const subjMeta = examPoster
+      ? [
+          { k: 'chinese', name: '📖 中文', col: '#F59E0B' },
+          { k: 'english', name: '🔤 English', col: '#0EA5E9' },
+          { k: 'math', name: '🔢 數學', col: '#8B5CF6' },
+          { k: 'humanities', name: '🏛️ 人文', col: '#EC4899' },
+          { k: 'science', name: '🔬 科學', col: '#10B981' }
+        ]
+      : [
+          { k: 'chinese', name: '📖 中文', col: '#F59E0B' },
+          { k: 'english', name: '🔤 English', col: '#0EA5E9' },
+          { k: 'math', name: '🔢 數學', col: '#8B5CF6' },
+          { k: 'gs', name: '🌍 常識', col: '#10B981' }
+        ];
+    const rowStep = examPoster ? 32 : 38;
+    const rowStart = examPoster ? 464 : 472;
     subjMeta.forEach((m, i) => {
       const s = (state.statsBySubject || {})[m.k] || { right: 0, total: 0 };
       const pct = s.total > 0 ? Math.round((s.right / s.total) * 100) : 0;
-      const ry = 472 + i * 38;
+      const ry = rowStart + i * rowStep;
       ctx.fillStyle = '#334155';
       ctx.font = '800 16px "PingFang HK", "Noto Sans TC", sans-serif';
       ctx.textAlign = 'left';
@@ -2849,6 +2958,43 @@
     });
   }
   syncFullscreenUI();
+
+  function toggleExamMode() {
+    if (!window.P2_EXAM_PACK || !Array.isArray(window.P2_EXAM_PACK.questions)) return;
+    if (isResting()) {
+      showToast(`🛌 睇緊提示思考中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，倒數完再補答先切換模式！`);
+      return;
+    }
+    if (hasActiveMakeup()) {
+      showToast('💡 請先完成目前呢題補答再切換題庫模式喔！');
+      return;
+    }
+    state.examMode = !isExamModeActive();
+    const activeCore = getActiveCoreSubjects();
+    if (activeSubject !== 'all' && activeSubject !== 'weakness' && activeSubject !== 'custom' && !activeCore.includes(activeSubject)) {
+      activeSubject = 'all';
+    }
+    recentQuestionIds = [];
+    saveState();
+    renderHeader();
+    updateSubjectTabUI();
+    renderQuestion(pickNextQuestion(), false);
+    showToast(
+      state.examMode
+        ? '📝 已開啟「1月考試特訓」！中・英・數・人文・科學五科全面出題！'
+        : '🌟 已切回一般小二題庫（300 題＋無限動態題）！'
+    );
+  }
+
+  if (el.btnToggleExamMode) {
+    el.btnToggleExamMode.addEventListener('click', toggleExamMode);
+  }
+  if (el.btnMoreExamMode) {
+    el.btnMoreExamMode.addEventListener('click', () => {
+      if (el.moreModal) el.moreModal.classList.add('hidden');
+      toggleExamMode();
+    });
+  }
 
   if (el.btnOpenMore) {
     el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));

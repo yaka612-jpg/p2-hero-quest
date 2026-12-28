@@ -2122,17 +2122,77 @@ body.runner-active .hero-header .exp-row {
 
 @media (max-width: 640px) {
   #chapter-prog-ans {
-    font-size: 0.73rem;
-    letter-spacing: -0.02em;
-    padding: 2px 6px;
+    font-size: 0.7rem;
+    letter-spacing: -0.025em;
+    padding: 2px 5px;
   }
   .chapter-prog-row {
     flex-wrap: nowrap;
-    gap: 4px;
+    gap: 3px;
   }
   .chapter-prog-row .chapter-pill {
     white-space: nowrap;
-    font-size: 0.73rem;
-    padding: 2px 6px;
+    font-size: 0.7rem;
+    padding: 2px 5px;
+  }
+}
+
+.exam-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #fef3c7, #ffedd5);
+  border: 2px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.86rem;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #d97706;
+}
+
+.exam-mode-bar.exam-inactive {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #475569;
+  box-shadow: 0 2px 0 #cbd5e1;
+}
+
+.exam-mode-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exam-toggle-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .exam-mode-bar {
+    padding: 3px 7px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    border-width: 1.5px;
+    font-size: 0.75rem;
+    gap: 5px;
+  }
+  .exam-toggle-btn {
+    padding: 2px 7px;
+    font-size: 0.74rem;
+    border-width: 1.5px;
+    box-shadow: 0 1.5px 0 rgba(15, 23, 42, 0.18);
+  }
+  .subject-strip.exam-5subj {
+    gap: 2.5px;
+  }
+  .subject-strip.exam-5subj .subject-tab {
+    padding: 3.5px 4.5px;
+    font-size: 0.71rem;
+    letter-spacing: -0.02em;
   }
 }

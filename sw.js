@@ -1,9 +1,10 @@
-const CACHE_NAME = 'p2-hero-quest-v17';
+const CACHE_NAME = 'p2-hero-quest-v18';
 const ASSETS = [
   './',
   './index.html',
   './index.css',
   './questions.js',
+  './exam_jan2027.js',
   './audio.js',
   './sprites.js',
   './runner.js',
