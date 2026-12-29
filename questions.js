@@ -3100,16 +3100,116 @@ window.P2_QUESTIONS = [
     ],
     answer: 3,
     hint: '理財好習慣：先買必需品（需要），減少衝動買「想要」的東西，並養成儲蓄習慣！'
+  },
+
+  // ==================== 🧩 互動排次序／重組句子題（四科共 8 題）====================
+  {
+    id: 'ord-chi-01',
+    type: 'order',
+    subject: 'chinese',
+    topic: '重組句子',
+    stars: 1,
+    lang: 'zh-HK',
+    q: '🧩 點擊下方詞語卡，重組出一句通順完整的句子：',
+    segments: ['小鳥', '在枝頭上', '愉快地', '唱着歌。'],
+    joiner: '',
+    hint: '按「誰（小鳥）＋ 在哪裏（在枝頭上）＋ 怎樣地（愉快地）＋ 做甚麼（唱着歌。）」排列！'
+  },
+  {
+    id: 'ord-chi-02',
+    type: 'order',
+    subject: 'chinese',
+    topic: '因果複句重組',
+    stars: 2,
+    lang: 'zh-HK',
+    q: '🧩 點擊詞語卡，運用「因為……所以……」重組通順句子：',
+    segments: ['因為今天', '下起大雨，', '所以戶外運動會', '改期舉行。'],
+    joiner: '',
+    hint: '先說原因（因為今天下起大雨），再接結果（所以戶外運動會改期舉行）！'
+  },
+  {
+    id: 'ord-eng-01',
+    type: 'order',
+    subject: 'english',
+    topic: 'Sentence Ordering',
+    stars: 1,
+    lang: 'en-GB',
+    q: '🧩 點擊英文字卡，重組出正確的日常作息句子：',
+    segments: ['Ben', 'goes', 'to school', 'by bus', 'every day.'],
+    joiner: ' ',
+    hint: '英文語序：主語 (Ben) + 動詞 (goes) + 地點 (to school) + 交通方式 (by bus) + 時間 (every day.)！'
+  },
+  {
+    id: 'ord-eng-02',
+    type: 'order',
+    subject: 'english',
+    topic: 'Question Ordering',
+    stars: 2,
+    lang: 'en-GB',
+    q: '🧩 點擊英文字卡，重組出正確的價錢問句：',
+    segments: ['How', 'much', 'is', 'this', 'storybook?'],
+    joiner: ' ',
+    hint: '問價錢固定開頭係 "How much is ...?"！'
+  },
+  {
+    id: 'ord-mat-01',
+    type: 'order',
+    subject: 'math',
+    topic: '三位數大小排列',
+    stars: 1,
+    lang: 'zh-HK',
+    q: '🧩 請把以下四個三位數，由「最小」至「最大」點擊排列：',
+    segments: ['308', '380', '803', '830'],
+    joiner: ' < ',
+    hint: '先比百位（300幾細過800幾），再比十位同個位：308 < 380 < 803 < 830！'
+  },
+  {
+    id: 'ord-mat-02',
+    type: 'order',
+    subject: 'math',
+    topic: '長度單位比較',
+    stars: 2,
+    lang: 'zh-HK',
+    q: '🧩 請把以下四個長度，由「最短」至「最長」點擊排列：',
+    segments: ['8 厘米 (cm)', '50 厘米 (cm)', '1 米 (m)', '3 米 (m)'],
+    joiner: ' < ',
+    hint: '記住 1 米 (m) ＝ 100 厘米 (cm)，所以 8 cm < 50 cm < 1 m < 3 m！'
+  },
+  {
+    id: 'ord-gs-01',
+    type: 'order',
+    subject: 'gs',
+    topic: '蝴蝶成長四階段',
+    stars: 1,
+    lang: 'zh-HK',
+    q: '🧩 請按蝴蝶成長變態的「先後階段」點擊排列：',
+    segments: ['卵', '幼蟲 (毛毛蟲)', '蛹', '成蟲 (蝴蝶)'],
+    joiner: ' → ',
+    hint: '蝴蝶完全變態四階段：卵 → 幼蟲 → 蛹 → 成蟲！'
+  },
+  {
+    id: 'ord-gs-02',
+    type: 'order',
+    subject: 'gs',
+    topic: '正確洗手步驟',
+    stars: 2,
+    lang: 'zh-HK',
+    q: '🧩 請按潔手衞生的「正確先後次序」點擊排列：',
+    segments: ['開水弄濕雙手', '塗上梘液揉搓20秒', '用清水沖洗乾淨', '用抹手紙徹底抹乾'],
+    joiner: ' → ',
+    hint: '先弄濕雙手 → 塗梘液搓足 20 秒 → 清水沖乾淨 → 抹乾雙手！'
   }
 ];
 
-// Assign 3-Star Difficulty to all 300 curated questions (1..25 -> 1★, 26..50 -> 2★, 51..75 -> 3★)
+// Assign 3-Star Difficulty to all curated questions (preserve explicit stars on interactive puzzles)
 (function assignDifficultyStars() {
   const seenPerSubject = { chinese: 0, english: 0, math: 0, gs: 0 };
   window.P2_QUESTIONS.forEach((q) => {
     const idx = seenPerSubject[q.subject] || 0;
     seenPerSubject[q.subject] = idx + 1;
-    q.stars = idx < 25 ? 1 : idx < 50 ? 2 : 3;
+    if (!q.stars) {
+      q.stars = idx < 25 ? 1 : idx < 50 ? 2 : 3;
+    }
   });
 })();
 

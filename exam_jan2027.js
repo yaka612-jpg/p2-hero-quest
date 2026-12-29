@@ -2068,15 +2068,256 @@
     };
   }
 
+  // Verbatim passage evidence clues for all 42 reading comprehension questions
+  const EXAM_CLUE_BY_ID = {
+    'ex-chi-01': '我喜歡的運動是花式拍籃球。',
+    'ex-chi-02': '李老師讓我們選擇自己喜歡的項目做運動。',
+    'ex-chi-03': '運動除了可以改善體能，增強抵抗力外，還可以舒展身心，消除壓力。',
+    'ex-chi-07': '爸爸、媽媽帶我到海濱長廊騎自行車。',
+    'ex-chi-08': '開始的時候，我騎得搖擺不定，自行車有時向左歪，有時向右倒',
+    'ex-chi-09': ['要不是爸爸扶着我向前走', '在旁邊為我打氣', '媽媽就會從後跑來，給我擦擦汗，讓我喝點水。'],
+    'ex-chi-12': '今天早上，爸爸、媽媽帶我到海濱長廊騎自行車。',
+    'ex-chi-13': '一頭撞向田邊的一棵樹樁，撞死了。',
+    'ex-chi-14': '第二天，農夫沒有下田耕作。他坐在田邊，緊緊地盯着樹樁',
+    'ex-chi-15': '等到田裏的農作物全枯死了，兔子卻再也沒有出現。',
+    'ex-chi-16': '有些人希望不勞而獲，是不會有好結果的。',
+    'ex-chi-19': ['原來羊圈破了個窟窿', '羊已經丟了，修羊圈還有甚麼用呢？'],
+    'ex-chi-20': '他說：「羊已經丟了，修羊圈還有甚麼用呢？」',
+    'ex-chi-21': '他終於明白：發現問題，就要及時解決。',
+    'ex-chi-25': '大圈像太陽，小圈像雨點。',
+    'ex-chi-26': ['一會兒變搖鼓，逗着圓圓玩；', '一會兒變氣球，圍着圓圓轉。'],
+    'ex-chi-27': '變成大蘋果，躲在枕頭邊。',
+    'ex-chi-29': ['拿紙和筆寫了一張「節約用水」標語', '把「節約用水」的標語貼在洗手盆上方的牆壁上', '水龍頭已關緊'],
+    'ex-chi-30': ['桌上放着水壺、麵粉和餡料', '把水倒進麵粉裏和麵', '搓成一顆顆圓形湯圓', '每人一碗湯圓'],
+    'ex-eng-08': ["Bear: I'm starving!", "It's nearly winter. I must sleep for a long time. I can't eat when I am sleeping."],
+    'ex-eng-09': ['1 Dim sum', 'Turnip cakes .................. 12–15'],
+    'ex-eng-15': "1/F: Cute Clothes | Pretty Clothes | Sally's Clothes",
+    'ex-eng-18': ['Toy World — 1st Anniversary Sale', 'Lots of special offers!'],
+    'ex-eng-20': 'Church | Hotel | MTR station',
+    'ex-eng-21': 'Bank <-> Hotel',
+    'ex-eng-24': "On the way to Grandma's house, the wind blows the map away!",
+    'ex-eng-25': ['Café      |   Restaurant   |   Florist', 'TST MTR (Exit B) |   Bank   |   Bakery'],
+    'ex-eng-26': ['• Face painting', '• Food & toy stalls', "• Kids' Dance Competition"],
+    'ex-eng-34': ["The soup is in big, flat plates. Sally can't eat the soup with her long beak.", "It is in tall, narrow glasses. Freddy can't eat it."],
+    'ex-eng-35': ['Dear Anna,', "I don't like ham.", "I find some soya milk in the fridge but I don't like it", 'Love,\nCharlotte'],
+    'ex-eng-37': 'Deer: Wow! You can eat a lot!',
+    'ex-eng-38': ["I'd like three cakes too.", "Let's meet here again for lunch in spring."],
+    'ex-eng-39': ['Book Title: How to Cook Yummy Chinese Food', '2 Desserts ........................ 16', 'Mango pudding ............... 24–25'],
+    'ex-eng-40': 'Poppy cannot find Grandpa. She is scared. She runs to Princess Layla.',
+    'ex-eng-41': '2/F: Sunny Sweet Shop | Fun Toys | Star Gift Shop',
+    'ex-eng-42': 'Small robots: $80 -> NOW $50',
+    'ex-eng-43': 'The church is between the book shop and the restaurant.',
+    'ex-eng-44': ["Sally: I'd like fish soup.", "Sally can't eat the soup with her long beak."],
+    'ex-eng-45': "It is in tall, narrow glasses. Freddy can't eat it.",
+    'ex-eng-46': ['Grandma is with me.', 'There are some eggs at home. You can find them in the fridge.'],
+    'ex-eng-47': ['There are some eggs at home.', 'There is also some cheese, ham and mushrooms in the fridge.'],
+    'ex-eng-48': "There is some bread in the cupboard. I'd like butter on my bread."
+  };
+
+  // ==================== 🧩 點擊排次序／重組句子新互動題型（五科共 15 題）====================
+  const EXAM_ORDER_QUESTIONS = [
+    // 🔤 English (5 題 — WB P.20 & GR Key Structures)
+    {
+      id: 'ex-ord-eng-01',
+      type: 'order',
+      subject: 'english',
+      topic: 'U4 Sentence Ordering (WB P.20)',
+      stars: 1,
+      lang: 'en-GB',
+      q: '🧩 點擊下方英文字卡，重組出正確的餐廳點餐問句：',
+      segments: ['Would', 'you', 'like', 'orange juice', 'or', 'lemon tea?'],
+      joiner: ' ',
+      hint: '餐廳二選一禮貌問句次序："Would + you + like + A + or + B?"！'
+    },
+    {
+      id: 'ex-ord-eng-02',
+      type: 'order',
+      subject: 'english',
+      topic: 'U4 Sentence Ordering (WB P.20)',
+      stars: 1,
+      lang: 'en-GB',
+      q: '🧩 點擊下方英文字卡，重組出表示「我也想要芒果布甸」的句子：',
+      segments: ["I'd", 'like', 'a', 'mango pudding', 'too.'],
+      joiner: ' ',
+      hint: '點餐用 "I\'d like a ..."，表示「也／都」嘅 "too." 一定放喺句尾！'
+    },
+    {
+      id: 'ex-ord-eng-03',
+      type: 'order',
+      subject: 'english',
+      topic: 'U5 Sentence Ordering (There are)',
+      stars: 2,
+      lang: 'en-GB',
+      q: '🧩 點擊字卡，重組出「一樓有一些服裝店」的正確英文句子：',
+      segments: ['There', 'are', 'some', 'clothes shops', 'on', 'the first floor.'],
+      joiner: ' ',
+      hint: '複數用 "There are some ..."，樓層用介詞 "on + the first floor."！'
+    },
+    {
+      id: 'ex-ord-eng-04',
+      type: 'order',
+      subject: 'english',
+      topic: 'U5 Modal: can (必溫弱項)',
+      stars: 2,
+      lang: 'en-GB',
+      q: '🧩 點擊字卡，重組出「我們可以在那裏買運動鞋」的英文句子：',
+      segments: ['We', 'can', 'buy', 'trainers', 'there.'],
+      joiner: ' ',
+      hint: 'WB P.27 必考句型：主語 "We" + "can" + 原形動詞 "buy" + 物品 "trainers" + "there."！'
+    },
+    {
+      id: 'ex-ord-eng-05',
+      type: 'order',
+      subject: 'english',
+      topic: 'U6 Giving Directions (BK P.57)',
+      stars: 2,
+      lang: 'en-GB',
+      q: '🧩 點擊字卡，重組出「從 E 出口走出來然後向左轉」的指示句：',
+      segments: ['Go', 'out', 'of', 'Exit E', 'and', 'turn left.'],
+      joiner: ' ',
+      hint: '記住固定搭配："Go out of Exit E"（走出 E 出口）+ "and turn left."！'
+    },
+
+    // 📖 中文（3 題 — 關聯詞重組與課文／說話順序）
+    {
+      id: 'ex-ord-chi-01',
+      type: 'order',
+      subject: 'chinese',
+      topic: '第11課 關聯詞重組句子',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 點擊詞語卡，運用「除了……還可以……」重組通順的課文重點句：',
+      segments: ['運動', '除了可以', '改善體能，', '還可以', '舒展身心。'],
+      joiner: '',
+      hint: '先講主題「運動」，再接「除了可以＋第一種好處」，最後接「還可以＋第二種好處」！'
+    },
+    {
+      id: 'ex-ord-chi-02',
+      type: 'order',
+      subject: 'chinese',
+      topic: '第15課《亡羊補牢》情節排序',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 請按《亡羊補牢》故事發生的「先後次序」點擊排列四個情節：',
+      segments: ['1. 羊圈破了少一隻羊', '2. 不聽鄰居勸告修補', '3. 第二天又被狼叼走羊', '4. 趕快堵上窟窿修好羊圈'],
+      joiner: ' → ',
+      hint: '先丟第一隻羊 → 不聽勸告 → 第二天再丟羊 → 終於明白道理修好羊圈！'
+    },
+    {
+      id: 'ex-ord-chi-03',
+      type: 'order',
+      subject: 'chinese',
+      topic: '說話《節約用水》四格順序',
+      stars: 1,
+      lang: 'zh-HK',
+      q: '🧩 請按說話溫習《節約用水》四格圖的「先後經過」點擊排列：',
+      segments: ['發現水龍頭沒關好', '回座位寫節約用水標語', '把標語貼在洗手盆牆上', '關緊水龍頭微笑'],
+      joiner: ' → ',
+      hint: '按「起因（發現沒關水）→ 經過（寫標語、貼牆上）→ 結果（關緊水龍頭）」順序排列！'
+    },
+
+    // 🔢 數學（3 題 — 第 16–18 課 時間先後與日數排序）
+    {
+      id: 'ex-ord-mat-01',
+      type: 'order',
+      subject: 'math',
+      topic: '第17課 一天的時間先後排序',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 請把同一天內的四個時刻，由「最早」至「最遲」點擊排列：',
+      segments: ['上午 8 時 15 分', '上午 11 時 50 分', '下午 12 時 20 分', '下午 4 時 05 分'],
+      joiner: ' → ',
+      hint: '記住陷阱：過咗正午 12 時嘅「下午 12 時 20 分（12:20 p.m.）」係中午食飯時間，早過下午 4 時！'
+    },
+    {
+      id: 'ex-ord-mat-02',
+      type: 'order',
+      subject: 'math',
+      topic: '第16課 鬧鐘響鬧時間排序',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 鬧鐘由 7 時 50 分起每隔 15 分鐘響一次，請按第 1 至第 4 次響鬧時間順序排列：',
+      segments: ['7 時 50 分', '8 時 05 分', '8 時 20 分', '8 時 35 分'],
+      joiner: ' → ',
+      hint: '每次加 15 分鐘：7:50 → 跨小時變 8:05 → 8:20 → 8:35！'
+    },
+    {
+      id: 'ex-ord-mat-03',
+      type: 'order',
+      subject: 'math',
+      topic: '第18課 日數由少至多排序',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 請把以下四個時間長度，按日數由「最少」至「最多」點擊排列：',
+      segments: ['平年的 2 月 (28天)', '閏年的 2 月 (29天)', '4 月 (月小 30天)', '7 月 (月大 31天)'],
+      joiner: ' < ',
+      hint: '比較天數：28 天 < 29 天 < 30 天（月小）< 31 天（月大）！'
+    },
+
+    // 🏛️ 人文（2 題 — 紛爭解決步驟與郊遊流程）
+    {
+      id: 'ex-ord-hum-01',
+      type: 'order',
+      subject: 'humanities',
+      topic: '第4課 處理朋友紛爭四步驟',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 與朋友發生誤會時，請按人文課本教的「正確處理四步驟」點擊排列：',
+      segments: ['冷靜控制情緒', '聆聽對方解釋', '從對方角度想想', '一起商量解決方法'],
+      joiner: ' → ',
+      hint: '最先一定要「冷靜控制情緒」，然後「聆聽解釋」→「換位思考」→「商量解決方法」！'
+    },
+    {
+      id: 'ex-ord-hum-02',
+      type: 'order',
+      subject: 'humanities',
+      topic: '第6課 郊野公園遠足先後步驟',
+      stars: 1,
+      lang: 'zh-HK',
+      q: '🧩 請按去郊野公園郊遊「出發前 → 途中 → 回家前」的正確做法順序排列：',
+      segments: ['留意天氣並計劃行程', '穿淺色長袖衫褲出發', '善用標距柱辨認位置', '帶走自己所有垃圾'],
+      joiner: ' → ',
+      hint: '出發前先看天氣計劃 → 穿防蚊防曬衣著出發 → 行山途中看標距柱 → 離開前自己垃圾自己帶走！'
+    },
+
+    // 🔬 科學（2 題 — 根莖葉輸水路徑與四季變化）
+    {
+      id: 'ex-ord-sci-01',
+      type: 'order',
+      subject: 'science',
+      topic: '活動冊2.3 植物吸水輸送次序',
+      stars: 1,
+      lang: 'zh-HK',
+      q: '🧩 在蔥浸色素實驗中，請按帶色素的水在植物體內移動的「先後路徑」排列：',
+      segments: ['杯中色素水', '由根部吸收', '經莖部向上輸送', '到達葉子染上顏色'],
+      joiner: ' → ',
+      hint: '科學重點：水分由「根」吸收，再通過「莖」輸送到「葉子」！'
+    },
+    {
+      id: 'ex-ord-sci-02',
+      type: 'order',
+      subject: 'science',
+      topic: '第3課 楓香樹春夏秋冬排序',
+      stars: 2,
+      lang: 'zh-HK',
+      q: '🧩 請按「春 → 夏 → 秋 → 冬」四季順序，點擊排列香港楓香樹的變化：',
+      segments: ['春天長出嫩綠新葉', '夏天枝葉茂盛翠綠', '秋天樹葉變成紅橙色', '冬天樹葉枯萎掉落'],
+      joiner: ' → ',
+      hint: '春（嫩綠新葉）→ 夏（翠綠茂盛）→ 秋（大棠紅葉）→ 冬（枯葉掉落）！'
+    }
+  ];
+
   // Shuffle A/B/C/D options per session so kids read carefully instead of memorizing option letters
   const SHUFFLED_EXAM_QUESTIONS = EXAM_QUESTIONS.map((item) => {
     const correctText = item.options[item.answer];
     const shuffled = shuffleArr(item.options);
+    const clue = item.clue || EXAM_CLUE_BY_ID[item.id] || null;
     return Object.assign({}, item, {
+      clue,
       options: shuffled,
       answer: shuffled.indexOf(correctText)
     });
-  });
+  }).concat(EXAM_ORDER_QUESTIONS);
 
   window.P2_EXAM_PACK = {
     id: 'jan2027_kwmwps_p2_t1',

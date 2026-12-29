@@ -92,7 +92,7 @@
         </div>
         <div class="charge-track-wrap">
           <div class="exp-meta">
-            <span>⚡ 出擊儲能</span>
+            <span>⚡ 出擊儲能 <span id="sortie-buff-icons" class="sortie-buff-icons" title="答啱唔同科會注入出擊超能力！"></span></span>
             <span id="p2-charge-text">0 / 3 題出擊</span>
           </div>
           <div class="progress-track">
@@ -178,6 +178,7 @@
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
             <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
             <span id="question-stars-tag" class="stars-pill">⭐ 初階</span>
+            <span id="memory-review-pill" class="memory-review-pill hidden">🧠 重溫×2</span>
             <span class="bank-count-pill">📚 <span id="question-count-badge">300</span> 題 + ♾️</span>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -217,6 +218,15 @@
           </button>
         </div>
 
+        <div id="order-puzzle-box" class="order-puzzle-box hidden" role="region" aria-label="點擊排次序答題區">
+          <div id="order-answer-zone" class="order-answer-zone" data-placeholder="👆 請依正確次序點擊下方字卡排好答案（點擊已選字卡可退回）"></div>
+          <div id="order-chip-bank" class="order-chip-bank"></div>
+          <div class="order-actions-row">
+            <button id="btn-order-clear" type="button" class="btn btn-sm">🔄 重排</button>
+            <button id="btn-order-submit" type="button" class="btn btn-sm btn-green" disabled>✅ 確認次序</button>
+          </div>
+        </div>
+
         <div id="quiz-feedback" class="quiz-feedback hidden" role="status"></div>
       </section>
 
@@ -224,7 +234,8 @@
       <section id="runner-screen" class="stage-card hidden" aria-label="勇者打怪獸衝刺">
         <div class="runner-top-row">
           <span id="hud-biome-pill" class="biome-pill">🗺️ ☀️ 陽光綠野森林</span>
-          <span style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">90m / 210m / 350m / 520m / 730m / 980m+ 挑戰六大世界與首領！</span>
+          <span id="hud-buffs-pill" class="hud-buffs-pill hidden"></span>
+          <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">90m / 210m / 350m+ 首領戰 &amp; 🎁黃金寶箱！</span>
         </div>
 
         <div class="runner-hud">
@@ -447,20 +458,23 @@
 
   <!-- Boss Quiz Duel Modal -->
   <div id="boss-quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bq-title">
-    <div class="modal-card">
+    <div class="modal-card bq-modal-card">
+      <canvas id="bq-confetti-canvas" class="bq-confetti-canvas" aria-hidden="true"></canvas>
       <div class="modal-header">
         <h2 id="bq-title">🏰 第 1 章魔王問答決戰</h2>
         <button id="btn-close-boss-quiz" type="button" class="btn btn-sm">撤退</button>
       </div>
 
-      <div class="boss-battle-stage">
-        <div class="boss-fighter">
+      <div id="bq-battle-stage" class="boss-battle-stage">
+        <div id="bq-fx-beam" class="bq-fx-beam" aria-hidden="true"></div>
+        <div id="bq-fx-floater" class="bq-fx-floater hidden" aria-hidden="true"></div>
+        <div id="bq-hero-fighter" class="boss-fighter">
           <div id="bq-hero-svg"></div>
           <div style="font-weight:800;font-size:0.85rem;">勇者小隊</div>
           <div id="bq-hero-hearts" style="font-size:1.1rem;letter-spacing:2px;">❤️❤️❤️</div>
         </div>
         <div class="boss-vs-badge">VS</div>
-        <div class="boss-fighter">
+        <div id="bq-boss-fighter" class="boss-fighter">
           <div id="bq-boss-svg"></div>
           <div id="bq-boss-name" style="font-weight:800;font-size:0.85rem;">👑 巨型史萊姆國王</div>
           <div class="boss-hp-track">
@@ -528,6 +542,31 @@
           ✏️ 睇完原文，返回作答！
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Mid-Run Golden Treasure Chest 10s Blitz Quiz Modal -->
+  <div id="chest-quiz-modal" class="modal-backdrop chest-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chest-quiz-title">
+    <div class="modal-card chest-modal-card">
+      <div class="chest-modal-top">
+        <span id="chest-quiz-title" class="chest-modal-badge">🎁 黃金學霸寶箱 · 10秒必殺快問！</span>
+        <span id="chest-timer-text" class="chest-timer-text">⏱️ 10s</span>
+      </div>
+      <div class="timer-track" style="margin-bottom:8px;">
+        <div id="chest-timer-bar" class="timer-fill" style="width:100%;"></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+        <span id="chest-question-topic" class="topic-tag">⚡ 必殺快問</span>
+        <span style="font-size:0.76rem;font-weight:900;color:#b45309;">答啱即放全屏必殺＋回血＋25💰！</span>
+      </div>
+      <p id="chest-question-text" class="question-prompt" style="margin:4px 0 10px;font-size:1.06rem;">題目載入中……</p>
+      <div class="options-grid">
+        <button id="chest-opt-0" type="button" class="option-btn" data-chest-idx="0"><span class="option-letter">A</span><span class="option-label"></span></button>
+        <button id="chest-opt-1" type="button" class="option-btn" data-chest-idx="1"><span class="option-letter">B</span><span class="option-label"></span></button>
+        <button id="chest-opt-2" type="button" class="option-btn" data-chest-idx="2"><span class="option-letter">C</span><span class="option-label"></span></button>
+        <button id="chest-opt-3" type="button" class="option-btn" data-chest-idx="3"><span class="option-letter">D</span><span class="option-label"></span></button>
+      </div>
+      <div id="chest-feedback" class="quiz-feedback hidden" role="status" style="margin-top:8px;"></div>
     </div>
   </div>
 

@@ -326,6 +326,7 @@
       streak: 0,
       wrongStreak: 0,
       sortieCharge: 0,
+      sortieSubjects: [],
       restUntil: 0,
       pendingMakeupQuestion: null,
       eliminatedIndices: [],
@@ -405,8 +406,13 @@
     if (typeof st.wrongStreak !== 'number') st.wrongStreak = 0;
     if (typeof st.sortieCharge !== 'number') st.sortieCharge = 0;
     st.sortieCharge = Math.max(0, Math.min(3, st.sortieCharge));
+    if (!Array.isArray(st.sortieSubjects)) st.sortieSubjects = [];
     if (typeof st.restUntil !== 'number') st.restUntil = 0;
-    if (!st.pendingMakeupQuestion || typeof st.pendingMakeupQuestion !== 'object' || !Array.isArray(st.pendingMakeupQuestion.options)) {
+    if (
+      !st.pendingMakeupQuestion ||
+      typeof st.pendingMakeupQuestion !== 'object' ||
+      (!Array.isArray(st.pendingMakeupQuestion.options) && !Array.isArray(st.pendingMakeupQuestion.segments))
+    ) {
       st.pendingMakeupQuestion = null;
     }
     if (!Array.isArray(st.eliminatedIndices)) st.eliminatedIndices = [];
@@ -524,6 +530,7 @@
     statCoins: document.getElementById('stat-coins'),
     expText: document.getElementById('exp-text'),
     expBar: document.getElementById('exp-bar'),
+    sortieBuffIcons: document.getElementById('sortie-buff-icons'),
     p2ChargeText: document.getElementById('p2-charge-text'),
     p2ChargeBar: document.getElementById('p2-charge-bar'),
     heroWeaponTier: document.getElementById('hero-weapon-tier'),
@@ -593,6 +600,7 @@
     subjectCustomTab: document.getElementById('subject-filter-custom'),
     questionCountBadge: document.getElementById('question-count-badge'),
     questionStarsTag: document.getElementById('question-stars-tag'),
+    memoryReviewPill: document.getElementById('memory-review-pill'),
     btnDifficultyMode: document.getElementById('btn-difficulty-mode'),
     retryBanner: document.getElementById('retry-banner'),
     restCooldownBox: document.getElementById('rest-cooldown-box'),
@@ -613,9 +621,15 @@
     questionText: document.getElementById('question-text'),
     optionsGrid: document.getElementById('options-grid'),
     optionBtns: [0, 1, 2, 3].map((i) => document.getElementById(`option-btn-${i}`)),
+    orderPuzzleBox: document.getElementById('order-puzzle-box'),
+    orderAnswerZone: document.getElementById('order-answer-zone'),
+    orderChipBank: document.getElementById('order-chip-bank'),
+    btnOrderClear: document.getElementById('btn-order-clear'),
+    btnOrderSubmit: document.getElementById('btn-order-submit'),
     quizFeedback: document.getElementById('quiz-feedback'),
 
     hudBiomePill: document.getElementById('hud-biome-pill'),
+    hudBuffsPill: document.getElementById('hud-buffs-pill'),
     hudMeters: document.getElementById('hud-meters'),
     hudBest: document.getElementById('hud-best'),
     hudHpText: document.getElementById('hud-hp-text'),
@@ -658,6 +672,12 @@
 
     bossQuizModal: document.getElementById('boss-quiz-modal'),
     btnCloseBossQuiz: document.getElementById('btn-close-boss-quiz'),
+    bqConfettiCanvas: document.getElementById('bq-confetti-canvas'),
+    bqBattleStage: document.getElementById('bq-battle-stage'),
+    bqFxBeam: document.getElementById('bq-fx-beam'),
+    bqFxFloater: document.getElementById('bq-fx-floater'),
+    bqHeroFighter: document.getElementById('bq-hero-fighter'),
+    bqBossFighter: document.getElementById('bq-boss-fighter'),
     bqTitle: document.getElementById('bq-title'),
     bqHeroSvg: document.getElementById('bq-hero-svg'),
     bqHeroHearts: document.getElementById('bq-hero-hearts'),
@@ -680,6 +700,14 @@
     bqQuestionText: document.getElementById('bq-question-text'),
     bqOpts: [0, 1, 2, 3].map((i) => document.getElementById(`bq-opt-${i}`)),
     bqFeedback: document.getElementById('bq-feedback'),
+
+    chestQuizModal: document.getElementById('chest-quiz-modal'),
+    chestTimerText: document.getElementById('chest-timer-text'),
+    chestTimerBar: document.getElementById('chest-timer-bar'),
+    chestQuestionTopic: document.getElementById('chest-question-topic'),
+    chestQuestionText: document.getElementById('chest-question-text'),
+    chestOpts: [0, 1, 2, 3].map((i) => document.getElementById(`chest-opt-${i}`)),
+    chestFeedback: document.getElementById('chest-feedback'),
 
     passageModal: document.getElementById('passage-modal'),
     passageModalTitle: document.getElementById('passage-modal-title'),
@@ -1006,7 +1034,27 @@
     el.expText.textContent = `${state.exp}/${needed}`;
     el.expBar.style.width = `${pct}%`;
 
-    el.p2ChargeText.textContent = sortieReady ? '⚡ 3/3 已滿格（可出擊！）' : `${charge}/3 題出擊`;
+    const SUBJECT_BUFF_META = {
+      chinese:    { icon: '📜', label: '詩詞闊劍' },
+      english:    { icon: '⚡', label: '閃電攻速' },
+      math:       { icon: '🛡️', label: '算術護盾' },
+      humanities: { icon: '🧲', label: '吸金磁鐵' },
+      gs:         { icon: '🧲', label: '吸金磁鐵' },
+      science:    { icon: '🌱', label: '光合回血' }
+    };
+
+    const subs = Array.isArray(state.sortieSubjects) ? state.sortieSubjects.slice(0, charge) : [];
+    const hasResonance = charge >= 3 && new Set(subs).size >= 3;
+    if (el.sortieBuffIcons) {
+      el.sortieBuffIcons.innerHTML = subs.map((s) => {
+        const m = SUBJECT_BUFF_META[s] || { icon: '✨', label: '勇者加持' };
+        return `<span class="sortie-orb" title="${m.label}">${m.icon}</span>`;
+      }).join('') + (hasResonance ? '<span class="sortie-orb" title="三科共鳴：開局無敵衝刺＋攻擊+20%！">🌈</span>' : '');
+    }
+
+    el.p2ChargeText.textContent = sortieReady
+      ? (hasResonance ? '3/3🌈' : '3/3⚡')
+      : `${charge}/3`;
     el.p2ChargeBar.style.width = `${Math.min(100, Math.round((charge / 3) * 100))}%`;
     el.p2ChargeBar.classList.toggle('charge-ready', sortieReady);
     if (el.p2SortieLabel) {
@@ -1038,6 +1086,8 @@
     el.bestiaryDot.textContent = '';
     el.bestiaryDot.classList.toggle('hidden', bClaim === 0);
 
+    const feverOn = (state.streak || 0) >= 5;
+    el.heroAvatarBox.classList.toggle('fever-aura', feverOn);
     el.heroAvatarBox.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 46, {
       level: state.level,
       vipActive: state.vipActive,
@@ -1046,8 +1096,48 @@
       examTheme: examActive
     });
 
+    if (el.streakPill) {
+      el.streakPill.textContent = feverOn ? `🔥 ${state.streak} FEVER` : `🔥 ${state.streak}`;
+      el.streakPill.classList.toggle('streak-fever-badge', feverOn);
+    }
+
     syncExamModeUI();
     renderChapterBanner();
+  }
+
+  function playAvatarReaction(isWin) {
+    if (!el.heroAvatarBox) return;
+    el.heroAvatarBox.classList.remove('avatar-cheer', 'avatar-wobble');
+    void el.heroAvatarBox.offsetWidth;
+    el.heroAvatarBox.classList.add(isWin ? 'avatar-cheer' : 'avatar-wobble');
+    if (isWin) {
+      const icons = ['⭐', '✨', '🌟', '💫'];
+      for (let i = 0; i < 5; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'avatar-sparkle';
+        sp.textContent = icons[i % icons.length];
+        const ang = (-Math.PI * 0.85) + (i * Math.PI * 0.38);
+        sp.style.left = '18px';
+        sp.style.top = '10px';
+        sp.style.setProperty('--sx', `${Math.round(Math.cos(ang) * 28)}px`);
+        sp.style.setProperty('--sy', `${Math.round(Math.sin(ang) * 26 - 8)}px`);
+        el.heroAvatarBox.appendChild(sp);
+        setTimeout(() => { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700);
+      }
+    }
+  }
+
+  function formatQuestionWithTraps(rawText) {
+    let html = escapeHtml(String(rawText || ''));
+    html = html.replace(
+      /\b(NOT|FALSE|TRUE|CAN&#39;T|CAN'T|cannot|don&#39;t|don't|doesn&#39;t|doesn't|BOTH|ONE|BUY)\b/g,
+      '<span class="trap-word">$1</span>'
+    );
+    html = html.replace(
+      /(不正確|不是|沒有|第三次|第三班|前 1 天|下午|上午|最先|除了|共通點|最少|最多|最早|最遲|最短|最長)/g,
+      '<span class="trap-word">$1</span>'
+    );
+    return html;
   }
 
   function syncExamModeUI() {
@@ -1108,6 +1198,8 @@
     return r < 0.15 ? 1 : r < 0.55 ? 2 : 3;
   }
 
+  let questionsSinceAutoReview = 0;
+
   function pickNextQuestion() {
     if (activeSubject === 'weakness') {
       const idSet = new Set(state.reviewDeckIds || []);
@@ -1135,6 +1227,24 @@
       updateSubjectTabUI();
     }
 
+    // 🧠 Ebbinghaus Spaced Repetition: Auto-interleave 1 missed question every 4 questions
+    if (questionsSinceAutoReview >= 4 && (state.reviewDeckIds || []).length > 0) {
+      const idSet = new Set(state.reviewDeckIds);
+      const reviewMatches = getAllQuestions().filter((q) => {
+        if (!q || !idSet.has(q.id)) return false;
+        const isExamQ = String(q.id).startsWith('ex-');
+        if (examOn !== isExamQ) return false;
+        if (activeSubject !== 'all' && q.subject !== activeSubject) return false;
+        return !currentQuestion || q.id !== currentQuestion.id;
+      });
+      if (reviewMatches.length > 0) {
+        questionsSinceAutoReview = 0;
+        const pickedRev = reviewMatches[Math.floor(Math.random() * reviewMatches.length)];
+        return Object.assign({}, pickedRev, { _isAutoReview: true });
+      }
+    }
+    questionsSinceAutoReview += 1;
+
     const fixedStar = state.difficultyMode === '1' ? 1 : state.difficultyMode === '2' ? 2 : state.difficultyMode === '3' ? 3 : null;
     const desiredStar = fixedStar || pickTargetStarsForAuto();
 
@@ -1153,14 +1263,12 @@
     }
 
     if (examOn) {
-      // In Exam Mode: dynamic questions strictly come from the exam-scoped math generator (Time Interval & Multiplication)
-      if (chosenSubj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < 0.35) {
+      if (chosenSubj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < 0.3) {
         const dyn = window.P2_EXAM_PACK.generate('math', desiredStar);
         if (dyn && dyn.subject === 'math') return dyn;
       }
     } else if (window.P2QuestionGenerator && (chosenSubj === 'math' || chosenSubj === 'english')) {
-      // ~35% chance to draw fresh infinite procedural question strictly for math / english
-      if (Math.random() < 0.35) {
+      if (Math.random() < 0.3) {
         const dyn = window.P2QuestionGenerator.generate(chosenSubj, desiredStar);
         if (dyn && dyn.subject === chosenSubj) return dyn;
       }
@@ -1194,7 +1302,8 @@
   }
 
   function hasActiveMakeup() {
-    return Boolean(state.pendingMakeupQuestion && Array.isArray(state.pendingMakeupQuestion.options));
+    const pm = state.pendingMakeupQuestion;
+    return Boolean(pm && (Array.isArray(pm.options) || Array.isArray(pm.segments)));
   }
 
   function isResting() {
@@ -1218,6 +1327,8 @@
     el.restCooldownBox.classList.remove('hidden');
     el.retryBanner.classList.add('hidden');
     el.optionBtns.forEach((btn) => { btn.disabled = true; });
+    if (el.btnOrderSubmit) el.btnOrderSubmit.disabled = true;
+    if (el.btnOrderClear) el.btnOrderClear.disabled = true;
     const tick = () => {
       const remMs = Math.max(0, (state.restUntil || 0) - Date.now());
       const sec = Math.ceil(remMs / 1000);
@@ -1252,6 +1363,10 @@
   }
 
   let activeModalPassageQuestion = null;
+  let passageClueRevealed = false;
+  let nextQuestionAutoTimer = null;
+  let orderScrambledIndices = [];
+  let orderChosenIndices = [];
 
   function resolveQuestionPassage(q) {
     if (!q) return null;
@@ -1261,6 +1376,48 @@
       if (found && found.passage && found.passage.text) return found.passage;
     }
     return null;
+  }
+
+  function resolveQuestionClues(q) {
+    if (!q) return [];
+    let raw = q.clue;
+    if (!raw && q.id) {
+      const found = getAllQuestions().find((item) => item && item.id === q.id);
+      if (found && found.clue) raw = found.clue;
+    }
+    if (!raw) return [];
+    return Array.isArray(raw) ? raw.filter(Boolean) : [raw];
+  }
+
+  function highlightPassageEvidence(q, bodyEl) {
+    const passage = resolveQuestionPassage(q);
+    if (!passage || !bodyEl) return;
+    const clues = resolveQuestionClues(q);
+    if (clues.length === 0) return;
+
+    let escaped = escapeHtml(passage.text);
+    let matchedAny = false;
+    clues.forEach((phrase) => {
+      const escPhrase = escapeHtml(phrase);
+      if (escPhrase && escaped.includes(escPhrase)) {
+        escaped = escaped.split(escPhrase).join(`<mark class="clue-mark">${escPhrase}</mark>`);
+        matchedAny = true;
+      }
+    });
+    if (!matchedAny) return;
+    bodyEl.innerHTML = escaped;
+    const firstMark = bodyEl.querySelector('mark.clue-mark');
+    if (firstMark) {
+      const bodyRect = bodyEl.getBoundingClientRect();
+      const markRect = firstMark.getBoundingClientRect();
+      const relTop = (markRect.top - bodyRect.top) + bodyEl.scrollTop;
+      const targetTop = Math.max(0, Math.round(relTop - bodyEl.clientHeight * 0.25));
+      if (typeof bodyEl.scrollTo === 'function') {
+        bodyEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+      } else {
+        bodyEl.scrollTop = targetTop;
+      }
+    }
   }
 
   function openPassageModal(q) {
@@ -1274,6 +1431,9 @@
     if (el.passageModalBody) {
       el.passageModalBody.textContent = passage.text;
       el.passageModalBody.scrollTop = 0;
+      if (passageClueRevealed || (bqState.active && bqState.locked)) {
+        highlightPassageEvidence(targetQ, el.passageModalBody);
+      }
     }
     if (el.passageModalQPreview) {
       el.passageModalQPreview.textContent = `❓ 今題問題：${targetQ.q || ''}`;
@@ -1286,10 +1446,63 @@
     activeModalPassageQuestion = null;
   }
 
+  function buildScrambledIndices(len) {
+    const idx = Array.from({ length: len }, (_, i) => i);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = idx[i];
+        idx[i] = idx[j];
+        idx[j] = tmp;
+      }
+      if (!idx.every((v, pos) => v === pos)) break;
+    }
+    return idx;
+  }
+
+  function renderOrderPuzzleState(q, restingNow) {
+    if (!el.orderPuzzleBox || !Array.isArray(q.segments)) return;
+    el.orderAnswerZone.classList.remove('order-correct', 'order-wrong');
+    el.orderAnswerZone.innerHTML = orderChosenIndices.map((segIdx, pos) => {
+      return `<button type="button" class="order-chip in-answer" data-ans-pos="${pos}" ${restingNow ? 'disabled' : ''}>${escapeHtml(q.segments[segIdx])}</button>`;
+    }).join('');
+
+    const chosenSet = new Set(orderChosenIndices);
+    el.orderChipBank.innerHTML = orderScrambledIndices.map((segIdx) => {
+      const used = chosenSet.has(segIdx);
+      return `<button type="button" class="order-chip${used ? ' used-bank' : ''}" data-bank-seg="${segIdx}" ${(restingNow || used) ? 'disabled' : ''}>${escapeHtml(q.segments[segIdx])}</button>`;
+    }).join('');
+
+    if (el.btnOrderClear) {
+      el.btnOrderClear.disabled = restingNow || orderChosenIndices.length === 0;
+    }
+    if (el.btnOrderSubmit) {
+      el.btnOrderSubmit.disabled = restingNow || orderChosenIndices.length !== q.segments.length;
+    }
+  }
+
+  function advanceToNextQuizQuestion() {
+    if (nextQuestionAutoTimer) {
+      clearTimeout(nextQuestionAutoTimer);
+      nextQuestionAutoTimer = null;
+    }
+    if (!el.quizScreen.classList.contains('hidden') && !isResting()) {
+      if (activeSubject === 'weakness' && state.reviewDeckIds.length === 0) {
+        activeSubject = 'all';
+        updateSubjectTabUI();
+      }
+      renderQuestion(pickNextQuestion(), false);
+    }
+  }
+
   function renderQuestion(q, retryFlag = false) {
     if (nextAfterMissTimer) {
       clearTimeout(nextAfterMissTimer);
       nextAfterMissTimer = null;
+    }
+    if (nextQuestionAutoTimer) {
+      clearTimeout(nextQuestionAutoTimer);
+      nextQuestionAutoTimer = null;
     }
     closePassageModal();
     currentQuestion = q;
@@ -1297,11 +1510,19 @@
     isRetryMode = makeupMode;
     const restingNow = isResting();
     quizLocked = restingNow;
+    passageClueRevealed = Boolean(makeupMode || restingNow);
 
     const subjLabel = q.isCustom ? '⭐ 家長自訂' : (SUBJECT_LABELS[q.subject] || q.subject);
     el.questionTopicTag.textContent = `${subjLabel} · ${q.topic}`;
     renderStarBadge(q.stars || 1);
-    el.streakPill.textContent = `🔥 ${state.streak}`;
+    const feverOn = (state.streak || 0) >= 5;
+    el.streakPill.textContent = feverOn ? `🔥 ${state.streak} FEVER` : `🔥 ${state.streak}`;
+    el.streakPill.classList.toggle('streak-fever-badge', feverOn);
+
+    if (el.memoryReviewPill) {
+      const isMemReview = Boolean(q._isAutoReview || activeSubject === 'weakness');
+      el.memoryReviewPill.classList.toggle('hidden', !isMemReview);
+    }
 
     const passage = resolveQuestionPassage(q);
     if (el.passageBox) {
@@ -1312,11 +1533,14 @@
         if (el.passageBody) {
           el.passageBody.textContent = passage.text;
           el.passageBody.scrollTop = 0;
+          if (passageClueRevealed) {
+            highlightPassageEvidence(q, el.passageBody);
+          }
         }
       }
     }
 
-    el.questionText.textContent = q.q;
+    el.questionText.innerHTML = formatQuestionWithTraps(q.q);
 
     el.retryBanner.textContent = '💡 補答時間！睇實下面小貼士，揀選正確答案過關！';
     el.retryBanner.classList.toggle('hidden', restingNow || !makeupMode);
@@ -1330,35 +1554,45 @@
     el.quizFeedback.classList.add('hidden');
     el.quizFeedback.className = 'quiz-feedback hidden';
     el.quizFeedback.innerHTML = '';
+    if (el.quizScreen) el.quizScreen.classList.remove('has-feedback');
 
-    syncOptionsGridColumns(q.options);
-    const letters = ['A', 'B', 'C', 'D'];
-    const eliminated = makeupMode && Array.isArray(state.eliminatedIndices) ? state.eliminatedIndices : [];
-    el.optionBtns.forEach((btn, idx) => {
-      const wasWrong = eliminated.includes(idx);
-      btn.classList.remove('correct', 'wrong');
-      if (wasWrong) btn.classList.add('wrong');
-      btn.disabled = restingNow || wasWrong;
-      btn.querySelector('.option-letter').textContent = letters[idx];
-      btn.querySelector('.option-label').textContent = q.options[idx] || '';
-    });
+    const isOrder = q.type === 'order' && Array.isArray(q.segments);
+    if (el.optionsGrid) el.optionsGrid.classList.toggle('hidden', isOrder);
+    if (el.orderPuzzleBox) el.orderPuzzleBox.classList.toggle('hidden', !isOrder);
+
+    if (isOrder) {
+      orderScrambledIndices = buildScrambledIndices(q.segments.length);
+      orderChosenIndices = [];
+      renderOrderPuzzleState(q, restingNow);
+    } else {
+      syncOptionsGridColumns(q.options);
+      const letters = ['A', 'B', 'C', 'D'];
+      const eliminated = makeupMode && Array.isArray(state.eliminatedIndices) ? state.eliminatedIndices : [];
+      el.optionBtns.forEach((btn, idx) => {
+        const wasWrong = eliminated.includes(idx);
+        btn.classList.remove('correct', 'wrong');
+        if (wasWrong) btn.classList.add('wrong');
+        btn.disabled = restingNow || wasWrong;
+        btn.querySelector('.option-letter').textContent = letters[idx];
+        btn.querySelector('.option-label').textContent = (q.options && q.options[idx]) || '';
+      });
+    }
   }
 
-  function handleOptionClick(selectedIndex) {
-    if (quizLocked || !currentQuestion || isResting()) return;
-    quizLocked = true;
-
-    const q = currentQuestion;
-    const isCorrect = selectedIndex === q.answer;
+  function processQuizAnswerOutcome(q, isCorrect, selectedMcqIndex) {
     const subjKey = q.subject && state.statsBySubject[q.subject] ? q.subject : null;
-
     if (subjKey) state.statsBySubject[subjKey].total += 1;
-    el.optionBtns.forEach((btn) => { btn.disabled = true; });
+
+    passageClueRevealed = true;
 
     if (isCorrect) {
+      if (el.quizScreen) el.quizScreen.classList.add('has-feedback');
+      if (el.passageBody && !el.passageBox.classList.contains('hidden')) {
+        highlightPassageEvidence(q, el.passageBody);
+      }
       if (subjKey) state.statsBySubject[subjKey].right += 1;
-      el.optionBtns[selectedIndex].classList.add('correct');
       window.GameAudio.playCorrect();
+      playAvatarReaction(true);
 
       state.streak += 1;
       state.wrongStreak = 0;
@@ -1366,7 +1600,14 @@
       state.eliminatedIndices = [];
       state.restUntil = 0;
       pendingRetryQuestion = null;
-      state.sortieCharge = Math.min(3, (state.sortieCharge || 0) + 1);
+
+      if (!Array.isArray(state.sortieSubjects)) state.sortieSubjects = [];
+      if ((state.sortieCharge || 0) < 3) {
+        state.sortieCharge = Math.min(3, (state.sortieCharge || 0) + 1);
+        state.sortieSubjects.push(q.subject || 'math');
+        if (state.sortieSubjects.length > 3) state.sortieSubjects = state.sortieSubjects.slice(-3);
+      }
+
       state.maxQuizStreak = Math.max(state.maxQuizStreak || 0, state.streak);
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
       syncDailyRollover(state);
@@ -1381,12 +1622,13 @@
       const roleMult = role.expMult || 1;
       const petMult = petInfo ? (petInfo.pet.expMult || 1) : 1;
       const starMult = q.stars === 3 ? 1.5 : q.stars === 2 ? 1.25 : 1.0;
-      const isWeaknessDrill = activeSubject === 'weakness';
+      const isWeaknessDrill = Boolean(activeSubject === 'weakness' || q._isAutoReview);
       const drillMult = isWeaknessDrill ? 2 : 1;
-      const earnedExp = Math.round(baseExp * vipMult * roleMult * petMult * starMult * drillMult);
+      const feverMult = state.streak >= 5 ? 1.5 : 1;
+      const earnedExp = Math.round(baseExp * vipMult * roleMult * petMult * starMult * drillMult * feverMult);
 
       const baseCoins = 10 + Math.min((state.streak - 1) * 2, 10);
-      const earnedCoins = Math.round(baseCoins * starMult * (1 + (gear.coinsPct || 0) / 100));
+      const earnedCoins = Math.round(baseCoins * starMult * feverMult * (1 + (gear.coinsPct || 0) / 100));
 
       state.coins += earnedCoins;
       const leveledUp = addExpAndCheckLevelUp(earnedExp);
@@ -1396,10 +1638,10 @@
       }
 
       let clearedDeck = false;
-      if (isWeaknessDrill) {
+      if (isWeaknessDrill && (state.reviewDeckIds || []).includes(q.id)) {
         state.reviewDeckIds = (state.reviewDeckIds || []).filter((id) => id !== q.id);
         state.dynamicReviewQuestions = (state.dynamicReviewQuestions || []).filter((dq) => dq.id !== q.id);
-        if (state.reviewDeckIds.length === 0) clearedDeck = true;
+        if (state.reviewDeckIds.length === 0 && activeSubject === 'weakness') clearedDeck = true;
       }
 
       saveState();
@@ -1407,41 +1649,48 @@
       const bossJustReady = checkBossReadyToast();
 
       el.quizFeedback.className = 'quiz-feedback success';
-      const prefix = isWeaknessDrill ? '⚡ 錯題特訓雙倍 EXP！' : '✅ 答啱咗！';
-      el.quizFeedback.textContent = leveledUp
+      const prefix = isWeaknessDrill
+        ? '🧠 記憶重溫雙倍 EXP！'
+        : (state.streak >= 5 ? '🔥 FEVER 1.5x 加成！' : '✅ 答啱咗！');
+      const mainLine = leveledUp
         ? `🎉 ${prefix}獲得 +${earnedExp} EXP、+${earnedCoins} 金幣，勇者升到 Lv.${state.level} 啦！`
         : `${prefix}+${earnedExp} EXP、+${earnedCoins} 💰`;
+      const quickHint = q.hint ? `<div class="quiz-quick-note">💡 速記：${escapeHtml(q.hint)}</div>` : '';
+      el.quizFeedback.innerHTML = `<div>${escapeHtml(mainLine)}<span class="quiz-skip-tip">撳此下一題 ▸</span></div>${quickHint}`;
       el.quizFeedback.classList.remove('hidden');
 
       if (leveledUp) {
         window.GameAudio.playLevelUp();
         showToast(`🌟 恭喜升級！Lv.${state.level} ${getHeroTitle(state.level)}（體力與劍氣全面提升！）`);
+      } else if (state.streak === 5) {
+        window.GameAudio.playNewRecord();
+        showToast('🔥 5 連中「學霸 FEVER 覺醒」！答題 1.5 倍獎勵 ＋ 出擊滿必殺能量！');
       } else if (clearedDeck) {
         showToast('🎉 錯題本已經清零晒！所有弱點全部掌握！');
       } else if (state.sortieCharge >= 3 && !bossJustReady) {
-        showToast('🔥 已答啱 3 題儲滿出擊能量！隨時撳發光「🔥 出擊！」衝去打怪獸啦！');
+        const resBonus = new Set(state.sortieSubjects || []).size >= 3 ? '（🌈 三科共鳴已激活！）' : '';
+        showToast(`🔥 已儲滿 3 格元素出擊能量${resBonus}！隨時撳「🔥 出擊！」衝去打怪獸！`);
       }
 
-      setTimeout(() => {
-        if (!el.quizScreen.classList.contains('hidden') && !isResting()) {
-          if (activeSubject === 'weakness' && state.reviewDeckIds.length === 0) {
-            activeSubject = 'all';
-            updateSubjectTabUI();
-          }
-          renderQuestion(pickNextQuestion(), false);
-        }
-      }, 950);
+      nextQuestionAutoTimer = setTimeout(() => {
+        advanceToNextQuizQuestion();
+      }, q.hint ? 1650 : 980);
     } else {
-      el.optionBtns[selectedIndex].classList.add('wrong');
+      if (el.passageBody && !el.passageBox.classList.contains('hidden')) {
+        highlightPassageEvidence(q, el.passageBody);
+      }
       window.GameAudio.playWrongAlert();
+      playAvatarReaction(false);
 
       state.streak = 0;
       state.wrongStreak = (state.wrongStreak || 0) + 1;
       pendingRetryQuestion = null;
 
-      if (!Array.isArray(state.eliminatedIndices)) state.eliminatedIndices = [];
-      if (!state.eliminatedIndices.includes(selectedIndex)) {
-        state.eliminatedIndices.push(selectedIndex);
+      if (typeof selectedMcqIndex === 'number' && selectedMcqIndex >= 0) {
+        if (!Array.isArray(state.eliminatedIndices)) state.eliminatedIndices = [];
+        if (!state.eliminatedIndices.includes(selectedMcqIndex)) {
+          state.eliminatedIndices.push(selectedMcqIndex);
+        }
       }
       state.pendingMakeupQuestion = q;
       state.restUntil = Date.now() + 20000;
@@ -1477,8 +1726,247 @@
     }
   }
 
+  function handleOptionClick(selectedIndex) {
+    if (quizLocked || !currentQuestion || isResting()) return;
+    quizLocked = true;
+    const q = currentQuestion;
+    const isCorrect = selectedIndex === q.answer;
+    el.optionBtns.forEach((btn) => { btn.disabled = true; });
+    el.optionBtns[selectedIndex].classList.add(isCorrect ? 'correct' : 'wrong');
+    processQuizAnswerOutcome(q, isCorrect, selectedIndex);
+  }
+
+  function handleOrderSubmit() {
+    if (quizLocked || !currentQuestion || isResting()) return;
+    const q = currentQuestion;
+    if (q.type !== 'order' || !Array.isArray(q.segments)) return;
+    if (orderChosenIndices.length !== q.segments.length) return;
+    quizLocked = true;
+    const isCorrect = orderChosenIndices.every((segIdx, pos) => segIdx === pos);
+    if (el.orderAnswerZone) {
+      el.orderAnswerZone.classList.add(isCorrect ? 'order-correct' : 'order-wrong');
+    }
+    if (el.btnOrderSubmit) el.btnOrderSubmit.disabled = true;
+    if (el.btnOrderClear) el.btnOrderClear.disabled = true;
+    processQuizAnswerOutcome(q, isCorrect, -1);
+  }
+
+  if (el.quizFeedback) {
+    el.quizFeedback.addEventListener('click', () => {
+      if (el.quizFeedback.classList.contains('success') && nextQuestionAutoTimer) {
+        advanceToNextQuizQuestion();
+      }
+    });
+  }
+
+  if (el.orderChipBank) {
+    el.orderChipBank.addEventListener('click', (e) => {
+      if (quizLocked || isResting() || !currentQuestion || currentQuestion.type !== 'order') return;
+      const btn = e.target.closest('button[data-bank-seg]');
+      if (!btn) return;
+      const segIdx = Number(btn.dataset.bankSeg);
+      if (!orderChosenIndices.includes(segIdx)) {
+        orderChosenIndices.push(segIdx);
+        renderOrderPuzzleState(currentQuestion, false);
+      }
+    });
+  }
+
+  if (el.orderAnswerZone) {
+    el.orderAnswerZone.addEventListener('click', (e) => {
+      if (quizLocked || isResting() || !currentQuestion || currentQuestion.type !== 'order') return;
+      const btn = e.target.closest('button[data-ans-pos]');
+      if (!btn) return;
+      const pos = Number(btn.dataset.ansPos);
+      if (pos >= 0 && pos < orderChosenIndices.length) {
+        orderChosenIndices.splice(pos, 1);
+        renderOrderPuzzleState(currentQuestion, false);
+      }
+    });
+  }
+
+  if (el.btnOrderClear) {
+    el.btnOrderClear.addEventListener('click', () => {
+      if (quizLocked || isResting() || !currentQuestion || currentQuestion.type !== 'order') return;
+      orderChosenIndices = [];
+      renderOrderPuzzleState(currentQuestion, false);
+    });
+  }
+
+  if (el.btnOrderSubmit) {
+    el.btnOrderSubmit.addEventListener('click', handleOrderSubmit);
+  }
+
+  // ==================== Mid-Run Golden Chest 10s Blitz Quiz ====================
+  const chestState = {
+    active: false,
+    locked: false,
+    question: null,
+    timeLeft: 10,
+    maxTime: 10,
+    timerId: null,
+    resumeTimerId: null
+  };
+
+  function clearChestQuizTimers() {
+    if (chestState.timerId) {
+      clearInterval(chestState.timerId);
+      chestState.timerId = null;
+    }
+    if (chestState.resumeTimerId) {
+      clearTimeout(chestState.resumeTimerId);
+      chestState.resumeTimerId = null;
+    }
+  }
+
+  function closeChestQuizModal() {
+    clearChestQuizTimers();
+    chestState.active = false;
+    chestState.locked = false;
+    if (el.chestQuizModal) {
+      el.chestQuizModal.classList.add('hidden');
+    }
+  }
+
+  function pickChestQuestion() {
+    const examOn = isExamModeActive();
+    const sourceBank = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const mcqPool = sourceBank.filter(
+      (q) =>
+        q &&
+        q.type !== 'order' &&
+        Array.isArray(q.options) &&
+        q.options.length === 4 &&
+        !resolveQuestionPassage(q) &&
+        String(q.q || '').length <= 44
+    );
+    const fastPool = mcqPool.filter((q) => (q.stars || 1) <= 2);
+    const base = fastPool.length > 0 ? fastPool : mcqPool;
+    const fresh = base.filter((q) => !recentQuestionIds.includes(q.id));
+    const list = fresh.length > 0 ? fresh : base;
+    return list[Math.floor(Math.random() * list.length)] || mcqPool[0] || sourceBank[0];
+  }
+
+  function openChestQuizModal() {
+    if (!el.chestQuizModal) {
+      runner.resolveChestQuiz(true);
+      return;
+    }
+    const q = pickChestQuestion();
+    if (!q || !Array.isArray(q.options) || q.options.length < 4) {
+      runner.resolveChestQuiz(true);
+      return;
+    }
+    clearChestQuizTimers();
+    chestState.active = true;
+    chestState.locked = false;
+    chestState.question = q;
+    chestState.maxTime = 10;
+    chestState.timeLeft = 10;
+
+    const subjLabel = SUBJECT_LABELS[q.subject] || '⚡ 必殺快問';
+    if (el.chestQuestionTopic) {
+      el.chestQuestionTopic.textContent = `${subjLabel} · ${q.topic || '寶箱快問'}`;
+    }
+    if (el.chestQuestionText) {
+      el.chestQuestionText.innerHTML = formatQuestionWithTraps(q.q);
+    }
+    const letters = ['A', 'B', 'C', 'D'];
+    el.chestOpts.forEach((btn, idx) => {
+      if (!btn) return;
+      btn.disabled = false;
+      btn.classList.remove('correct', 'wrong');
+      const letEl = btn.querySelector('.option-letter');
+      const lblEl = btn.querySelector('.option-label');
+      if (letEl) letEl.textContent = letters[idx];
+      if (lblEl) lblEl.textContent = q.options[idx] || '';
+    });
+    if (el.chestFeedback) {
+      el.chestFeedback.className = 'quiz-feedback hidden';
+      el.chestFeedback.innerHTML = '';
+    }
+    if (el.chestTimerText) el.chestTimerText.textContent = '⏱️ 10s';
+    if (el.chestTimerBar) {
+      el.chestTimerBar.style.width = '100%';
+      el.chestTimerBar.classList.remove('urgent');
+    }
+
+    el.chestQuizModal.classList.remove('hidden');
+    window.GameAudio.playCoin();
+
+    chestState.timerId = setInterval(() => {
+      if (!chestState.active || chestState.locked) return;
+      chestState.timeLeft = Math.max(0, chestState.timeLeft - 0.2);
+      const sec = Math.ceil(chestState.timeLeft);
+      if (el.chestTimerText) el.chestTimerText.textContent = `⏱️ ${sec}s`;
+      if (el.chestTimerBar) {
+        el.chestTimerBar.style.width = `${Math.max(0, (chestState.timeLeft / chestState.maxTime) * 100)}%`;
+        el.chestTimerBar.classList.toggle('urgent', chestState.timeLeft <= 3.5);
+      }
+      if (chestState.timeLeft <= 0) {
+        handleChestQuizAnswer(-1);
+      }
+    }, 200);
+  }
+
+  function handleChestQuizAnswer(selectedIndex) {
+    if (!chestState.active || chestState.locked || !chestState.question) return;
+    chestState.locked = true;
+    clearChestQuizTimers();
+
+    const q = chestState.question;
+    const isCorrect = selectedIndex === q.answer;
+    el.chestOpts.forEach((btn, idx) => {
+      if (!btn) return;
+      btn.disabled = true;
+      if (idx === q.answer) btn.classList.add('correct');
+      else if (idx === selectedIndex && !isCorrect) btn.classList.add('wrong');
+    });
+
+    const subjKey = q.subject && state.statsBySubject[q.subject] ? q.subject : null;
+    if (subjKey) state.statsBySubject[subjKey].total += 1;
+    if (isCorrect) {
+      if (subjKey) state.statsBySubject[subjKey].right += 1;
+      state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
+      window.GameAudio.playNewRecord();
+      if (el.chestFeedback) {
+        el.chestFeedback.className = 'quiz-feedback success';
+        el.chestFeedback.innerHTML = '<span>💥 答啱咗！天降神筆聖劍清場 ＋28❤️ ＋25💰 ＋滿氣必殺！</span>';
+      }
+    } else {
+      if (q.id && !String(q.id).startsWith('dyn-') && !String(q.id).startsWith('exdyn-')) {
+        if (!Array.isArray(state.reviewDeckIds)) state.reviewDeckIds = [];
+        if (!state.reviewDeckIds.includes(q.id)) {
+          state.reviewDeckIds.push(q.id);
+          if (state.reviewDeckIds.length > 25) state.reviewDeckIds.shift();
+        }
+      }
+      window.GameAudio.playCorrect();
+      if (el.chestFeedback) {
+        el.chestFeedback.className = 'quiz-feedback sortie';
+        el.chestFeedback.innerHTML = `<span>🛡️ ${selectedIndex === -1 ? '夠鐘啦！' : ''}正確係「${escapeHtml(q.options[q.answer])}」— 寶箱送你守護護盾 ＋5💰 繼續衝！</span>`;
+      }
+    }
+    saveState();
+
+    chestState.resumeTimerId = setTimeout(() => {
+      closeChestQuizModal();
+      runner.resolveChestQuiz(isCorrect);
+    }, 680);
+  }
+
+  el.chestOpts.forEach((btn) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      handleChestQuizAnswer(Number(btn.dataset.chestIdx));
+    });
+  });
+
   // ==================== Monster Runner Integration ====================
   const runner = new window.MonsterRunner(el.runnerCanvas, {
+    onChestQuiz() {
+      openChestQuizModal();
+    },
     onHudUpdate(hud) {
       el.hudBiomePill.textContent = `🗺️ ${hud.biomeName || '☀️ 陽光綠野森林'}`;
       el.hudMeters.textContent = `${hud.meters} 米`;
@@ -1496,6 +1984,7 @@
       el.vbtnSkillPct.textContent = ready ? 'READY' : `${hud.skillCharge}%`;
     },
     onRunEnd(result) {
+      closeChestQuizModal();
       syncDailyRollover(state);
       const prevBest = state.bestMeters;
       if (result.meters > state.bestMeters) {
@@ -1527,7 +2016,7 @@
       if (isChapterBossReady(frontier)) {
         el.summaryPowerTip.textContent = `🔥 跑步與答題條件已齊備！返學堂撳發光「🔥 可戰魔王！」挑戰「${frontier.bossName}」（非強制）！`;
       } else {
-        el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題又可以出擊（升下一級體力 ${nextHp} · 攻擊 ${nextAtk}），儲夠金幣仲可以撳「🎭 換角色」換新造型或小拍檔！`;
+        el.summaryPowerTip.textContent = `🏃 出擊完成！再答啱 3 題儲元素珠又可以出擊（升下一級體力 ${nextHp} · 攻擊 ${nextAtk}），儲夠金幣仲可以撳「🎭 換角色」換新造型或小拍檔！`;
       }
 
       el.summaryLead.textContent = `勇者今次衝咗 ${result.meters} 米！返學堂繼續答題賺 EXP 升級啦！`;
@@ -1545,9 +2034,26 @@
       sortieTimer = null;
     }
     const wasMaxCharge = (state.sortieCharge || 0) >= 3;
+    const runSubjects = Array.isArray(state.sortieSubjects) ? state.sortieSubjects.slice(0, 3) : [];
+    const feverActive = (state.streak || 0) >= 5;
     state.sortieCharge = 0;
+    state.sortieSubjects = [];
     saveState();
     renderHeader();
+
+    if (el.hudBuffsPill) {
+      const buffParts = [];
+      if (runSubjects.includes('chinese')) buffParts.push('📜闊劍');
+      if (runSubjects.includes('english')) buffParts.push('⚡閃電');
+      const mathCnt = runSubjects.filter((s) => s === 'math').length;
+      if (mathCnt > 0) buffParts.push(mathCnt > 1 ? `🛡️護盾×${mathCnt}` : '🛡️護盾');
+      if (runSubjects.includes('humanities') || runSubjects.includes('gs')) buffParts.push('🧲磁鐵');
+      if (runSubjects.includes('science')) buffParts.push('🌱回血');
+      if (new Set(runSubjects).size >= 3) buffParts.push('🌈三科共鳴');
+      if (feverActive) buffParts.push('🔥FEVER');
+      el.hudBuffsPill.textContent = buffParts.join(' · ');
+      el.hudBuffsPill.classList.toggle('hidden', buffParts.length === 0);
+    }
 
     document.body.classList.add('runner-active');
     el.chapterBanner.classList.add('hidden');
@@ -1573,8 +2079,10 @@
       petId: petInfo ? petInfo.pet.id : '',
       petLevel: petInfo ? petInfo.level : 1,
       startMeter: startCh.startMeter,
-      initialSkillCharge: wasMaxCharge ? 100 : 50,
-      examTheme: isExamModeActive()
+      initialSkillCharge: (wasMaxCharge || feverActive) ? 100 : 50,
+      examTheme: isExamModeActive(),
+      sortieSubjects: runSubjects,
+      feverActive
     });
   }
 
@@ -1682,6 +2190,117 @@
   });
 
   // ==================== Boss Quiz Duel Modal ====================
+  let bqConfettiRaf = null;
+  let bqFxTimer = null;
+
+  function stopBossConfetti() {
+    if (bqConfettiRaf) {
+      cancelAnimationFrame(bqConfettiRaf);
+      bqConfettiRaf = null;
+    }
+    if (el.bqConfettiCanvas) {
+      const ctx = el.bqConfettiCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, el.bqConfettiCanvas.width, el.bqConfettiCanvas.height);
+    }
+  }
+
+  function launchBossVictoryConfetti() {
+    stopBossConfetti();
+    const canvas = el.bqConfettiCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = Math.max(300, canvas.clientWidth || 440);
+    const h = Math.max(260, canvas.clientHeight || 500);
+    canvas.width = w;
+    canvas.height = h;
+
+    const palette = ['#facc15', '#38bdf8', '#34d399', '#f43f5e', '#a78bfa', '#fb923c'];
+    const pieces = Array.from({ length: 56 }, (_, i) => ({
+      x: w * (0.18 + Math.random() * 0.64),
+      y: h * 0.28 + (Math.random() - 0.5) * 30,
+      vx: (Math.random() - 0.5) * 260,
+      vy: -170 - Math.random() * 210,
+      size: 6 + (i % 5) * 1.6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 9,
+      color: palette[i % palette.length]
+    }));
+
+    const startTs = performance.now();
+    let prevTs = startTs;
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - prevTs) / 1000);
+      prevTs = now;
+      const elapsed = (now - startTs) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      if (elapsed > 2.7) {
+        bqConfettiRaf = null;
+        return;
+      }
+      const alpha = elapsed > 2.0 ? Math.max(0, 1 - (elapsed - 2.0) / 0.7) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      pieces.forEach((p) => {
+        p.vy += 420 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
+        ctx.restore();
+      });
+      ctx.restore();
+      bqConfettiRaf = requestAnimationFrame(step);
+    };
+    bqConfettiRaf = requestAnimationFrame(step);
+  }
+
+  function playBossDuelAnim(isHeroHit) {
+    if (bqFxTimer) {
+      clearTimeout(bqFxTimer);
+      bqFxTimer = null;
+    }
+    const heroEl = el.bqHeroFighter;
+    const bossEl = el.bqBossFighter;
+    const beamEl = el.bqFxBeam;
+    const floatEl = el.bqFxFloater;
+    if (heroEl) heroEl.classList.remove('hero-attack-lunge', 'hero-hit-shake');
+    if (bossEl) bossEl.classList.remove('boss-attack-lunge', 'boss-hit-shake');
+    if (beamEl) beamEl.classList.remove('hero-shot', 'boss-shot');
+    if (floatEl) floatEl.className = 'bq-fx-floater hidden';
+
+    if (heroEl) void heroEl.offsetWidth;
+
+    if (isHeroHit) {
+      if (heroEl) heroEl.classList.add('hero-attack-lunge');
+      if (beamEl) beamEl.classList.add('hero-shot');
+      if (bossEl) bossEl.classList.add('boss-hit-shake');
+      if (floatEl) {
+        floatEl.textContent = '💥 破盾暴擊 -1！';
+        floatEl.className = 'bq-fx-floater hit-boss';
+      }
+    } else {
+      if (bossEl) bossEl.classList.add('boss-attack-lunge');
+      if (beamEl) beamEl.classList.add('boss-shot');
+      if (heroEl) heroEl.classList.add('hero-hit-shake');
+      if (floatEl) {
+        floatEl.textContent = '💔 魔王反擊 -1❤️';
+        floatEl.className = 'bq-fx-floater hit-hero';
+      }
+    }
+
+    bqFxTimer = setTimeout(() => {
+      if (heroEl) heroEl.classList.remove('hero-attack-lunge', 'hero-hit-shake');
+      if (bossEl) bossEl.classList.remove('boss-attack-lunge', 'boss-hit-shake');
+      if (beamEl) beamEl.classList.remove('hero-shot', 'boss-shot');
+      if (floatEl) floatEl.classList.add('hidden');
+    }, 880);
+  }
+
   function clearBossQuizTimer() {
     if (bqState.timerId) {
       clearInterval(bqState.timerId);
@@ -1695,6 +2314,7 @@
 
   function closeBossQuizModal() {
     clearBossQuizTimer();
+    stopBossConfetti();
     bqState.active = false;
     closePassageModal();
     el.bossQuizModal.classList.add('hidden');
@@ -1716,7 +2336,8 @@
       const dyn = window.P2QuestionGenerator.generate(subj, ch.quizStars);
       if (dyn && dyn.subject === subj) return dyn;
     }
-    const sourceBank = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const rawBank = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const sourceBank = rawBank.filter((q) => q && q.type !== 'order' && Array.isArray(q.options) && q.options.length === 4);
     const subjPool = sourceBank.filter((q) => q.subject === subj && (q.stars || 1) <= ch.quizStars);
     const basePool = subjPool.length > 0 ? subjPool : sourceBank.filter((q) => q.subject === subj);
     const minStar = Math.max(1, (ch.quizStars || 1) - 1);
@@ -1791,6 +2412,7 @@
     if (!bqState.active) return;
     clearBossQuizTimer();
     closePassageModal();
+    if (el.bqFxFloater) el.bqFxFloater.classList.add('hidden');
     const targetSubj = (bqState.subjectQueue && bqState.subjectQueue[0]) || CORE_SUBJECTS[0];
     const q = pickBossQuestion(bqState.chapter, targetSubj);
     const maxSec = getBossQuestionMaxTime(q);
@@ -1819,7 +2441,7 @@
       }
     }
 
-    el.bqQuestionText.textContent = q.q;
+    el.bqQuestionText.innerHTML = formatQuestionWithTraps(q.q);
     el.bqFeedback.classList.add('hidden');
     el.bqFeedback.className = 'quiz-feedback hidden';
     el.bqFeedback.innerHTML = '';
@@ -1858,6 +2480,11 @@
     const ch = bqState.chapter;
     const isCorrect = selectedIndex === q.answer;
     el.bqOpts.forEach((btn) => { btn.disabled = true; });
+
+    if (el.bqPassageBody && el.bqPassageBox && !el.bqPassageBox.classList.contains('hidden')) {
+      highlightPassageEvidence(q, el.bqPassageBody);
+    }
+    playBossDuelAnim(isCorrect);
 
     const subjKey = q.subject && state.statsBySubject[q.subject] ? q.subject : null;
     if (subjKey) state.statsBySubject[subjKey].total += 1;
@@ -1899,6 +2526,7 @@
         }
 
         window.GameAudio.playNewRecord();
+        launchBossVictoryConfetti();
         saveState();
         renderHeader();
 
@@ -1920,10 +2548,13 @@
       el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>💥 擊破「${FULL_SUBJ_NAMES[q.subject] || ''}」護盾！剩餘 ${bqState.bossHp} / ${bqState.bossMaxHp} 盾！${q.hint ? `💡 ${escapeHtml(q.hint)}` : ''}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       clearBossQuizTimer();
-      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), q.hint ? 1600 : 850);
+      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), q.hint ? 1650 : 900);
     } else {
       if (selectedIndex >= 0 && el.bqOpts[selectedIndex]) {
         el.bqOpts[selectedIndex].classList.add('wrong');
+      }
+      if (el.bqOpts[q.answer]) {
+        el.bqOpts[q.answer].classList.add('correct');
       }
       if (Array.isArray(bqState.subjectQueue) && bqState.subjectQueue.length > 1) {
         bqState.subjectQueue.push(bqState.subjectQueue.shift());
@@ -1951,7 +2582,7 @@
       el.bqFeedback.innerHTML = `<div class="bq-feedback-actions"><span>${selectedIndex === -1 ? '⏰ 超時啦！' : '❌ 魔王護盾未破！'}「${FULL_SUBJ_NAMES[q.subject] || ''}」稍後會再考一題！💡 貼士：${escapeHtml(q.hint || '')}</span>${q.hint ? '<button type="button" class="btn-speak-inline no-float" data-speak-bq-hint aria-label="朗讀貼士">🔊 聽貼士</button>' : ''}</div>`;
       el.bqFeedback.classList.remove('hidden');
       clearBossQuizTimer();
-      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), 1800);
+      bqState.nextTimerId = setTimeout(() => nextBossQuizQuestion(), 1850);
     }
   }
 
@@ -1976,6 +2607,7 @@
       return;
     }
     clearBossQuizTimer();
+    stopBossConfetti();
     const activeCore = getActiveCoreSubjects();
     const deck = shuffleList(activeCore);
     bqState = {

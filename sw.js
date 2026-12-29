@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p2-hero-quest-v20';
+const CACHE_NAME = 'p2-hero-quest-v21';
 const ASSETS = [
   './',
   './index.html',

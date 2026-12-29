@@ -241,12 +241,33 @@ window.MonsterRunner = class MonsterRunner {
       petId,
       petLevel,
       startMeter,
-      examTheme: Boolean(config.examTheme)
+      examTheme: Boolean(config.examTheme),
+      feverActive: Boolean(config.feverActive)
     };
+
+    const sortieSubjects = Array.isArray(config.sortieSubjects) ? config.sortieSubjects : [];
+    const uniqueSubjCount = new Set(sortieSubjects).size;
+    this.buffs = {
+      hasChinese: sortieSubjects.includes('chinese'),
+      hasEnglish: sortieSubjects.includes('english'),
+      mathShields: sortieSubjects.filter((s) => s === 'math').length,
+      hasMagnet: sortieSubjects.includes('humanities') || sortieSubjects.includes('gs'),
+      hasRegen: sortieSubjects.includes('science'),
+      resonance: uniqueSubjCount >= 3
+    };
+    this.shieldCharges = this.buffs.mathShields;
+    this.dashBoostTimer = this.buffs.resonance ? 2.4 : (this.config.feverActive ? 1.6 : 0);
+    this.regenSparkTimer = 0;
+    this.paused = false;
+    this.hitStopTimer = 0;
+    this.heavenBlastTimer = 0;
+    this.chestSpawned = false;
+    this.chestTriggerMeter = startMeter + 56;
 
     this.maxHp = 100 + (level - 1) * 30 + gearHpBonus;
     this.hp = this.maxHp;
-    this.atk = 12 + (level - 1) * 7 + gearAtkBonus;
+    const resonanceMult = this.buffs.resonance ? 1.2 : 1.0;
+    this.atk = Math.round((12 + (level - 1) * 7 + gearAtkBonus) * resonanceMult);
     this.speedPx = 192 + Math.min((level - 1) * 9, 130) + gearSpeedBonus;
 
     this.startMeter = startMeter;
@@ -256,7 +277,9 @@ window.MonsterRunner = class MonsterRunner {
     this.bossesDefeated = 0;
     this.killsByType = {};
     this.coinsEarned = 0;
-    this.skillCharge = typeof config.initialSkillCharge === 'number' ? config.initialSkillCharge : 50;
+    this.skillCharge = (this.config.feverActive || typeof config.initialSkillCharge !== 'number')
+      ? (this.config.feverActive ? 100 : 50)
+      : config.initialSkillCharge;
     this.passedBestFlag = this.config.bestMeters <= 0 || this.startMeter > this.config.bestMeters;
     this.isNewRecord = false;
     this.running = true;
@@ -266,8 +289,16 @@ window.MonsterRunner = class MonsterRunner {
     this.elapsed = 0;
 
     this.currentBiome = this.getBiome(this.meters);
-    this.biomeBannerTimer = this.startMeter > 0 ? 2.1 : 0;
-    this.biomeBannerText = this.startMeter > 0 ? `🚩 由 ${this.startMeter}m 出發：${this.currentBiome.name}！` : '';
+    if (this.buffs.resonance) {
+      this.biomeBannerTimer = 2.5;
+      this.biomeBannerText = '🌈 三科共鳴覺醒！開局無敵衝刺 ＋ 攻擊力提升 20%！';
+    } else if (this.startMeter > 0) {
+      this.biomeBannerTimer = 2.1;
+      this.biomeBannerText = `🚩 由 ${this.startMeter}m 出發：${this.currentBiome.name}！`;
+    } else {
+      this.biomeBannerTimer = 0;
+      this.biomeBannerText = '';
+    }
 
     this.hero = {
       x: Math.min(115, Math.max(66, this.width * 0.16)),
@@ -277,7 +308,7 @@ window.MonsterRunner = class MonsterRunner {
       h: 48,
       jumpsUsed: 0,
       maxJumps: 2,
-      invulnTimer: 0,
+      invulnTimer: this.dashBoostTimer > 0 ? this.dashBoostTimer : 0,
       slashTimer: 0,
       slashCooldown: 0,
       stride: 0,
@@ -291,6 +322,7 @@ window.MonsterRunner = class MonsterRunner {
     this.pickups = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.magnetLines = [];
     this.spawnTimer = 0.95;
     this.pickupTimer = 1.4;
 
@@ -315,9 +347,20 @@ window.MonsterRunner = class MonsterRunner {
     this.emitHud();
     const tick = (now) => {
       if (!this.running && !this.finishing) return;
-      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      const rawDt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
       this.lastTime = now;
-      this.update(dt);
+      if (this.paused) {
+        this.draw();
+        this.rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (this.hitStopTimer > 0) {
+        this.hitStopTimer -= rawDt;
+        this.draw();
+        this.rafId = requestAnimationFrame(tick);
+        return;
+      }
+      this.update(rawDt);
       this.draw();
       this.rafId = requestAnimationFrame(tick);
     };
@@ -326,6 +369,7 @@ window.MonsterRunner = class MonsterRunner {
 
   stop() {
     this.running = false;
+    this.paused = false;
     this.finishing = false;
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
@@ -336,6 +380,54 @@ window.MonsterRunner = class MonsterRunner {
     }
   }
 
+  tryAbsorbWithShield(hitX, hitY) {
+    if ((this.shieldCharges || 0) <= 0) return false;
+    this.shieldCharges -= 1;
+    this.hero.invulnTimer = 1.05;
+    window.GameAudio && window.GameAudio.playSkill();
+    this.addFloatingText(this.hero.x + 16, this.hero.y - 68, '🛡️ 算術護盾擋格！', '#0EA5E9');
+    this.spawnParticles(hitX, hitY, '#38BDF8', 14, -110);
+    this.spawnParticles(hitX, hitY, '#FACC15', 8, -80);
+    return true;
+  }
+
+  resolveChestQuiz(isCorrect) {
+    this.paused = false;
+    this.lastTime = performance.now();
+    this.hero.invulnTimer = 1.45;
+    if (isCorrect) {
+      this.hitStopTimer = 0.14;
+      this.heavenBlastTimer = 0.78;
+      this.skillFlashTimer = 0.52;
+      this.enemyProjectiles = [];
+      for (const m of this.monsters) {
+        if (m.dead) continue;
+        if (m.type === 'hurdle') {
+          m.dead = true;
+          this.spawnParticles(m.x, m.y - 18, '#FACC15', 10, -100);
+        } else {
+          this.damageMonster(m, 9999, true);
+        }
+      }
+      if (this.activeBoss && !this.activeBoss.dead) {
+        this.damageBoss(Math.round(this.atk * 4.2));
+      }
+      this.hp = Math.min(this.maxHp, this.hp + 28);
+      this.coinsEarned += 25;
+      this.skillCharge = 100;
+      window.GameAudio && window.GameAudio.playNewRecord();
+      this.addFloatingText(this.hero.x + 48, this.hero.y - 84, '💥 寶箱天降必殺！+28❤️ +25💰', '#D97706');
+      this.spawnParticles(this.width * 0.48, this.groundY - 70, '#FACC15', 30, -170);
+      this.spawnParticles(this.width * 0.48, this.groundY - 70, '#38BDF8', 18, -140);
+    } else {
+      this.coinsEarned += 5;
+      this.shieldCharges = Math.max(this.shieldCharges || 0, 1);
+      this.addFloatingText(this.hero.x + 38, this.hero.y - 76, '🛡️ 寶箱守護鼓勵！+5💰', '#0284C7');
+      this.spawnParticles(this.hero.x + 12, this.hero.y - 30, '#38BDF8', 12, -90);
+    }
+    this.emitHud();
+  }
+
   destroy() {
     this.stop();
     window.removeEventListener('resize', this._onResize);
@@ -343,7 +435,7 @@ window.MonsterRunner = class MonsterRunner {
   }
 
   handleCanvasTap(e) {
-    if (!this.running) return;
+    if (!this.running || this.paused) return;
     if (e && e.preventDefault) e.preventDefault();
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -355,7 +447,7 @@ window.MonsterRunner = class MonsterRunner {
   }
 
   jump() {
-    if (!this.running || this.finishing) return;
+    if (!this.running || this.finishing || this.paused) return;
     if (this.hero.jumpsUsed < this.hero.maxJumps) {
       this.hero.vy = this.hero.jumpsUsed === 0 ? -575 : -515;
       this.hero.jumpsUsed += 1;
@@ -365,18 +457,20 @@ window.MonsterRunner = class MonsterRunner {
   }
 
   attack() {
-    if (!this.running || this.finishing || this.hero.slashCooldown > 0) return;
+    if (!this.running || this.finishing || this.paused || this.hero.slashCooldown > 0) return;
 
     const lv = this.config.level;
     const role = this.config.roleId;
     const hasThunder = this.config.vipActive && this.config.thunderSwordEquipped;
+    const cdMult = (this.buffs && this.buffs.hasEnglish) ? 0.74 : 1.0;
     this.hero.slashTimer = 0.24;
-    this.hero.slashCooldown = role === 'ninja' ? 0.22 : 0.28;
+    this.hero.slashCooldown = (role === 'ninja' ? 0.22 : 0.28) * cdMult;
 
     window.GameAudio && window.GameAudio.playSlash(hasThunder ? 6 : lv);
 
+    const meleeReach = (this.buffs && this.buffs.hasChinese) ? 98 : 80;
     const meleeX1 = this.hero.x - 10;
-    const meleeX2 = this.hero.x + 80;
+    const meleeX2 = this.hero.x + meleeReach;
     for (const m of this.monsters) {
       if (m.dead || m.type === 'hurdle') continue;
       if (m.x + m.w * 0.5 >= meleeX1 && m.x - m.w * 0.5 <= meleeX2) {
@@ -394,7 +488,7 @@ window.MonsterRunner = class MonsterRunner {
       }
     }
 
-    if (lv >= 2 || role !== 'knight' || hasThunder) {
+    if (lv >= 2 || role !== 'knight' || hasThunder || (this.buffs && (this.buffs.hasChinese || this.buffs.hasEnglish))) {
       let tier = 'cyan';
       let range = 225;
       let pierce = 1;
@@ -451,6 +545,16 @@ window.MonsterRunner = class MonsterRunner {
         dmg = Math.round(this.atk * 1.2);
         color = '#F97316';
         radius = 16;
+      }
+
+      if (this.buffs && this.buffs.hasChinese) {
+        radius = Math.round(radius * 1.32);
+        pierce += 1;
+        range += 65;
+      }
+      if (this.buffs && this.buffs.hasEnglish) {
+        vx = Math.round(vx * 1.18);
+        this.spawnParticles(this.hero.x + 26, this.hero.y - 26, '#FACC15', 4, -45);
       }
 
       this.projectiles.push({
@@ -555,18 +659,33 @@ window.MonsterRunner = class MonsterRunner {
 
     this.elapsed += dt;
     if (this.skillFlashTimer > 0) this.skillFlashTimer -= dt;
+    if (this.heavenBlastTimer > 0) this.heavenBlastTimer -= dt;
     if (this.bossWarningTimer > 0) this.bossWarningTimer -= dt;
     if (this.biomeBannerTimer > 0) this.biomeBannerTimer -= dt;
+    if (this.dashBoostTimer > 0) this.dashBoostTimer -= dt;
 
     if (this.skillCharge < 100) {
       this.skillCharge = Math.min(100, this.skillCharge + 7.5 * dt);
     }
 
     const startRamp = this.elapsed < 1.6 ? 0.42 + 0.58 * (this.elapsed / 1.6) : 1.0;
-    const moveFactor = (this.activeBoss ? 0.55 : 1.0) * startRamp;
+    const dashMult = this.dashBoostTimer > 0 ? 1.32 : 1.0;
+    const moveFactor = (this.activeBoss ? 0.55 : 1.0) * startRamp * dashMult;
     const dx = this.speedPx * moveFactor * dt;
     this.distancePx += dx;
     this.meters = Math.floor(this.distancePx / this.pxPerMeter);
+
+    // Spawn Once-Per-Run Golden Treasure Chest for 10s Blitz Quiz
+    if (!this.chestSpawned && this.onChestQuiz && this.meters >= this.chestTriggerMeter && !this.activeBoss) {
+      this.chestSpawned = true;
+      this.pickups.push({
+        kind: 'fever_chest',
+        x: this.width + 36,
+        y: this.groundY - 26,
+        bob: 0
+      });
+      this.addFloatingText(this.width * 0.62, this.groundY - 88, '🎁 黃金學霸寶箱出現！', '#D97706');
+    }
 
     // Check Biome change
     const nextBiome = this.getBiome(this.meters);
@@ -599,6 +718,16 @@ window.MonsterRunner = class MonsterRunner {
 
     const drain = 3.8 + Math.min(12, this.meters * 0.012);
     this.hp -= drain * dt;
+
+    // 🔬 Science Buff: Photosynthesis HP Regen
+    if (this.buffs && this.buffs.hasRegen && this.hp > 0) {
+      this.hp = Math.min(this.maxHp, this.hp + 2.4 * dt);
+      this.regenSparkTimer -= dt;
+      if (this.regenSparkTimer <= 0) {
+        this.regenSparkTimer = 0.85;
+        this.spawnParticles(this.hero.x - 4, this.hero.y - 18, '#4ADE80', 3, -55);
+      }
+    }
 
     this.hero.stride += dt * (this.speedPx / 26);
     if (this.hero.invulnTimer > 0) this.hero.invulnTimer -= dt;
@@ -772,11 +901,13 @@ window.MonsterRunner = class MonsterRunner {
           this.hero.y - 2 > b.y - b.h + 4 &&
           this.hero.y - this.hero.h + 6 < b.y
         ) {
-          this.hp -= b.atkDmg;
-          this.hero.invulnTimer = 0.9;
-          window.GameAudio && window.GameAudio.playHurt();
-          this.addFloatingText(this.hero.x, this.hero.y - 54, `-${b.atkDmg} ❤️`, '#EF4444');
-          this.spawnParticles(this.hero.x, this.hero.y - 24, '#EF4444', 10, -80);
+          if (!this.tryAbsorbWithShield(this.hero.x + 14, this.hero.y - 24)) {
+            this.hp -= b.atkDmg;
+            this.hero.invulnTimer = 0.9;
+            window.GameAudio && window.GameAudio.playHurt();
+            this.addFloatingText(this.hero.x, this.hero.y - 54, `-${b.atkDmg} ❤️`, '#EF4444');
+            this.spawnParticles(this.hero.x, this.hero.y - 24, '#EF4444', 10, -80);
+          }
         }
       }
 
@@ -790,11 +921,13 @@ window.MonsterRunner = class MonsterRunner {
       ep.x += ep.vx * dt;
       if (this.hero.invulnTimer <= 0) {
         if (Math.abs(ep.x - this.hero.x) < ep.r + 12 && Math.abs(ep.y - (this.hero.y - 22)) < ep.r + 20) {
-          this.hp -= ep.dmg;
-          this.hero.invulnTimer = 0.85;
-          window.GameAudio && window.GameAudio.playHurt();
-          this.addFloatingText(this.hero.x, this.hero.y - 54, `-${ep.dmg} ❤️`, '#EF4444');
-          this.spawnParticles(ep.x, ep.y, '#EF4444', 8, -70);
+          if (!this.tryAbsorbWithShield(ep.x, ep.y)) {
+            this.hp -= ep.dmg;
+            this.hero.invulnTimer = 0.85;
+            window.GameAudio && window.GameAudio.playHurt();
+            this.addFloatingText(this.hero.x, this.hero.y - 54, `-${ep.dmg} ❤️`, '#EF4444');
+            this.spawnParticles(ep.x, ep.y, '#EF4444', 8, -70);
+          }
           this.enemyProjectiles.splice(i, 1);
           continue;
         }
@@ -832,11 +965,15 @@ window.MonsterRunner = class MonsterRunner {
           this.hero.y - 2 > m.y - m.h + 4 &&
           this.hero.y - this.hero.h + 6 < m.y
         ) {
-          this.hp -= m.touchDmg;
-          this.hero.invulnTimer = 0.85;
-          window.GameAudio && window.GameAudio.playHurt();
-          this.addFloatingText(this.hero.x, this.hero.y - 54, `-${m.touchDmg} ❤️`, '#EF4444');
-          this.spawnParticles(this.hero.x, this.hero.y - 24, '#EF4444', 8, -70);
+          if (this.tryAbsorbWithShield(m.x, m.y - m.h * 0.5)) {
+            if (m.type !== 'hurdle') this.damageMonster(m, Math.round(this.atk * 0.8), true);
+          } else {
+            this.hp -= m.touchDmg;
+            this.hero.invulnTimer = 0.85;
+            window.GameAudio && window.GameAudio.playHurt();
+            this.addFloatingText(this.hero.x, this.hero.y - 54, `-${m.touchDmg} ❤️`, '#EF4444');
+            this.spawnParticles(this.hero.x, this.hero.y - 24, '#EF4444', 8, -70);
+          }
           if (m.type !== 'hurdle') m.x += 26;
         }
       }
@@ -846,11 +983,35 @@ window.MonsterRunner = class MonsterRunner {
       }
     }
 
+    this.magnetLines = [];
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pk = this.pickups[i];
       pk.x -= dx;
       pk.bob += dt * 5;
-      if (Math.hypot(pk.x - this.hero.x, pk.y - (this.hero.y - 24)) < 32) {
+
+      const targetY = this.hero.y - 24;
+      const dist = Math.hypot(pk.x - this.hero.x, pk.y - targetY);
+
+      if (pk.kind === 'fever_chest') {
+        // Auto-trigger when hero reaches the chest X or touches it (never miss by jumping over!)
+        if (dist < 48 || pk.x <= this.hero.x + 12) {
+          this.pickups.splice(i, 1);
+          this.spawnParticles(this.hero.x + 16, this.hero.y - 28, '#FACC15', 16, -100);
+          if (this.onChestQuiz) {
+            this.paused = true;
+            this.onChestQuiz();
+          }
+          continue;
+        }
+      } else if (this.buffs && this.buffs.hasMagnet && dist < 155) {
+        const pull = 390 * dt;
+        const ang = Math.atan2(targetY - pk.y, this.hero.x - pk.x);
+        pk.x += Math.cos(ang) * pull;
+        pk.y += Math.sin(ang) * pull;
+        this.magnetLines.push({ x1: pk.x, y1: pk.y, x2: this.hero.x + 6, y2: targetY });
+      }
+
+      if (pk.kind !== 'fever_chest' && Math.hypot(pk.x - this.hero.x, pk.y - targetY) < 34) {
         if (pk.kind === 'coin') {
           this.coinsEarned += 2;
           window.GameAudio && window.GameAudio.playCoin();
@@ -951,6 +1112,7 @@ window.MonsterRunner = class MonsterRunner {
 
     if (b.hp <= 0) {
       b.dead = true;
+      this.hitStopTimer = 0.13;
       this.bossesDefeated += 1;
       this.kills += 1;
       this.killsByType[b.kind] = (this.killsByType[b.kind] || 0) + 1;
@@ -1360,10 +1522,49 @@ window.MonsterRunner = class MonsterRunner {
       }
     }
 
-    // Pickups
+    // Magnet stream lines
+    if (this.magnetLines && this.magnetLines.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      for (const ml of this.magnetLines) {
+        ctx.beginPath();
+        ctx.moveTo(ml.x1, ml.y1);
+        ctx.lineTo(ml.x2, ml.y2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Pickups (Coin, Apple, and Golden Fever Chest)
     for (const pk of this.pickups) {
       const py = pk.y + Math.sin(pk.bob) * 4;
-      if (pk.kind === 'coin') {
+      if (pk.kind === 'fever_chest') {
+        ctx.save();
+        // Glowing golden halo
+        const pulse = 24 + Math.sin(this.elapsed * 7) * 4;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+        ctx.beginPath();
+        ctx.arc(pk.x, py + 4, pulse, 0, Math.PI * 2);
+        ctx.fill();
+        // Treasure chest box
+        ctx.fillStyle = '#D97706';
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(pk.x - 16, py - 8, 32, 22);
+        ctx.strokeRect(pk.x - 16, py - 8, 32, 22);
+        // Lid & gold trim
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(pk.x - 17, py - 12, 34, 7);
+        ctx.strokeRect(pk.x - 17, py - 12, 34, 7);
+        ctx.fillRect(pk.x - 4, py - 5, 8, 9);
+        ctx.fillStyle = '#92400E';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎁 必殺寶箱', pk.x, py - 18);
+        ctx.restore();
+      } else if (pk.kind === 'coin') {
         ctx.fillStyle = '#FACC15';
         ctx.strokeStyle = '#B45309';
         ctx.lineWidth = 2;
@@ -1411,7 +1612,58 @@ window.MonsterRunner = class MonsterRunner {
       this.drawProjectile(ctx, pr);
     }
 
+    // Heaven Pillar Golden Blast Beams (when Golden Chest 10s Blitz is answered right!)
+    if (this.heavenBlastTimer > 0) {
+      ctx.save();
+      const alpha = Math.min(0.85, this.heavenBlastTimer * 1.2);
+      for (let i = 0; i < 4; i++) {
+        const bx = this.hero.x + 85 + i * 115;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(250, 204, 21, ${alpha})` : `rgba(56, 189, 248, ${alpha})`;
+        ctx.fillRect(bx - 18, 0, 36, gy);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.fillRect(bx - 7, 0, 14, gy);
+      }
+      ctx.restore();
+    }
+
+    // Resonance / Fever Dash rainbow speed ribbons behind hero
+    if (this.dashBoostTimer > 0) {
+      ctx.save();
+      const colors = ['#FACC15', '#38BDF8', '#4ADE80'];
+      colors.forEach((c, idx) => {
+        ctx.strokeStyle = c;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(this.hero.x - 10, this.hero.y - 36 + idx * 10);
+        ctx.lineTo(this.hero.x - 58 - idx * 8, this.hero.y - 36 + idx * 10);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
     window.HeroSprites.drawHeroCanvas(ctx, this.hero, this.config, gy, this.elapsed);
+
+    // 🛡️ Math Aegis Shield Bubble around Hero
+    if ((this.shieldCharges || 0) > 0) {
+      ctx.save();
+      const cx = this.hero.x + 2;
+      const cy = this.hero.y - 26;
+      ctx.strokeStyle = this.config.examTheme ? '#38BDF8' : '#FACC15';
+      ctx.fillStyle = this.config.examTheme ? 'rgba(56, 189, 248, 0.16)' : 'rgba(250, 204, 21, 0.16)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 31 + Math.sin(this.elapsed * 5) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (this.shieldCharges > 1) {
+        ctx.fillStyle = '#0284C7';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🛡️×${this.shieldCharges}`, cx, cy - 35);
+      }
+      ctx.restore();
+    }
 
     if (this.finishing) {
       const fx = this.hero.x + 24;
