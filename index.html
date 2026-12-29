@@ -187,6 +187,19 @@
           </div>
         </div>
 
+        <div id="passage-box" class="passage-box hidden" role="region" aria-label="閱讀理解原文">
+          <div class="passage-head">
+            <button id="btn-title-expand-passage" type="button" class="passage-title-btn" title="點擊放大全文">
+              <span id="passage-title">📖 閱讀原文</span>
+            </button>
+            <div class="passage-actions">
+              <button id="btn-speak-passage" type="button" class="passage-action-btn" aria-label="朗讀原文" title="朗讀原文">🔊 讀文章</button>
+              <button id="btn-expand-passage" type="button" class="passage-action-btn expand" aria-label="放大睇全文" title="放大睇全文">🔍 放大全文</button>
+            </div>
+          </div>
+          <div id="passage-body" class="passage-body" tabindex="0"></div>
+        </div>
+
         <p id="question-text" class="question-prompt">題目載入中……</p>
 
         <div id="options-grid" class="options-grid">
@@ -472,6 +485,19 @@
         <div id="bq-timer-bar" class="timer-fill" style="width:100%;"></div>
       </div>
 
+      <div id="bq-passage-box" class="passage-box bq-passage-box hidden" role="region" aria-label="魔王戰閱讀原文">
+        <div class="passage-head">
+          <button id="btn-bq-title-expand-passage" type="button" class="passage-title-btn" title="點擊放大全文">
+            <span id="bq-passage-title">📖 閱讀原文</span>
+          </button>
+          <div class="passage-actions">
+            <button id="btn-bq-speak-passage" type="button" class="passage-action-btn" aria-label="朗讀原文">🔊 讀文章</button>
+            <button id="btn-bq-expand-passage" type="button" class="passage-action-btn expand" aria-label="放大睇全文">🔍 放大全文</button>
+          </div>
+        </div>
+        <div id="bq-passage-body" class="passage-body" tabindex="0"></div>
+      </div>
+
       <p id="bq-question-text" class="question-prompt" style="margin:6px 0 12px;font-size:1.08rem;">題目載入中……</p>
 
       <div id="bq-options-grid" class="options-grid">
@@ -482,6 +508,26 @@
       </div>
 
       <div id="bq-feedback" class="quiz-feedback hidden" role="status" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Large-Print Reading Passage Modal -->
+  <div id="passage-modal" class="modal-backdrop passage-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passage-modal-title">
+    <div class="modal-card passage-modal-card">
+      <div class="modal-header">
+        <h2 id="passage-modal-title">📖 閱讀原文</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="btn-modal-speak-passage" type="button" class="btn btn-sm btn-primary">🔊 朗讀全文</button>
+          <button id="btn-close-passage" type="button" class="btn btn-sm">返回</button>
+        </div>
+      </div>
+      <div id="passage-modal-body" class="passage-modal-body" tabindex="0"></div>
+      <div class="passage-modal-footer">
+        <div id="passage-modal-q-preview" class="passage-modal-q-preview"></div>
+        <button id="btn-done-passage" type="button" class="btn btn-green" style="width:100%;padding:10px;font-size:1rem;">
+          ✏️ 睇完原文，返回作答！
+        </button>
+      </div>
     </div>
   </div>
 

@@ -604,6 +604,12 @@
     questionTopicTag: document.getElementById('question-topic-tag'),
     streakPill: document.getElementById('streak-pill'),
     btnSpeakQuestion: document.getElementById('btn-speak-question'),
+    passageBox: document.getElementById('passage-box'),
+    passageTitle: document.getElementById('passage-title'),
+    passageBody: document.getElementById('passage-body'),
+    btnTitleExpandPassage: document.getElementById('btn-title-expand-passage'),
+    btnSpeakPassage: document.getElementById('btn-speak-passage'),
+    btnExpandPassage: document.getElementById('btn-expand-passage'),
     questionText: document.getElementById('question-text'),
     optionsGrid: document.getElementById('options-grid'),
     optionBtns: [0, 1, 2, 3].map((i) => document.getElementById(`option-btn-${i}`)),
@@ -665,9 +671,23 @@
     btnBqSpeak: document.getElementById('btn-bq-speak'),
     bqTimerText: document.getElementById('bq-timer-text'),
     bqTimerBar: document.getElementById('bq-timer-bar'),
+    bqPassageBox: document.getElementById('bq-passage-box'),
+    bqPassageTitle: document.getElementById('bq-passage-title'),
+    bqPassageBody: document.getElementById('bq-passage-body'),
+    btnBqTitleExpandPassage: document.getElementById('btn-bq-title-expand-passage'),
+    btnBqSpeakPassage: document.getElementById('btn-bq-speak-passage'),
+    btnBqExpandPassage: document.getElementById('btn-bq-expand-passage'),
     bqQuestionText: document.getElementById('bq-question-text'),
     bqOpts: [0, 1, 2, 3].map((i) => document.getElementById(`bq-opt-${i}`)),
     bqFeedback: document.getElementById('bq-feedback'),
+
+    passageModal: document.getElementById('passage-modal'),
+    passageModalTitle: document.getElementById('passage-modal-title'),
+    passageModalBody: document.getElementById('passage-modal-body'),
+    passageModalQPreview: document.getElementById('passage-modal-q-preview'),
+    btnModalSpeakPassage: document.getElementById('btn-modal-speak-passage'),
+    btnClosePassage: document.getElementById('btn-close-passage'),
+    btnDonePassage: document.getElementById('btn-done-passage'),
 
     parentModal: document.getElementById('parent-modal'),
     btnCloseParent: document.getElementById('btn-close-parent'),
@@ -1231,11 +1251,47 @@
     el.optionsGrid.classList.toggle('options-long', maxUnits > 20);
   }
 
+  let activeModalPassageQuestion = null;
+
+  function resolveQuestionPassage(q) {
+    if (!q) return null;
+    if (q.passage && q.passage.text) return q.passage;
+    if (q.id) {
+      const found = getAllQuestions().find((item) => item && item.id === q.id);
+      if (found && found.passage && found.passage.text) return found.passage;
+    }
+    return null;
+  }
+
+  function openPassageModal(q) {
+    const targetQ = q || currentQuestion;
+    const passage = resolveQuestionPassage(targetQ);
+    if (!passage || !el.passageModal) return;
+    activeModalPassageQuestion = targetQ;
+    if (el.passageModalTitle) {
+      el.passageModalTitle.textContent = `📖 ${passage.title || '閱讀原文'}`;
+    }
+    if (el.passageModalBody) {
+      el.passageModalBody.textContent = passage.text;
+      el.passageModalBody.scrollTop = 0;
+    }
+    if (el.passageModalQPreview) {
+      el.passageModalQPreview.textContent = `❓ 今題問題：${targetQ.q || ''}`;
+    }
+    el.passageModal.classList.remove('hidden');
+  }
+
+  function closePassageModal() {
+    if (el.passageModal) el.passageModal.classList.add('hidden');
+    activeModalPassageQuestion = null;
+  }
+
   function renderQuestion(q, retryFlag = false) {
     if (nextAfterMissTimer) {
       clearTimeout(nextAfterMissTimer);
       nextAfterMissTimer = null;
     }
+    closePassageModal();
     currentQuestion = q;
     const makeupMode = Boolean(retryFlag || hasActiveMakeup());
     isRetryMode = makeupMode;
@@ -1246,6 +1302,20 @@
     el.questionTopicTag.textContent = `${subjLabel} · ${q.topic}`;
     renderStarBadge(q.stars || 1);
     el.streakPill.textContent = `🔥 ${state.streak}`;
+
+    const passage = resolveQuestionPassage(q);
+    if (el.passageBox) {
+      el.passageBox.classList.toggle('hidden', !passage);
+      if (el.quizScreen) el.quizScreen.classList.toggle('has-passage', Boolean(passage));
+      if (passage) {
+        if (el.passageTitle) el.passageTitle.textContent = `📖 ${passage.title || '閱讀原文'}`;
+        if (el.passageBody) {
+          el.passageBody.textContent = passage.text;
+          el.passageBody.scrollTop = 0;
+        }
+      }
+    }
+
     el.questionText.textContent = q.q;
 
     el.retryBanner.textContent = '💡 補答時間！睇實下面小貼士，揀選正確答案過關！';
@@ -1626,6 +1696,7 @@
   function closeBossQuizModal() {
     clearBossQuizTimer();
     bqState.active = false;
+    closePassageModal();
     el.bossQuizModal.classList.add('hidden');
     if (window.GameAudio && window.GameAudio.stopSpeech) {
       window.GameAudio.stopSpeech();
@@ -1712,12 +1783,14 @@
     const table = BOSS_TIME_BY_SUBJECT[q.subject] || BOSS_TIME_BY_SUBJECT.gs;
     const baseSec = table[stars] || 35;
     const longBonus = String(q.q || '').length >= 36 ? 5 : 0;
-    return baseSec + longBonus;
+    const passageBonus = resolveQuestionPassage(q) ? 25 : 0;
+    return baseSec + longBonus + passageBonus;
   }
 
   function nextBossQuizQuestion() {
     if (!bqState.active) return;
     clearBossQuizTimer();
+    closePassageModal();
     const targetSubj = (bqState.subjectQueue && bqState.subjectQueue[0]) || CORE_SUBJECTS[0];
     const q = pickBossQuestion(bqState.chapter, targetSubj);
     const maxSec = getBossQuestionMaxTime(q);
@@ -1733,6 +1806,19 @@
       const s = q.stars === 3 ? 3 : q.stars === 2 ? 2 : 1;
       el.bqQuestionStars.textContent = s === 3 ? '⭐⭐⭐ 挑戰' : s === 2 ? '⭐⭐ 進階' : '⭐ 初階';
     }
+
+    const bqPassage = resolveQuestionPassage(q);
+    if (el.bqPassageBox) {
+      el.bqPassageBox.classList.toggle('hidden', !bqPassage);
+      if (bqPassage) {
+        if (el.bqPassageTitle) el.bqPassageTitle.textContent = `📖 ${bqPassage.title || '閱讀原文'}`;
+        if (el.bqPassageBody) {
+          el.bqPassageBody.textContent = bqPassage.text;
+          el.bqPassageBody.scrollTop = 0;
+        }
+      }
+    }
+
     el.bqQuestionText.textContent = q.q;
     el.bqFeedback.classList.add('hidden');
     el.bqFeedback.className = 'quiz-feedback hidden';
@@ -2346,6 +2432,47 @@
     if (!bqState.question) return;
     triggerVoice(() => window.GameAudio.speakQuestion(bqState.question.q, bqState.question.lang || 'zh-HK'));
   });
+
+  function speakPassageForQuestion(q) {
+    const passage = resolveQuestionPassage(q);
+    if (!passage) return;
+    triggerVoice(() => window.GameAudio.speakQuestion(passage.text, passage.lang || (q && q.lang) || 'zh-HK'));
+  }
+
+  if (el.btnSpeakPassage) {
+    el.btnSpeakPassage.addEventListener('click', () => speakPassageForQuestion(currentQuestion));
+  }
+  if (el.btnExpandPassage) {
+    el.btnExpandPassage.addEventListener('click', () => openPassageModal(currentQuestion));
+  }
+  if (el.btnTitleExpandPassage) {
+    el.btnTitleExpandPassage.addEventListener('click', () => openPassageModal(currentQuestion));
+  }
+  if (el.btnBqSpeakPassage) {
+    el.btnBqSpeakPassage.addEventListener('click', () => speakPassageForQuestion(bqState.question));
+  }
+  if (el.btnBqExpandPassage) {
+    el.btnBqExpandPassage.addEventListener('click', () => openPassageModal(bqState.question));
+  }
+  if (el.btnBqTitleExpandPassage) {
+    el.btnBqTitleExpandPassage.addEventListener('click', () => openPassageModal(bqState.question));
+  }
+  if (el.btnModalSpeakPassage) {
+    el.btnModalSpeakPassage.addEventListener('click', () => {
+      speakPassageForQuestion(activeModalPassageQuestion || (bqState.active ? bqState.question : currentQuestion));
+    });
+  }
+  if (el.btnClosePassage) {
+    el.btnClosePassage.addEventListener('click', closePassageModal);
+  }
+  if (el.btnDonePassage) {
+    el.btnDonePassage.addEventListener('click', closePassageModal);
+  }
+  if (el.passageModal) {
+    el.passageModal.addEventListener('click', (e) => {
+      if (e.target === el.passageModal) closePassageModal();
+    });
+  }
 
   el.bqFeedback.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-speak-bq-hint]');

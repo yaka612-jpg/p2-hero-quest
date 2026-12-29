@@ -2523,3 +2523,229 @@ body.exam-theme .boss-battle-stage {
     box-shadow: 0 2.5px 0 #38bdf8;
   }
 }
+
+/* ==================== 📖 Reading Comprehension Passage Card & Large-Print Reader ==================== */
+.passage-box {
+  background: linear-gradient(180deg, #fffef8 0%, #fef9c3 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 14px;
+  padding: 6px 10px 7px;
+  margin: 4px 0 6px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(217, 119, 6, 0.25);
+}
+
+body.exam-theme .passage-box {
+  background: linear-gradient(180deg, #f0f9ff 0%, #ecfeff 100%);
+  border-color: #38bdf8;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 rgba(2, 132, 199, 0.22);
+}
+
+.passage-box.hidden {
+  display: none !important;
+}
+
+.passage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px dashed rgba(146, 64, 14, 0.25);
+}
+
+body.exam-theme .passage-head {
+  border-bottom-color: rgba(2, 132, 199, 0.28);
+}
+
+.passage-title-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #92400e;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.exam-theme .passage-title-btn {
+  color: #0369a1;
+}
+
+.passage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.passage-action-btn {
+  appearance: none;
+  border: 1.5px solid #d97706;
+  background: #ffffff;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.passage-action-btn.expand {
+  background: #fef3c7;
+}
+
+body.exam-theme .passage-action-btn {
+  border-color: #0284c7;
+  color: #0c4a6e;
+  background: #ffffff;
+}
+
+body.exam-theme .passage-action-btn.expand {
+  background: linear-gradient(180deg, #e0f2fe, #bae6fd);
+  color: #075985;
+}
+
+.passage-body {
+  max-height: 138px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  white-space: pre-line;
+  font-size: 0.98rem;
+  line-height: 1.48;
+  font-weight: 700;
+  color: #1e293b;
+  padding-right: 4px;
+}
+
+.bq-passage-box .passage-body {
+  max-height: 112px;
+}
+
+/* Full-Screen Large-Print Reading Passage Modal */
+.passage-modal-backdrop {
+  z-index: 85;
+}
+
+.passage-modal-card {
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+
+.passage-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #f8fafc;
+  border: 2px solid #bae6fd;
+  border-left: 6px solid #0ea5e9;
+  border-radius: 16px;
+  padding: 14px 16px;
+  white-space: pre-line;
+  font-size: 1.18rem;
+  line-height: 1.72;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.passage-modal-footer {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.passage-modal-q-preview {
+  background: #ecfeff;
+  border: 1.5px solid #67e8f9;
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0c4a6e;
+  line-height: 1.38;
+}
+
+@media (max-width: 640px) {
+  .passage-box {
+    padding: 4px 8px 5px;
+    margin: 3px 0 4px;
+    border-radius: 11px;
+  }
+  .passage-head {
+    padding-bottom: 3px;
+    margin-bottom: 3px;
+  }
+  .passage-title-btn {
+    font-size: 0.75rem;
+  }
+  .passage-action-btn {
+    font-size: 0.69rem;
+    padding: 1.5px 6px;
+  }
+  .passage-body {
+    max-height: 74px;
+    font-size: 0.86rem;
+    line-height: 1.36;
+  }
+  .bq-passage-box .passage-body {
+    max-height: 76px;
+  }
+  /* Compact question & options slightly when inline passage is open so all 4 options stay visible on 390x660 */
+  #quiz-screen.has-passage .question-prompt,
+  body.exam-theme #quiz-screen.has-passage .question-prompt {
+    padding: 5px 9px;
+    font-size: 1.02rem;
+    line-height: 1.28;
+    margin: 2px 0 4px;
+  }
+  #quiz-screen.has-passage .options-grid,
+  body.exam-theme #quiz-screen.has-passage .options-grid {
+    gap: 4px;
+  }
+  #quiz-screen.has-passage .option-btn,
+  body.exam-theme #quiz-screen.has-passage .option-btn {
+    min-height: 36px;
+    padding: 3.5px 8px;
+    font-size: 0.95rem;
+  }
+  #quiz-screen.has-passage .options-grid.options-long,
+  body.exam-theme #quiz-screen.has-passage .options-grid.options-long {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #quiz-screen.has-passage .options-grid.options-long .option-btn,
+  body.exam-theme #quiz-screen.has-passage .options-grid.options-long .option-btn {
+    min-height: 38px;
+    padding: 3.5px 6px;
+    font-size: 0.83rem;
+    line-height: 1.2;
+    gap: 5px;
+  }
+  #quiz-screen.has-passage .options-grid.options-long .option-letter {
+    width: 22px;
+    height: 22px;
+    font-size: 0.76rem;
+  }
+  .passage-modal-card {
+    padding: 14px;
+    max-height: 91vh;
+  }
+  .passage-modal-body {
+    padding: 11px 12px;
+    font-size: 1.06rem;
+    line-height: 1.62;
+  }
+}
+

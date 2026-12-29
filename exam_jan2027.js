@@ -1,53 +1,287 @@
 /**
  * 一次性「1月考試特訓」專屬題庫（中華基督教會基慧小學（馬灣）二年級上學期考試）
- * 根據 97 張課本、作業、Grammar、Booklet 與活動冊相片精編（共 132 條靜態題 ＋ 考試範圍數學動態生成器）
- * 五大筆試科目獨立分科：中文（30）、English（36）、數學（28＋無限動態）、人文（20）、科學（18）
+ * 根據 97 張課本、作業、Grammar、Booklet 與活動冊相片精編（共 144 條靜態題 ＋ 18 篇完整閱讀原文 ＋ 考試範圍數學動態生成器）
+ * 五大筆試科目獨立分科：中文（30）、English（48）、數學（28＋無限動態）、人文（20）、科學（18）
  * 考完後只要移除此檔案，遊戲即可 100% 回復原版通用 300 題庫。
  */
 (function () {
+  const EXAM_PASSAGES = {
+    chi_l11: {
+      title: '第11課《我愛體育課》（課文原文）',
+      lang: 'zh-HK',
+      text:
+        '① 星期三下午，我上了一節難忘的體育課，讓我比以前更愛上體育課。\n' +
+        '② 平日在操場上做完熱身運動後，大家有時會跑步、跳繩，有時會進行體能訓練。這次可不一樣了，李老師讓我們選擇自己喜歡的項目做運動。同學們都很興奮，有的轉起了呼拉圈，有的在體操墊上翻跟頭，有的招呼幾個同學來一場三人足球賽……\n' +
+        '③ 我喜歡的運動是花式拍籃球。球在我手裏可聽話了，我可以拍球轉身，讓球穿過雙腿，還可以左右手同時運球呢！\n' +
+        '④ 轉眼快到下課的時間了，我們圍坐在李老師身旁，大家都說做運動很快樂。李老師笑着問我們常做運動有甚麼益處，我們興高采烈地發表意見。\n' +
+        '⑤ 我認為運動除了可以改善體能，增強抵抗力外，還可以舒展身心，消除壓力。我會堅持認真做運動，將來做個籃球運動員！'
+    },
+    chi_l12: {
+      title: '第12課《我學會騎自行車》（課文原文）',
+      lang: 'zh-HK',
+      text:
+        '① 今天早上，爸爸、媽媽帶我到海濱長廊騎自行車。長廊上，人很多，有的在跑步，有的在釣魚，有的在散步。\n' +
+        '② 這是我第一次學騎自行車。開始的時候，我騎得搖擺不定，自行車有時向左歪，有時向右倒，完全不受我控制。要不是爸爸扶着我向前走，我準會摔倒呢！漸漸地，我有了明顯的進步，於是爸爸就放開手，在旁邊為我打氣。\n' +
+        '③ 我用力地踏着腳踏，本來很重的自行車變輕了，開始穩定地向前滑行。我踏累了，停下來休息時，媽媽就會從後跑來，給我擦擦汗，讓我喝點水。休息一會兒後，我又繼續練習。\n' +
+        '④ 我認真練習了半天，還摔倒了兩次。終於，我學會了騎自行車，實在感到心滿意足。爸爸、媽媽也替我高興，給我拍了很多照片，紀念這難忘的經歷。'
+    },
+    chi_l14: {
+      title: '第14課《守株待兔》（課文原文）',
+      lang: 'zh-HK',
+      text:
+        '① 從前，有個農夫在田裏辛勤地耕作，忽然看見一隻兔子飛快地跑過來，一頭撞向田邊的一棵樹樁，撞死了。農夫放下鋤頭，上前撿起兔子，高高興興地回家去。\n' +
+        '② 農夫開心地想：多好的事啊！全不費力氣，就能撿到死兔子！\n' +
+        '③ 第二天，農夫沒有下田耕作。他坐在田邊，緊緊地盯着樹樁，一心等待再有兔子跑過來撞死。\n' +
+        '④ 一天、兩天、三天……農夫一直等待，等到田裏的農作物全枯死了，兔子卻再也沒有出現。\n' +
+        '⑤ 有些人希望不勞而獲，是不會有好結果的。'
+    },
+    chi_l15: {
+      title: '第15課《亡羊補牢》（課文原文）',
+      lang: 'zh-HK',
+      text:
+        '① 從前，有個人在村裏養了一羣羊。一天早上，他去放羊，發現少了一隻。原來羊圈破了個窟窿，夜裏，狼從窟窿鑽進去，把羊叼走了！\n' +
+        '② 鄰居勸告他：「趕快把羊圈修一修，堵上那個窟窿吧！」他說：「羊已經丟了，修羊圈還有甚麼用呢？」\n' +
+        '③ 第二天早上，他發現羊又少了一隻。原來狼又從窟窿鑽進去，把羊叼走。\n' +
+        '④ 他終於明白：發現問題，就要及時解決。於是他趕快堵上窟窿，把羊圈修得結結實實。從此，他的羊再也沒有被狼叼走過。'
+    },
+    chi_l18: {
+      title: '第18課《圓圓和圈圈》（童詩原文）',
+      lang: 'zh-HK',
+      text:
+        '有個圓圓，愛畫圈圈，\n大圈像太陽，小圈像雨點。\n\n' +
+        '晚上，圓圓睡了，圈圈很想圓圓，\n悄悄地，慢慢地，滾進圓圓夢裏面。\n\n' +
+        '一會兒變搖鼓，逗着圓圓玩；\n一會兒變氣球，圍着圓圓轉。\n\n' +
+        '圓圓睡醒了，圈圈眨眨眼，\n變成大蘋果，躲在枕頭邊。'
+    },
+    chi_spk1: {
+      title: '說話溫習：看圖說故事一（四格圖意）',
+      lang: 'zh-HK',
+      text:
+        '【圖 1】兩名穿校服的女學生在洗手盆前，其中一名女同學洗完手抹手跑開，水龍頭沒有關好，水不停流出，地上滿是水漬。\n' +
+        '【圖 2】另一名女孩回到課室座位，在書桌前拿紙和筆寫了一張「節約用水」標語。\n' +
+        '【圖 3】女孩回到洗手盆旁，把「節約用水」的標語貼在洗手盆上方的牆壁上。\n' +
+        '【圖 4】水龍頭已關緊，地上乾爽整潔，女孩望着牆上的「節約用水」標語開心地微笑。'
+    },
+    chi_spk2: {
+      title: '說話溫習：看圖說故事二（四格圖意）',
+      lang: 'zh-HK',
+      text:
+        '【圖 1】在廚房裏，繫着圍裙的婆婆和兩個紮辮子的小女孩站在流理台前，桌上放着水壺、麵粉和餡料。\n' +
+        '【圖 2】婆婆一邊把水倒進麵粉裏和麵，兩個小女孩一邊在旁開心地一起揉搓粉糰。\n' +
+        '【圖 3】兩個小女孩把粉糰搓成一顆顆圓形湯圓放在碟上，婆婆站在爐灶前用大湯勺攪拌大鍋煮湯圓。\n' +
+        '【圖 4】婆婆和兩個小女孩圍坐在圓形餐桌旁，每人一碗湯圓，一邊品嘗一邊愉快地交談。'
+    },
+    eng_bear_deer: {
+      title: "Unit 4 Play: Bear and Deer's Big Feast (BK P.30–31)",
+      lang: 'en-GB',
+      text:
+        '[Three Trees Restaurant MENU]\n' +
+        '• Soup: carrot soup $23 | tomato soup $23\n' +
+        '• Salad: tomato salad $20 | fruit salad $20\n' +
+        '• Noodles & Rice: Noodles with mushrooms $60 | Rice with chicken $55\n' +
+        '• Sandwiches: cheese $30 | ham $35\n' +
+        '• Desserts: Ice cream $20 | Pudding $18 | Cake $28\n\n' +
+        'Narrator: One cold October day, Bear and Deer are in a restaurant.\n' +
+        "Bear: I'm starving!\n" +
+        "Deer: Me too! Let's look at the menu. I'd like soup.\n" +
+        "Bear: I'd like soup too. Would you like tomato soup or carrot soup?\n" +
+        "Deer: I'd like tomato soup. How about you?\n" +
+        "Bear: I'd like tomato soup and carrot soup. I'd also like tomato salad, noodles, rice, a cheese sandwich and a ham sandwich!\n" +
+        'Narrator: The waiter brings the food. Deer eats. Bear eats and eats and eats.\n' +
+        "Deer: I'd like an ice cream. How about an ice cream or a pudding?\n" +
+        "Bear: I'd like an ice cream and a pudding. I'd like three cakes too.\n" +
+        'Deer: Wow! You can eat a lot!\n' +
+        'Narrator: Bear smiles and yawns.\n' +
+        "Bear: It's nearly winter. I must sleep for a long time. I can't eat when I am sleeping.\n" +
+        'Narrator: The waiter brings the bill.\n' +
+        'Deer: Wow! This is a lot of money!\n' +
+        "Bear: I'll pay for this meal. Let's meet here again for lunch in spring.\n" +
+        'Deer: Good idea!'
+    },
+    eng_contents: {
+      title: 'Contents Page: How to Cook Yummy Chinese Food (BK P.37)',
+      lang: 'en-GB',
+      text:
+        'Book Title: How to Cook Yummy Chinese Food\n' +
+        'Contents (Chapters | Page)\n' +
+        '1 Dim sum\n' +
+        '   Barbecued pork buns ........ 4\n' +
+        '   Shrimp dumplings ............ 6\n' +
+        '   Pork dumplings ............... 8\n' +
+        '   Rice rolls ...................... 10\n' +
+        '   Turnip cakes .................. 12–15\n' +
+        '2 Desserts ........................ 16\n' +
+        '   Red bean soup ............... 18\n' +
+        '   Black sesame soup .......... 20\n' +
+        '   Sweet potato soup .......... 22\n' +
+        '   Mango pudding ............... 24–25\n' +
+        '3 Congee .......................... 26'
+    },
+    eng_princess_layla: {
+      title: 'Unit 5 Story: Princess Layla Saves the Day (BK P.42–43)',
+      lang: 'en-GB',
+      text:
+        '[Happy Days Shopping Centre Directory]\n' +
+        '3/F: Best Music | Silver Restaurant\n' +
+        '2/F: Sunny Sweet Shop | Fun Toys | Star Gift Shop\n' +
+        '1/F: Fair Lady Clothes | Cool Sportswear\n' +
+        'G/F: Happy Cinema | Tea House | Petsland\n\n' +
+        'One Sunday afternoon Poppy goes to Happy Days Shopping Centre with Grandpa and Rick. They are going to watch a new film, Princess Layla saves the day.\n' +
+        "'We're early. Let's do some shopping first,' says Grandpa.\n" +
+        "'Can we buy storybooks here? Is there a book shop?' asks Rick.\n" +
+        "Grandpa says, 'No, there isn't.'\n" +
+        "'Is there a toy shop then?' asks Rick.\n" +
+        "Grandpa answers, 'Yes, there's a toy shop on the second floor. We can buy toys there.'\n\n" +
+        "In the toy shop, Poppy walks off to see Princess Layla's castle. There are a lot of people at the castle. Poppy cannot find Grandpa. She is scared. She runs to Princess Layla. 'Help me, please!' she cries.\n" +
+        "Princess Layla speaks into a microphone: 'Poppy's grandpa, please come to Princess Layla's castle.'\n" +
+        "Grandpa and Rick run to the castle. 'Thank you for helping us,' Grandpa says to Princess Layla."
+    },
+    eng_kings_dir: {
+      title: "King's Shopping Centre Directory (BK P.46)",
+      lang: 'en-GB',
+      text:
+        "King's Shopping Centre Directory\n" +
+        '5/F: Book World | Clever Books | Best Books\n' +
+        "4/F: Lovely Gifts | Candy's Sweet Shop\n" +
+        '3/F: Happy Restaurant | Super Sportswear\n' +
+        '2/F: Jolly Toys | Fun Toys | Star Toys\n' +
+        "1/F: Cute Clothes | Pretty Clothes | Sally's Clothes\n" +
+        "G/F: Lee's Cake Shop | Sunshine Supermarket"
+    },
+    eng_toy_world_ad: {
+      title: 'Advertisement: Toy World 1st Anniversary Sale (BK P.49)',
+      lang: 'en-GB',
+      text:
+        'Toy World — 1st Anniversary Sale\n' +
+        'from 15 Nov 20XX to 1 Jan 20XX\n' +
+        'Lots of special offers!\n' +
+        '• All toy cars half price!\n' +
+        '• Prices cut on Super Robots:\n' +
+        '   - Big robots: $150 -> NOW $70\n' +
+        '   - Small robots: $80 -> NOW $50\n' +
+        '• Lovely Bear products — Buy 1 get 1 free!'
+    },
+    eng_goldilocks: {
+      title: "Unit 6 Story: Goldilocks Goes to Grandma's House (BK P.50–51)",
+      lang: 'en-GB',
+      text:
+        "Today Goldilocks is going to visit Grandma. She asks Mum, 'How do I get to Grandma's house?' Mum draws a map. 'Grandma's house is next to the park,' she says.\n\n" +
+        "On the way to Grandma's house, the wind blows the map away! 'Excuse me,' Goldilocks says to a kind lady. 'How do I get to the church, please?'\n" +
+        "The lady says, 'Turn right. The church is between the book shop and the restaurant.'\n\n" +
+        "At the church, she meets an old man. 'How do I get to the market, please?' she asks. The old man says, 'Turn left. The market is opposite the hotel.'\n\n" +
+        "At the market, Goldilocks sees a girl. 'I want to go to the park,' Goldilocks says. 'How do I get there?' 'Turn right,' the girl replies. 'Then you can see the park.'\n" +
+        'Goldilocks walks to the park. She turns right and goes into a house.'
+    },
+    eng_street_map: {
+      title: 'Street Map (BK P.54 Practice 1)',
+      lang: 'en-GB',
+      text:
+        '[Side A]:  Park  |  Supermarket  |  Bank  |  Market\n' +
+        '================  MAIN ROAD  ================\n' +
+        '[Side B]:  Sportswear shop | Church | Hotel | MTR station\n' +
+        '(Opposite pairs across the road: Park <-> Sportswear shop, Supermarket <-> Church, Bank <-> Hotel, Market <-> MTR station)'
+    },
+    eng_tst_map: {
+      title: 'Tsim Sha Tsui Street Map (Booklet P.12 Part B)',
+      lang: 'en-GB',
+      text:
+        '[Top Row]:      Café      |   Restaurant   |   Florist\n' +
+        '==================  STREET  ==================\n' +
+        '[Bottom Row]:  TST MTR (Exit B) |   Bank   |   Bakery'
+    },
+    eng_leaflet: {
+      title: "Leaflet: Kids' Fun Day in Victoria Park (BK P.57)",
+      lang: 'en-GB',
+      text:
+        "Kids' Fun Day\n" +
+        'Where: in Victoria Park, Hong Kong\n' +
+        'When: on 4/4/20XX, 11:00 a.m. – 4:30 p.m.\n' +
+        'There are many things to see and do!\n' +
+        '• Face painting\n' +
+        '• Food & toy stalls\n' +
+        "• Kids' Dance Competition\n" +
+        'A great day out for kids!\n' +
+        'Directions: Take the MTR to Causeway Bay. Go out of Exit E and turn left. The park is opposite the hotel.'
+    },
+    eng_freddy_fox: {
+      title: 'Reading Comp 3: Freddy Fox and Sally Stork (Booklet P.5)',
+      lang: 'en-GB',
+      text:
+        'Freddy Fox has a new neighbour, Sally Stork.\n' +
+        'Freddy: Would you like to have dinner with me tonight?\n' +
+        "Sally: Thank you. I'd like that very much.\n\n" +
+        "That night Sally goes to Freddy's house.\n" +
+        'Freddy: Would you like fish soup or grass soup?\n' +
+        "Sally: I'd like fish soup.\n" +
+        "The soup is in big, flat plates. Sally can't eat the soup with her long beak.\n" +
+        "Freddy: I'm sorry you don't like the soup.\n" +
+        "Sally: It's OK. Let's eat at my house tomorrow.\n\n" +
+        "The next day Freddy goes to Sally's place.\n" +
+        'Sally: Would you like mouse ice cream or spider ice cream?\n' +
+        "Freddy: I'd like mouse ice cream.\n" +
+        "Sally puts the ice cream on the table. It is in tall, narrow glasses. Freddy can't eat it.\n" +
+        "Sally: I'm sorry you don't like the ice cream."
+    },
+    eng_charlotte_note: {
+      title: "Reading Comp 4: Charlotte's Note to Anna (Booklet P.7)",
+      lang: 'en-GB',
+      text:
+        'Dear Anna,\n\n' +
+        'I am out for my swimming lesson. Grandma is with me. Mum says you can help me make my tea.\n\n' +
+        "There are some eggs at home. You can find them in the fridge. Please can I have an omelette? There is also some cheese, ham and mushrooms in the fridge. I'd like cheese and mushrooms in my omelette but I don't like ham. There is some bread in the cupboard. I'd like butter on my bread.\n\n" +
+        "Can I have juice too? I think there is some in the cupboard. I find some soya milk in the fridge but I don't like it - it's yucky!\n\n" +
+        'See you after my swimming lesson.\n\n' +
+        'Love,\n' +
+        'Charlotte'
+    }
+  };
+
   const EXAM_QUESTIONS = [
     // ==================== 📖 中文（二上二冊 第 11、12、14、15、18 課 ＋ 說話）（30 題）====================
     // 第 11 課《我愛體育課》
     {
       id: 'ex-chi-01',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 我愛體育課 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在《我愛體育課》中，作者最喜歡哪一項運動？',
+      passage: EXAM_PASSAGES.chi_l11,
+      q: '請閱讀上方的《我愛體育課》原文：作者最喜歡哪一項運動？',
       options: ['花式拍籃球', '三人足球賽', '轉呼拉圈', '翻跟頭'],
       answer: 0,
-      hint: '想想課文第三段：「我喜歡的運動是＿＿＿，球在我手裏可聽話了！」'
+      hint: '看看原文第 ③ 段第一句：「我喜歡的運動是＿＿＿，球在我手裏可聽話了！」'
     },
     {
       id: 'ex-chi-02',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 我愛體育課 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在《我愛體育課》中，李老師讓同學們做甚麼，令大家都很興奮？',
+      passage: EXAM_PASSAGES.chi_l11,
+      q: '根據《我愛體育課》第 ② 段，這次李老師讓同學們做甚麼，令大家都很興奮？',
       options: ['提早放學回家', '選擇自己喜歡的項目做運動', '不用做熱身運動', '在課室看電影'],
       answer: 1,
-      hint: '平日大家只會跑步、跳繩或體能訓練，但星期三下午李老師給了同學一個選擇的機會。'
+      hint: '看看第 ② 段：「這次可不一樣了，李老師讓我們選擇自己喜歡的項目做運動。」'
     },
     {
       id: 'ex-chi-03',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 我愛體育課 (閱讀理解)',
       stars: 2,
       lang: 'zh-HK',
-      q: '根據《我愛體育課》，作者認為常做運動有哪些益處？',
+      passage: EXAM_PASSAGES.chi_l11,
+      q: '根據《我愛體育課》第 ⑤ 段，作者認為常做運動有哪些益處？',
       options: ['改善體能、增強抵抗力、舒展身心和消除壓力', '只會令人很累和肚餓', '可以不用寫功課', '可以每天不用早起'],
       answer: 0,
-      hint: '課文最後一段用「除了……還可以……」說出了運動對身體和心情的四大好處！'
+      hint: '看看原文第 ⑤ 段用「除了……還可以……」說出了運動的四大好處！'
     },
     {
       id: 'ex-chi-04',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「大家＿＿地發表意見，分享做運動的益處。」括號內最適合填上哪個課文詞語？',
+      q: '詞語填充：「學校旅行那天，同學們在車上＿＿地分享自己帶來的美食。」括號內最適合填哪個課文四字詞？',
       options: ['搖擺不定', '興高采烈', '守株待兔', '不勞而獲'],
       answer: 1,
       hint: '這個四字詞形容大家非常開心、情緒高漲的樣子。'
@@ -55,78 +289,81 @@
     {
       id: 'ex-chi-05',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「我會＿＿認真做運動，將來做個籃球運動員！」括號內應填哪個書寫詞語？',
+      q: '詞語填充：「哥哥每天都＿＿練習游泳，希望將來能代表學校參加比賽。」括號內應填哪個書寫詞語？',
       options: ['堅持', '消除', '忽然', '丟掉'],
       answer: 0,
-      hint: '想實現夢想，需要不放棄、一直做下去，應該用「＿＿」。'
+      hint: '想實現目標，需要不放棄、一直做下去，應該用「＿＿」。'
     },
     {
       id: 'ex-chi-06',
       subject: 'chinese',
-      topic: '第11課 我愛體育課',
+      topic: '第11課 句式運用',
       stars: 3,
       lang: 'zh-HK',
-      q: '「運動＿＿可以改善體能，＿＿可以舒展身心。」括號內應配搭哪組關聯詞？',
+      q: '「多看圖書＿＿可以增進知識，＿＿可以認識更多新詞語。」括號內應配搭哪組關聯詞？',
       options: ['除了……還可以……', '因為……但是……', '一會兒……於是……', '要不是……終於……'],
       answer: 0,
-      hint: '句子表示運動有第一種好處，另外還有第二種好處，屬於遞進關係喔！'
+      hint: '句子表示看書有第一種好處，另外還有第二種好處，屬於遞進關係喔！'
     },
 
     // 第 12 課《我學會騎自行車》
     {
       id: 'ex-chi-07',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 我學會騎自行車 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在《我學會騎自行車》中，爸爸媽媽帶作者去哪裏學騎自行車？',
+      passage: EXAM_PASSAGES.chi_l12,
+      q: '請閱讀上方的《我學會騎自行車》原文：爸爸、媽媽帶作者去哪裏學騎自行車？',
       options: ['海濱長廊', '學校操場', '圖書館', '超級市場'],
       answer: 0,
-      hint: '課文第一段寫到那裏人很多，有的在跑步、有的在釣魚、有的在散步，是在海邊的長廊。'
+      hint: '看看原文第 ① 段第一句：「今天早上，爸爸、媽媽帶我到＿＿＿＿騎自行車。」'
     },
     {
       id: 'ex-chi-08',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 我學會騎自行車 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '作者剛剛開始學騎自行車時，情況是怎樣的？',
+      passage: EXAM_PASSAGES.chi_l12,
+      q: '根據《我學會騎自行車》第 ② 段，作者剛開始學騎自行車時，情況是怎樣的？',
       options: ['馬上騎得飛快', '騎得搖擺不定，有時向左歪，有時向右倒', '根本不敢坐上車', '自行車壞了'],
       answer: 1,
-      hint: '第一次騎車還沒掌握平衡，車身左搖右擺，完全不受控制。'
+      hint: '看看原文第 ② 段：「開始的時候，我騎得搖擺不定，自行車有時向左歪，有時向右倒……」'
     },
     {
       id: 'ex-chi-09',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 我學會騎自行車 (閱讀理解)',
       stars: 2,
       lang: 'zh-HK',
-      q: '在作者學騎自行車的過程中，爸爸和媽媽分別怎樣幫助作者？',
+      passage: EXAM_PASSAGES.chi_l12,
+      q: '根據《我學會騎自行車》第 ②、③ 段，爸爸和媽媽分別怎樣幫助作者？',
       options: ['爸爸扶着車並在旁打氣，媽媽替作者擦汗和給水喝', '爸爸負責拍照，媽媽沒有一起去', '爸爸幫作者修理單車，媽媽去釣魚', '兩人一直坐在長椅上看書'],
       answer: 0,
-      hint: '回想課文第二、三段：一開始爸爸扶着向前走、放手後打氣；休息時媽媽從後跑來做甚麼？'
+      hint: '在第 ② 段找爸爸做的事，再在第 ③ 段找作者休息時媽媽跑來做的事！'
     },
     {
       id: 'ex-chi-10',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「終於，我學會了騎自行車，實在感到＿＿。」括號內應填哪個課文四字詞？',
+      q: '詞語填充：「妹妹親手焗好了曲奇餅送給媽媽，看見媽媽吃得開心，她感到＿＿。」括號內應填？',
       options: ['心滿意足', '亡羊補牢', '搖擺不定', '不勞而獲'],
       answer: 0,
-      hint: '努力練習又摔倒兩次後終於成功了，心裏非常滿足開心！'
+      hint: '付出努力完成一件事後，心裏感到非常滿足開心！'
     },
     {
       id: 'ex-chi-11',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「漸漸地，我有了＿＿的進步，於是爸爸就放開手。」括號內應填哪個詞語？',
+      q: '詞語填充：「經過一個月的練習，小明的朗讀技巧有了＿＿的進步，老師也稱讚他。」括號內應填？',
       options: ['明顯', '忽然', '飛快', '緊緊'],
       answer: 0,
       hint: '意思是很容易看得出來、清清楚楚的進步。'
@@ -134,67 +371,72 @@
     {
       id: 'ex-chi-12',
       subject: 'chinese',
-      topic: '第12課 我學會騎自行車',
+      topic: '第12課 文體認識 (閱讀理解)',
       stars: 3,
       lang: 'zh-HK',
-      q: '《我愛體育課》和《我學會騎自行車》這兩篇課文屬於哪種文體？',
+      passage: EXAM_PASSAGES.chi_l12,
+      q: '閱讀《我學會騎自行車》原文，這篇課文（以及《我愛體育課》）屬於哪種文體？',
       options: ['記敍文（記事）', '寓言故事', '童詩', '書信'],
       answer: 0,
-      hint: '兩篇都記述了作者在某個時間和地點親身經歷的一件事喔！'
+      hint: '課文清楚交代了時間（今天早上）、地點（海濱長廊）、人物和學騎車的經過與感受，屬於記敍文！'
     },
 
     // 第 14 課《守株待兔》
     {
       id: 'ex-chi-13',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 守株待兔 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在《守株待兔》中，「株」指的是甚麼？',
+      passage: EXAM_PASSAGES.chi_l14,
+      q: '請閱讀上方的《守株待兔》原文：題目中的「株」在故事裏指的是甚麼？',
       options: ['田邊的樹樁', '農夫的鋤頭', '跑得很快的兔子', '田裏的禾苗'],
       answer: 0,
-      hint: '兔子飛快跑過來，一頭撞向田邊的一棵樹樁撞死了，農夫後來就一直守着那個樹樁。'
+      hint: '看看第 ①、③ 段：兔子撞向田邊的一棵「樹樁」，農夫之後緊緊盯着那個樹樁。'
     },
     {
       id: 'ex-chi-14',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 守株待兔 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '農夫撿到撞死的兔子後，第二天開始他做了甚麼？',
+      passage: EXAM_PASSAGES.chi_l14,
+      q: '根據《守株待兔》第 ③ 段，農夫撿到兔子後的第二天，他做了甚麼？',
       options: ['更辛勤地下田耕作', '沒有下田耕作，坐在田邊緊盯樹樁等兔子', '把樹樁砍掉', '養了一羣兔子'],
       answer: 1,
-      hint: '農夫心想全不費力氣就能撿到兔子，於是天天坐着等。'
+      hint: '看看第 ③ 段：「第二天，農夫沒有下田耕作。他坐在田邊，緊緊地盯着樹樁……」'
     },
     {
       id: 'ex-chi-15',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 守株待兔 (閱讀理解)',
       stars: 2,
       lang: 'zh-HK',
-      q: '農夫一直等待兔子再來撞死，最後有甚麼結果？',
-      options: ['他撿到了十隻兔子', '田裏的農作物全枯死了，兔子再也沒有出現', '鄰居送給他很多蔬菜', '兔子變成了他的朋友'],
+      passage: EXAM_PASSAGES.chi_l14,
+      q: '根據《守株待兔》第 ④ 段，農夫一直等待兔子再來撞死，最後結果怎樣？',
+      options: ['他撿到了十隻兔子', '田裏的農作物全枯死了，兔子卻再也沒有出現', '鄰居送給他很多蔬菜', '兔子變成了他的朋友'],
       answer: 1,
-      hint: '因為沒有人照顧農田，農作物全枯死了，而偶然的事也不會天天發生。'
+      hint: '直接從原文第 ④ 段找出農作物和兔子最後怎樣了！'
     },
     {
       id: 'ex-chi-16',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 守株待兔 (閱讀理解)',
       stars: 2,
       lang: 'zh-HK',
-      q: '《守株待兔》這則寓言故事主要教導我們甚麼道理？',
+      passage: EXAM_PASSAGES.chi_l14,
+      q: '閱讀《守株待兔》最後一段，這則寓言故事主要教導我們甚麼道理？',
       options: ['希望不勞而獲，是不會有好結果的', '遇到兔子要馬上捉住', '種田一定要種大樹', '每天休息比工作更重要'],
       answer: 0,
-      hint: '想一想課文最後一句：「有些人希望＿＿＿，是不會有好結果的。」'
+      hint: '看看原文第 ⑤ 段總結的寓意！'
     },
     {
       id: 'ex-chi-17',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「農夫在田裏＿＿地耕作，＿＿看見一隻兔子飛快地跑過來。」括號內應依次填上？',
+      q: '詞語填充：「叔叔每天都＿＿地工作；剛才走在街上，天上＿＿下起大雨來。」括號內應依次填上？',
       options: ['辛勤、忽然', '希望、出現', '堅持、明顯', '繼續、終於'],
       answer: 0,
       hint: '第一個詞形容努力辛苦工作，第二個詞表示沒有預料地、一下子就發生了。'
@@ -202,7 +444,7 @@
     {
       id: 'ex-chi-18',
       subject: 'chinese',
-      topic: '第14課 守株待兔',
+      topic: '第14課 成語應用',
       stars: 3,
       lang: 'zh-HK',
       q: '以下哪種行為最接近「守株待兔」和「不勞而獲」的意思？',
@@ -215,51 +457,54 @@
     {
       id: 'ex-chi-19',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 亡羊補牢 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在《亡羊補牢》中，「亡」和「牢」分別是甚麼意思？',
+      passage: EXAM_PASSAGES.chi_l15,
+      q: '請閱讀上方的《亡羊補牢》原文：題目中「亡」和「牢」分別是甚麼意思？',
       options: ['「亡」指丟失，「牢」指羊圈', '「亡」指忘記，「牢」指森林', '「亡」指逃跑，「牢」指大野狼', '「亡」指修理，「牢」指窟窿'],
       answer: 0,
-      hint: '故事講養羊人丟失了羊，後來修補破了窟窿的羊圈喔！'
+      hint: '對照原文第 ①、② 段：養羊人的羊「丟了」（亡），鄰居勸他修補破了窟窿的「羊圈」（牢）！'
     },
     {
       id: 'ex-chi-20',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 亡羊補牢 (閱讀理解)',
       stars: 1,
       lang: 'zh-HK',
-      q: '養羊人第一次發現少了一隻羊時，鄰居勸他修羊圈，他最初有甚麼反應？',
-      options: ['馬上把窟窿堵好', '覺得羊已經丟了，修羊圈沒用，所以沒有理會', '謝謝鄰居並請他幫忙', '把剩下的羊全部賣掉'],
+      passage: EXAM_PASSAGES.chi_l15,
+      q: '根據《亡羊補牢》第 ② 段，鄰居勸養羊人修羊圈時，養羊人最初怎樣回答？',
+      options: ['馬上把窟窿堵好', '覺得羊已經丟了，修羊圈沒甚麼用，沒有理會', '謝謝鄰居並請他幫忙', '把剩下的羊全部賣掉'],
       answer: 1,
-      hint: '他起初不聽鄰居勸告，結果第二天早上羊又少了一隻！'
+      hint: '看看原文第 ② 段養羊人說的話：「羊已經丟了，修羊圈還有甚麼用呢？」'
     },
     {
       id: 'ex-chi-21',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 亡羊補牢 (閱讀理解)',
       stars: 2,
       lang: 'zh-HK',
-      q: '養羊人第二次丟羊後，終於明白了甚麼道理？',
+      passage: EXAM_PASSAGES.chi_l15,
+      q: '根據《亡羊補牢》第 ④ 段，養羊人第二次丟羊後，終於明白了甚麼道理？',
       options: ['發現問題，就要及時解決', '不要聽鄰居的話', '晚上不用關羊圈門', '狼不會再來第二次'],
       answer: 0,
-      hint: '課文畫線重點句：「他終於明白：＿＿＿＿，就要＿＿＿＿。」'
+      hint: '看看原文第 ④ 段第一句：「他終於明白：＿＿＿＿，就要＿＿＿＿。」'
     },
     {
       id: 'ex-chi-22',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
-      q: '「於是他趕快堵上窟窿，把羊圈修得結結實實。＿＿，他的羊再也沒有被狼叼走過。」括號內應填？',
+      q: '詞語填充：「小華聽了牙醫的勸告後每天早晚認真刷牙，＿＿，他再也沒有蛀牙了。」括號內應填？',
       options: ['從此', '忽然', '有時', '將來'],
       answer: 0,
-      hint: '表示「從這個時候開始以後」，課文認讀詞語裏有這個詞！'
+      hint: '表示「從這個時候開始以後」，是《亡羊補牢》的重點認讀詞語！'
     },
     {
       id: 'ex-chi-23',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 詞語運用',
       stars: 2,
       lang: 'zh-HK',
       q: '「我＿＿功課做錯了兩題，＿＿立刻查書改正。」括號內最適合填哪組課文詞語？',
@@ -270,7 +515,7 @@
     {
       id: 'ex-chi-24',
       subject: 'chinese',
-      topic: '第15課 亡羊補牢',
+      topic: '第15課 成語應用',
       stars: 3,
       lang: 'zh-HK',
       q: '以下哪個情境最能體現「亡羊補牢」的正確做法？',
@@ -283,40 +528,43 @@
     {
       id: 'ex-chi-25',
       subject: 'chinese',
-      topic: '第18課 圓圓和圈圈',
+      topic: '第18課 圓圓和圈圈 (童詩閱讀)',
       stars: 1,
       lang: 'zh-HK',
-      q: '在童詩《圓圓和圈圈》中，圓圓畫的「大圈」和「小圈」分別像甚麼？',
+      passage: EXAM_PASSAGES.chi_l18,
+      q: '請閱讀上方的童詩《圓圓和圈圈》：圓圓畫的「大圈」和「小圈」分別像甚麼？',
       options: ['大圈像太陽，小圈像雨點', '大圈像月亮，小圈像星星', '大圈像皮球，小圈像眼淚', '大圈像車輪，小圈像石頭'],
       answer: 0,
-      hint: '背一背第一節：「有個圓圓，愛畫圈圈，大圈像＿＿，小圈像＿＿。」'
+      hint: '看看童詩第一節第三、四行！'
     },
     {
       id: 'ex-chi-26',
       subject: 'chinese',
-      topic: '第18課 圓圓和圈圈',
+      topic: '第18課 圓圓和圈圈 (童詩閱讀)',
       stars: 1,
       lang: 'zh-HK',
-      q: '圓圓睡着後，圈圈悄悄地滾進她的夢裏，一會兒變甚麼、一會兒變甚麼？',
+      passage: EXAM_PASSAGES.chi_l18,
+      q: '根據《圓圓和圈圈》第二、三節，圈圈滾進圓圓的夢裏面，一會兒變甚麼、一會兒變甚麼？',
       options: ['一會兒變搖鼓，一會兒變氣球', '一會兒變小鳥，一會兒變飛機', '一會兒變書本，一會兒變鉛筆', '一會兒變雨傘，一會兒變單車'],
       answer: 0,
-      hint: '想一想第三節：「一會兒變＿＿，逗着圓圓玩；一會兒變＿＿，圍着圓圓轉。」'
+      hint: '看看童詩第三節：「一會兒變＿＿，逗着圓圓玩；一會兒變＿＿，圍着圓圓轉。」'
     },
     {
       id: 'ex-chi-27',
       subject: 'chinese',
-      topic: '第18課 圓圓和圈圈',
+      topic: '第18課 圓圓和圈圈 (童詩閱讀)',
       stars: 2,
       lang: 'zh-HK',
-      q: '圓圓睡醒了，圈圈眨眨眼，最後變成了甚麼躲在枕頭邊？',
+      passage: EXAM_PASSAGES.chi_l18,
+      q: '根據《圓圓和圈圈》最後一節，圓圓睡醒了，圈圈最後變成了甚麼躲在枕頭邊？',
       options: ['大蘋果', '大西瓜', '小氣球', '大太陽'],
       answer: 0,
-      hint: '這是一種紅通通、圓圓的水果，躲在枕頭邊陪圓圓起床！'
+      hint: '看看童詩最後兩行：「變成＿＿＿，躲在枕頭邊。」'
     },
     {
       id: 'ex-chi-28',
       subject: 'chinese',
-      topic: '第18課 圓圓和圈圈',
+      topic: '第18課 句式運用',
       stars: 2,
       lang: 'zh-HK',
       q: '「天上的白雲真有趣，＿＿像小白兔，＿＿像棉花糖。」括號內應填哪組課文句式？',
@@ -330,10 +578,11 @@
       topic: '說話：看圖說故事一',
       stars: 2,
       lang: 'zh-HK',
-      q: '說話溫習《節約用水》四格圖：女孩看見同學洗手後沒關水龍頭，她想出甚麼好辦法提醒大家？',
-      options: ['寫一張「節約用水」告示貼在洗手盆上方，並把水龍頭關好', '跑去告訴校長處罰同學', '把洗手盆鎖起來不讓人用', '假裝看不見直接離開'],
+      passage: EXAM_PASSAGES.chi_spk1,
+      q: '請閱讀上方的四格圖描述：女孩看見同學洗手後沒關好水龍頭，她怎樣做去提醒大家？',
+      options: ['回課室寫一張「節約用水」標語貼在洗手盆上方，並把水龍頭關緊', '跑去告訴校長處罰同學', '把洗手盆鎖起來不讓人用', '假裝看不見直接離開'],
       answer: 0,
-      hint: '想想四幅圖的經過：發現沒關水→回書桌寫「節約用水」→貼在牆上→關緊水龍頭微笑！'
+      hint: '對照【圖 2】、【圖 3】和【圖 4】的經過，按次序選出女孩的做法！'
     },
     {
       id: 'ex-chi-30',
@@ -341,13 +590,14 @@
       topic: '說話：看圖說故事二',
       stars: 2,
       lang: 'zh-HK',
-      q: '說話溫習《做湯圓》四格圖中，女孩們和婆婆製作湯圓的正確先後次序是？',
-      options: ['準備材料 → 加水搓粉糰 → 搓成湯圓下鍋煮 → 一家人開心品嘗', '先吃湯圓 → 再加水搓粉 → 最後買材料', '直接把乾粉倒進熱水 → 去睡覺', '先貼告示 → 再洗手 → 買外賣'],
+      passage: EXAM_PASSAGES.chi_spk2,
+      q: '請閱讀上方的四格圖描述：兩個小女孩和婆婆製作湯圓的正確先後次序是？',
+      options: ['準備材料 → 加水和麵搓粉糰 → 搓成湯圓下鍋煮 → 圍坐餐桌開心品嘗', '先吃湯圓 → 再加水搓粉 → 最後買材料', '直接把乾粉倒進碗裏吃 → 去睡覺', '先貼標語 → 再洗手 → 買外賣'],
       answer: 0,
-      hint: '看圖說故事要按「起因→經過（加水搓粉、搓圓下鍋）→結果（一起享用）」有條理地說出來喔！'
+      hint: '對照【圖 1】至【圖 4】的順序：準備材料 → 和麵搓粉糰 → 搓圓下鍋煮 → 一家人享用！'
     },
 
-    // ==================== 🔤 English G.E. (BK 2A / WB 2A / GR 2A / Booklet)（36 題）====================
+    // ==================== 🔤 English G.E. (BK 2A / WB 2A / GR 2A / Booklet)（48 題）====================
     // Unit 4: My favourite food
     {
       id: 'ex-eng-01',
@@ -399,7 +649,7 @@
       topic: 'U4 Connectives: and / or',
       stars: 2,
       lang: 'en-GB',
-      q: 'Bear is starving! He wants tomato soup ____ carrot soup. He eats BOTH!',
+      q: 'Leo is very hungry! He wants a cheese sandwich ____ a ham sandwich. He eats BOTH!',
       options: ['and', 'or', 'but', 'too'],
       answer: 0,
       hint: '兩樣都要（BOTH），唔係二選一，應該用 "and"（和）連接！'
@@ -432,21 +682,23 @@
       topic: 'U4 Bear and Deer Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'In "Bear and Deer\'s Big Feast", Bear says "I\'m starving!" and eats a lot because ____.',
-      options: ['he is very hungry and must have his winter sleep', 'he does not like Deer', 'he wants to cook in the kitchen', 'he is bored and tired'],
+      passage: EXAM_PASSAGES.eng_bear_deer,
+      q: 'Read the play above. Bear says "I\'m starving!" and eats a lot because ____.',
+      options: ['he is very hungry and must sleep for a long time in winter', 'he does not like Deer', 'he wants to cook in the kitchen', 'he is bored and angry'],
       answer: 0,
-      hint: 'BK P.30–32："starving" 意思係 very hungry，而且熊仔冬天要冬眠（winter sleep），瞓覺時唔可以食嘢，所以要食好多！'
+      hint: '睇返原文 Bear 講："It\'s nearly winter. I must sleep for a long time. I can\'t eat when I am sleeping."，"starving" 意思係 very hungry！'
     },
     {
       id: 'ex-eng-09',
       subject: 'english',
-      topic: 'U4 Contents Pages',
+      topic: 'U4 Contents Pages Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'On a Contents page, "1 Dim sum" is on p.4–15 and "2 Desserts" is on p.16–23. What can you read on p.12?',
-      options: ['A kind of dim sum', 'A kind of dessert', 'A kind of congee', 'A map of Hong Kong'],
+      passage: EXAM_PASSAGES.eng_contents,
+      q: 'Look at the Contents page above. On page 12, you can read about a kind of ____.',
+      options: ['dim sum (Turnip cakes)', 'dessert (Mango pudding)', 'congee', 'sandwich'],
       answer: 0,
-      hint: 'BK P.37：12 喺 4 至 15 頁之間，所以屬於第 1 章 Dim sum（點心）！'
+      hint: '睇返上方目錄表：p.12 係 Turnip cakes，屬於第 1 章 Dim sum（點心）！'
     },
 
     // Unit 5: In the shopping centre
@@ -508,13 +760,14 @@
     {
       id: 'ex-eng-15',
       subject: 'english',
-      topic: 'U5 There is / There are',
+      topic: 'U5 Directory & There are',
       stars: 2,
       lang: 'en-GB',
-      q: 'Look at the directory: 1/F has Cute Clothes, Pretty Clothes and Sally\'s Clothes. "Yes, ____ on the first floor."',
+      passage: EXAM_PASSAGES.eng_kings_dir,
+      q: 'Look at King\'s Shopping Centre Directory above. Are there any clothes shops on 1/F? "Yes, ____ on the first floor."',
       options: ['there are some clothes shops', 'there is a clothes shop', 'there isn\'t a clothes shop', 'there are a clothes shop'],
       answer: 0,
-      hint: '1/F 有三間衫舖（多過一間），要用複數 "there are some clothes shops"！'
+      hint: '睇返上方水牌 1/F 有三間衫舖（多過一間），要用複數 "there are some clothes shops"！'
     },
     {
       id: 'ex-eng-16',
@@ -541,13 +794,14 @@
     {
       id: 'ex-eng-18',
       subject: 'english',
-      topic: 'U5 Story & Advertisement',
+      topic: 'U5 Advertisement Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'In "Toy World 1st Anniversary Sale", a small robot was $80 and is now $50. Why is the shop making this advertisement?',
-      options: ['To tell people about the sale and get people to buy toys', 'To tell people the shop is closed forever', 'To ask people to sell old books', 'To teach people how to make soup'],
+      passage: EXAM_PASSAGES.eng_toy_world_ad,
+      q: 'Read the Toy World advertisement above. Why is the shop making this advertisement?',
+      options: ['To tell people about the toy shop sale and get people to buy things there', 'To tell people the shop is closed forever', 'To get people to go to a birthday party', 'To teach people how to cook soup'],
       answer: 0,
-      hint: 'BK P.49：廣告（Advertisement）嘅目的係通知減價優惠（sale），吸引客人嚟買嘢！'
+      hint: '睇返上方廣告：減價優惠（1st Anniversary Sale）係為咗通知大家特價並吸引客人去玩具店買嘢！'
     },
 
     // Unit 6: Giving directions
@@ -565,24 +819,26 @@
     {
       id: 'ex-eng-20',
       subject: 'english',
-      topic: 'U6 Prepositions of Place',
+      topic: 'U6 Street Map Reading',
       stars: 1,
       lang: 'en-GB',
-      q: 'On the map, the church is in the middle of the hotel and the park. The church is ____ the hotel ____ the park.',
+      passage: EXAM_PASSAGES.eng_street_map,
+      q: 'Look at the Street Map above (Side B). The hotel is ____ the church ____ the MTR station.',
       options: ['between / and', 'opposite / and', 'next to / and', 'between / or'],
       answer: 0,
-      hint: '喺兩樣嘢中間，一定配搭 "between A and B"！'
+      hint: '睇返上方地圖 Side B：Church — Hotel — MTR station，Hotel 喺兩者中間，一定配搭 "between A and B"！'
     },
     {
       id: 'ex-eng-21',
       subject: 'english',
-      topic: 'U6 Prepositions of Place',
+      topic: 'U6 Street Map Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'The bank is across the road, facing the cinema. The bank is ____ the cinema.',
+      passage: EXAM_PASSAGES.eng_street_map,
+      q: 'Look at the Street Map above. Across the Main Road, the bank is ____ the hotel.',
       options: ['opposite', 'between', 'under', 'in'],
       answer: 0,
-      hint: '隔住條馬路面對面（對面）叫做 "opposite"；隔離旁邊先叫做 "next to"！'
+      hint: '睇返上方地圖：Bank 同 Hotel 隔住條馬路面對面（對面），所以用 "opposite"！'
     },
     {
       id: 'ex-eng-22',
@@ -601,32 +857,34 @@
       topic: 'U6 Giving Directions',
       stars: 2,
       lang: 'en-GB',
-      q: 'Take the MTR to Causeway Bay. Go ____ of Exit E and ____ left.',
+      q: 'Take the MTR to Quarry Bay. Go ____ of Exit F and ____ right.',
       options: ['out / turn', 'in / turn', 'out / turns', 'on / turning'],
       answer: 0,
-      hint: 'BK P.57 & WB P.32 指示路向："Go out of Exit E"（行出 E 出口）同 "turn left / turn right"！'
+      hint: 'WB P.32 指示路向："Go out of Exit F"（行出 F 出口）同 "turn left / turn right"！'
     },
     {
       id: 'ex-eng-24',
       subject: 'english',
-      topic: 'U6 Goldilocks Story',
+      topic: 'U6 Goldilocks Story Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'In the story on p.50–52, why can\'t Goldilocks look at her map?',
-      options: ['The wind blows the map away, so she doesn\'t have it anymore.', 'She leaves it at school.', 'Grandma takes it back.', 'It is too dark to read.'],
+      passage: EXAM_PASSAGES.eng_goldilocks,
+      q: 'Read the Goldilocks story above. Why can\'t Goldilocks look at her map?',
+      options: ['The wind blows the map away, so she doesn\'t have it anymore.', 'Mum doesn\'t give her a map.', 'It is at Grandma\'s house.', 'She cannot read.'],
       answer: 0,
-      hint: 'BK P.50 & P.52：大風吹走咗張地圖（the wind blows the map away），佢已經無咗張地圖。'
+      hint: '睇返上方故事第二段第一句："On the way to Grandma\'s house, the wind blows the map away!"'
     },
     {
       id: 'ex-eng-25',
       subject: 'english',
-      topic: 'U6 Prepositions Review',
+      topic: 'U6 Tsim Sha Tsui Map (Booklet P.12)',
       stars: 2,
       lang: 'en-GB',
-      q: 'Look at Booklet P.12: "The boy is standing in front ____ the desk, and the ball is ____ the chair."',
-      options: ['of / under', 'to / between', 'for / opposite', 'at / next'],
+      passage: EXAM_PASSAGES.eng_tst_map,
+      q: 'Look at the Tsim Sha Tsui Street Map above: "Go out ____ Exit B. The restaurant is ____ a café and a florist, and the bank is ____ the restaurant."',
+      options: ['of / between / opposite', 'to / next to / between', 'of / opposite / under', 'in / between / next'],
       answer: 0,
-      hint: '記住固定配搭："in front of"（在……前面）同 "under"（在……下面）！'
+      hint: 'Booklet P.12 Part B 原題："Go out of Exit B"；Restaurant 喺 Café 同 Florist 中間（between）；Bank 喺對面（opposite）！'
     },
     {
       id: 'ex-eng-26',
@@ -634,10 +892,11 @@
       topic: 'U6 Leaflet Reading',
       stars: 2,
       lang: 'en-GB',
-      q: 'A leaflet says: "Kids\' Fun Day in Victoria Park — Face painting, Food & toy stalls, Kids\' Dance Competition." What CAN\'T you do there?',
-      options: ['Buy books', 'Watch a dance competition', 'Do face painting', 'Buy food and toys'],
+      passage: EXAM_PASSAGES.eng_leaflet,
+      q: 'Read the Kids\' Fun Day leaflet above. What CAN\'T you do at Kids\' Fun Day?',
+      options: ['Buy books', 'Dance in a competition', 'Paint your face', 'Eat food and buy toys'],
       answer: 0,
-      hint: 'BK P.57：單張入面有 face painting、food & toy stalls、dance competition，唯獨無買書（buy books）！'
+      hint: '睇返上方單張 "Things to see and do"：有 Face painting、Food & toy stalls、Kids\' Dance Competition，唯獨無買書（Buy books）！'
     },
 
     // Phonics, Tenses, Question Words & Comprehension (Booklet)
@@ -724,10 +983,11 @@
       topic: 'Reading Comp 3: Freddy Fox (Booklet P.5-6)',
       stars: 2,
       lang: 'en-GB',
-      q: 'In "Freddy Fox and Sally Stork", Freddy serves soup in flat plates so Sally cannot eat, and Sally serves ice cream in tall glasses. What is the moral?',
-      options: ['We must be kind to others. Then they will be kind to us.', 'Foxes love drinking grass soup.', 'Never invite friends to dinner.', 'Always eat ice cream before soup.'],
+      passage: EXAM_PASSAGES.eng_freddy_fox,
+      q: 'Read "Freddy Fox and Sally Stork" above. What does the story teach us?',
+      options: ['We must be kind to others. Then they will be kind to us.', 'You are greedy if you have dinner with your neighbour.', 'It is rude to have dinner with your neighbour.', 'We must visit our neighbours every day.'],
       answer: 0,
-      hint: 'Booklet P.6 Q4 寓意：對人要友善（be kind to others），別人才會友善對待我們！'
+      hint: '睇完上方故事：Freddy 用淺碟裝湯令 Sally 食唔到，第二日 Sally 用高窄杯裝雪糕令 Freddy 都食唔到，教識我哋對人友善，人哋先會對我哋友善！'
     },
     {
       id: 'ex-eng-35',
@@ -735,10 +995,11 @@
       topic: 'Reading Comp 4: Charlotte\'s Note (必溫弱項)',
       stars: 3,
       lang: 'en-GB',
-      q: 'Note: "Dear Anna, ... Please make a cheese and mushroom omelette. Don\'t put ham in it. I don\'t like soya milk, so give me juice. Love, Charlotte." Who writes this note, and what does Charlotte NOT want?',
-      options: ['Charlotte writes it; she does NOT want ham or soya milk.', 'Anna writes it; she wants ham and soya milk.', 'Grandma writes it; she does NOT want cheese.', 'Charlotte writes it; she does NOT want mushrooms.'],
+      passage: EXAM_PASSAGES.eng_charlotte_note,
+      q: 'Read Charlotte\'s note above carefully. Who writes this note, who receives it, and what two things does Charlotte NOT like?',
+      options: ['Charlotte writes it to Anna; she does NOT like ham or soya milk.', 'Anna writes it to Charlotte; she does NOT like eggs or juice.', 'Grandma writes it to Anna; she does NOT like cheese or butter.', 'Charlotte writes it to Mum; she does NOT like mushrooms or bread.'],
       answer: 0,
-      hint: 'Booklet P.7–8 閱讀理解技巧：下款 "Love, Charlotte" 係寫信人，上款 "Dear Anna" 係收信人！見到 "Don\'t" 同 "don\'t like" 要圈起嚟！'
+      hint: '睇返便條上款 "Dear Anna"（收信人）同下款 "Love, Charlotte"（寫信人），再搵 "I don\'t like ham" 同 "soya milk ... I don\'t like it"！'
     },
     {
       id: 'ex-eng-36',
@@ -750,6 +1011,150 @@
       options: ['Its / has', 'It\'s / have', 'Its / have', 'He / is'],
       answer: 0,
       hint: 'Booklet P.18–20 寫作句型：「它的名字」用 "Its name"（無撇號）；"It" 後面配 "has"（有）！'
+    },
+    {
+      id: 'ex-eng-37',
+      subject: 'english',
+      topic: 'U4 Bear and Deer Reading',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_bear_deer,
+      q: 'Read the play above: "Deer: Wow! You can eat a lot!" How does Deer feel?',
+      options: ['Surprised', 'Angry', 'Bored', 'Sleepy'],
+      answer: 0,
+      hint: 'Deer 講 "Wow! You can eat a lot!"，感嘆號代表佢見到 Bear 食咁多嘢覺得好驚訝（Surprised）！'
+    },
+    {
+      id: 'ex-eng-38',
+      subject: 'english',
+      topic: 'U4 Bear and Deer Reading',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_bear_deer,
+      q: 'Read the play above. How many cakes does Bear order, and when will Bear and Deer meet again for lunch?',
+      options: ['Three cakes; in spring', 'One cake; in winter', 'Two cakes; in October', 'Four cakes; tomorrow'],
+      answer: 0,
+      hint: '喺原文搵 Bear 講嘅兩句："I\'d like three cakes too." 同埋 "Let\'s meet here again for lunch in spring."！'
+    },
+    {
+      id: 'ex-eng-39',
+      subject: 'english',
+      topic: 'U4 Contents Pages Reading',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_contents,
+      q: 'Look at the Contents page above. What kind of book is this, and which chapter is the line "You can also use other kinds of fruit." from?',
+      options: ['A cookbook; Chapter 2 (Desserts)', 'A comic book; Chapter 1 (Dim sum)', 'A storybook; Chapter 3 (Congee)', 'A map book; Chapter 1 (Dim sum)'],
+      answer: 0,
+      hint: '書名叫《How to Cook Yummy Chinese Food》（食譜 cookbook）；用到水果（例如 Mango pudding）係第 2 章 Desserts！'
+    },
+    {
+      id: 'ex-eng-40',
+      subject: 'english',
+      topic: 'U5 Princess Layla Reading',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_princess_layla,
+      q: 'Read the story above: "She runs to Princess Layla. \'Help me, please!\' she cries." Who does "She" refer to, and why is she scared?',
+      options: ['Poppy; because she cannot find her grandpa', 'Princess Layla; because she cannot find Rick', 'Rick; because there is no book shop', 'Grandpa; because the cinema is closed'],
+      answer: 0,
+      hint: '睇返前兩句："Poppy cannot find Grandpa. She is scared. She runs to Princess Layla." 所以 "She" 指 Poppy！'
+    },
+    {
+      id: 'ex-eng-41',
+      subject: 'english',
+      topic: 'U5 Princess Layla & Directory',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_princess_layla,
+      q: 'Look at Happy Days Shopping Centre Directory in the story above. Rick wants to buy chocolates after the film. Which floor can he go to?',
+      options: ['The second floor (2/F — Sunny Sweet Shop)', 'The ground floor (G/F — Petsland)', 'The first floor (1/F — Cool Sportswear)', 'The third floor (3/F — Best Music)'],
+      answer: 0,
+      hint: '買朱古力要去糖果店（Sunny Sweet Shop），睇返上方 Directory 水牌係喺 2/F（second floor）！'
+    },
+    {
+      id: 'ex-eng-42',
+      subject: 'english',
+      topic: 'U5 Advertisement Reading',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_toy_world_ad,
+      q: 'Read the Toy World advertisement above. Eric wants to buy ONE small robot. How much does he have to pay now?',
+      options: ['$50', '$80', '$70', '$150'],
+      answer: 0,
+      hint: '睇返上方廣告 "Small robots: $80 -> NOW $50"，減價後只需付 $50！'
+    },
+    {
+      id: 'ex-eng-43',
+      subject: 'english',
+      topic: 'U6 Goldilocks Story Reading',
+      stars: 3,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_goldilocks,
+      q: 'Read the Goldilocks story above carefully. Which sentence is NOT true?',
+      options: ['The restaurant is between the church and the book shop.', 'Grandma\'s house is next to the park.', 'The market is opposite the hotel.', 'The church is next to the restaurant.'],
+      answer: 0,
+      hint: '睇返第二段最後一句："The church is between the book shop and the restaurant." 喺中間嘅係 church，唔係 restaurant！'
+    },
+    {
+      id: 'ex-eng-44',
+      subject: 'english',
+      topic: 'Reading Comp 3: Freddy Fox (Booklet P.5-6)',
+      stars: 3,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_freddy_fox,
+      q: 'Read "Freddy Fox and Sally Stork" above. Which of the following sentences is FALSE?',
+      options: ['Sally doesn\'t like fish soup.', 'Freddy wants to eat mouse ice cream.', 'The soup is in big, flat plates.', 'Sally wants to eat the soup but she can\'t.'],
+      answer: 0,
+      hint: 'Sally 其實想飲魚湯（"I\'d like fish soup."），只係因為佢有長喙（long beak）飲唔到平底碟嘅湯，所以話佢唔鍾意魚湯係 FALSE（錯）！'
+    },
+    {
+      id: 'ex-eng-45',
+      subject: 'english',
+      topic: 'Reading Comp 3: Freddy Fox (Booklet P.5-6)',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_freddy_fox,
+      q: 'In "Freddy Fox and Sally Stork" above, why can\'t Freddy eat the mouse ice cream at Sally\'s house?',
+      options: ['Because it is in a tall, narrow glass.', 'Because it is in a big, flat plate.', 'Because he has a long beak.', 'Because it is too hot.'],
+      answer: 0,
+      hint: '睇返最後幾行："It is in tall, narrow glasses. Freddy can\'t eat it." 狐狸個嘴伸唔入又高又窄嘅玻璃杯！'
+    },
+    {
+      id: 'ex-eng-46',
+      subject: 'english',
+      topic: 'Reading Comp 4: Charlotte\'s Note (必溫弱項)',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_charlotte_note,
+      q: 'Read Charlotte\'s note above: "There are some eggs at home. You can find them in the fridge." Who is with Charlotte at her swimming lesson, and what does "them" mean?',
+      options: ['Charlotte\'s grandmother (Grandma); "them" means eggs.', 'Charlotte\'s mum; "them" means fridges.', 'Anna; "them" means mushrooms.', 'No one; "them" means cupboards.'],
+      answer: 0,
+      hint: '第一段寫咗 "Grandma is with me."；第二段前一句講緊 "some eggs"，所以後一句嘅 "them" 代表 eggs！'
+    },
+    {
+      id: 'ex-eng-47',
+      subject: 'english',
+      topic: 'Reading Comp 4: Charlotte\'s Note (必溫弱項)',
+      stars: 3,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_charlotte_note,
+      q: 'Read Charlotte\'s note above. Anna also wants to make a mushroom and tomato omelette for dinner. What does she need to BUY?',
+      options: ['Tomatoes', 'Mushrooms', 'Eggs', 'Cheese'],
+      answer: 0,
+      hint: 'Booklet P.8 Q3 推理題：雪櫃入面已經有 eggs、cheese、ham 同 mushrooms，唯獨無 tomatoes，所以要買 tomatoes！'
+    },
+    {
+      id: 'ex-eng-48',
+      subject: 'english',
+      topic: 'Reading Comp 4: Charlotte\'s Note (必溫弱項)',
+      stars: 2,
+      lang: 'en-GB',
+      passage: EXAM_PASSAGES.eng_charlotte_note,
+      q: 'Read Charlotte\'s note above. Where is the bread, and what does Charlotte want on her bread?',
+      options: ['In the cupboard; she wants butter on her bread.', 'In the fridge; she wants ham on her bread.', 'In the cupboard; she wants soya milk on her bread.', 'On the table; she wants cheese on her bread.'],
+      answer: 0,
+      hint: '睇返第二段最後兩句："There is some bread in the cupboard. I\'d like butter on my bread."（注意寫句子時 butter 唔洗大楷）！'
     },
 
     // ==================== 🔢 數學（二上 B 冊 第 11–18 課）（28 題 ＋ 專屬動態生成器）====================
@@ -1679,6 +2084,7 @@
     shortTitle: '1月考試特訓（五科）',
     examDates: '7/1 – 12/1',
     subjects: ['chinese', 'english', 'math', 'humanities', 'science'],
+    passages: EXAM_PASSAGES,
     questions: SHUFFLED_EXAM_QUESTIONS,
     generate(subject, desiredStar) {
       if (subject === 'math') return generateExamMath(desiredStar);
