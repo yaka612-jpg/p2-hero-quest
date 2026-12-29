@@ -510,6 +510,7 @@
   };
 
   const el = {
+    brandTitleH1: document.getElementById('brand-title-h1'),
     heroAvatarBox: document.getElementById('hero-avatar-box'),
     btnEditName: document.getElementById('btn-edit-name'),
     playerNameText: document.getElementById('player-name-text'),
@@ -533,6 +534,11 @@
     chapterProgAns: document.getElementById('chapter-prog-ans'),
     chapterProgMeters: document.getElementById('chapter-prog-meters'),
     chapterProgBoss: document.getElementById('chapter-prog-boss'),
+    examStarboard: document.getElementById('exam-starboard'),
+    examStarGrid: document.getElementById('exam-star-grid'),
+    examStarMeters: document.getElementById('exam-star-meters'),
+    examStarBoss: document.getElementById('exam-star-boss'),
+    examStarTrophy: document.getElementById('exam-star-trophy'),
     btnBossQuiz: document.getElementById('btn-boss-quiz'),
     p2BossBtnLabel: document.getElementById('p2-boss-btn-label'),
     bossReadyDot: document.getElementById('boss-ready-dot'),
@@ -885,6 +891,14 @@
     return true;
   }
 
+  const EXAM_STAR_META = {
+    chinese:    { icon: '📖', label: '中文' },
+    english:    { icon: '🔤', label: '英文' },
+    math:       { icon: '🔢', label: '數學' },
+    humanities: { icon: '🏛️', label: '人文' },
+    science:    { icon: '🔬', label: '科學' }
+  };
+
   function renderChapterBanner() {
     const frontier = getFrontierChapter();
     const startCh = getSelectedStartChapter();
@@ -892,8 +906,11 @@
     const metOk = (state.bestMeters || 0) >= frontier.targetMeters;
     const bossOk = Boolean((state.bossQuizCleared || {})[frontier.id]);
     const bossReady = prog.allOk && metOk && !bossOk;
+    const examOn = isExamModeActive();
 
-    el.chapterBannerTitle.textContent = `📍 ${frontier.title}`;
+    el.chapterBannerTitle.textContent = examOn
+      ? `❄️ ${frontier.title.replace(/☀️\s*/g, '')}`
+      : `📍 ${frontier.title}`;
     el.chapterStartPill.textContent = `🚩 出發點：${startCh.title.split('：')[1] || startCh.title}（${startCh.startMeter} 米）`;
 
     el.chapterProgAns.textContent = formatChapterAnsPill(frontier, prog);
@@ -905,10 +922,33 @@
     el.chapterProgBoss.textContent = bossOk ? '🏰 ✅' : bossReady ? '🔥 條件已齊！' : '🏰 待達標';
     el.chapterProgBoss.classList.toggle('done', bossOk);
 
+    if (examOn && el.examStarGrid) {
+      el.examStarGrid.innerHTML = prog.subjects.map((s) => {
+        const meta = EXAM_STAR_META[s] || { icon: '📘', label: SHORT_SUBJ_NAMES[s] || s };
+        const cnt = Math.min(prog.perTarget, prog.counts[s] || 0);
+        const isDone = cnt >= prog.perTarget;
+        const isActive = activeSubject === s;
+        return `<button type="button" class="exam-star-tile${isDone ? ' done' : ''}${isActive ? ' active-subj' : ''}" data-star-subj="${s}" title="按此專練${meta.label}"><span class="exam-star-head">${meta.icon}${meta.label}</span><span class="exam-star-prog">${isDone ? '★' : '☆'} ${cnt}/${prog.perTarget}</span></button>`;
+      }).join('');
+      if (el.examStarMeters) {
+        el.examStarMeters.textContent = `🏃 ${Math.min(state.bestMeters || 0, frontier.targetMeters)}/${frontier.targetMeters}m`;
+        el.examStarMeters.classList.toggle('done', metOk);
+      }
+      if (el.examStarBoss) {
+        el.examStarBoss.textContent = bossOk ? '📝 考卷魔王 ✅' : bossReady ? '🔥 可戰考卷魔王！' : '📝 考卷魔王 待達標';
+        el.examStarBoss.classList.toggle('done', bossOk);
+      }
+      if (el.examStarTrophy) {
+        el.examStarTrophy.textContent = `🏆 連中 ${state.streak || 0}`;
+      }
+    }
+
     el.chapterBanner.classList.toggle('boss-ready-banner', bossReady);
     el.btnBossQuiz.classList.toggle('boss-ready-glow', bossReady);
     if (el.p2BossBtnLabel) {
-      el.p2BossBtnLabel.textContent = bossReady ? '🔥 可戰魔王！' : '🏰 魔王戰';
+      el.p2BossBtnLabel.textContent = bossReady
+        ? (examOn ? '🔥 戰考卷王！' : '🔥 可戰魔王！')
+        : (examOn ? '📝 考卷魔王' : '🏰 魔王戰');
     }
     if (el.bossReadyDot) {
       el.bossReadyDot.classList.toggle('hidden', !bossReady);
@@ -982,7 +1022,8 @@
       level: state.level,
       vipActive: state.vipActive,
       petId: petInfo ? petInfo.pet.id : '',
-      thunderSwordEquipped: state.vipActive
+      thunderSwordEquipped: state.vipActive,
+      examTheme: examActive
     });
 
     syncExamModeUI();
@@ -992,23 +1033,27 @@
   function syncExamModeUI() {
     const hasPack = Boolean(window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions));
     const examOn = isExamModeActive();
+    document.body.classList.toggle('exam-theme', examOn);
+    if (el.brandTitleH1) {
+      el.brandTitleH1.textContent = examOn ? '❄️ 冬日學霸遠征團' : '小二勇者遠征團';
+    }
     if (el.examModeBar) {
       el.examModeBar.classList.toggle('hidden', !hasPack);
       el.examModeBar.classList.toggle('exam-inactive', !examOn);
     }
     if (el.examModeLabel) {
       el.examModeLabel.textContent = examOn
-        ? `📝 1月考試特訓（${window.P2_EXAM_PACK.examDates || '7/1–12/1'} · 五科全齊）`
-        : '🌟 一般題庫模式（可隨時開啟 1月考試特訓）';
+        ? `❄️ 1月考試特訓（冬日學霸 · ${window.P2_EXAM_PACK.examDates || '7/1–12/1'}）`
+        : '🌟 一般題庫模式（可隨時開啟冬日學霸特訓）';
     }
     if (el.btnToggleExamMode) {
-      el.btnToggleExamMode.textContent = examOn ? '切回一般題庫' : '📝 開啟考試特訓';
+      el.btnToggleExamMode.textContent = examOn ? '切回一般題庫' : '❄️ 開啟考試特訓';
       el.btnToggleExamMode.classList.toggle('btn-amber', examOn);
       el.btnToggleExamMode.classList.toggle('btn-primary', !examOn);
     }
     if (el.btnMoreExamMode) {
       el.btnMoreExamMode.classList.toggle('hidden', !hasPack);
-      el.btnMoreExamMode.textContent = examOn ? '📝 1月考試特訓：開（按此切回一般題庫）' : '📝 開啟 1月考試特訓（五科範圍）';
+      el.btnMoreExamMode.textContent = examOn ? '❄️ 1月考試特訓：開（按此切回一般題庫）' : '❄️ 開啟 1月考試特訓（冬日學霸五科）';
       el.btnMoreExamMode.classList.toggle('btn-amber', examOn);
     }
     if (el.subjectGsTab) el.subjectGsTab.classList.toggle('hidden', examOn);
@@ -1120,6 +1165,7 @@
       btn.classList.toggle('active', btn.dataset.subject === activeSubject);
     });
     el.weaknessModeBanner.classList.toggle('hidden', activeSubject !== 'weakness');
+    if (isExamModeActive()) renderChapterBanner();
   }
 
   function renderStarBadge(stars) {
@@ -1457,13 +1503,15 @@
       petId: petInfo ? petInfo.pet.id : '',
       petLevel: petInfo ? petInfo.level : 1,
       startMeter: startCh.startMeter,
-      initialSkillCharge: wasMaxCharge ? 100 : 50
+      initialSkillCharge: wasMaxCharge ? 100 : 50,
+      examTheme: isExamModeActive()
     });
   }
 
   // ==================== Chapter Map Modal ====================
   function renderChapterMap() {
     el.mapChaptersList.innerHTML = '';
+    const examOn = isExamModeActive();
     CHAPTER_DEFS.forEach((ch) => {
       const unlocked = isChapterUnlocked(ch);
       const cleared = isChapterCleared(ch);
@@ -1486,7 +1534,7 @@
           ? '<span class="chapter-pill done">🚩 目前出發點</span>'
           : `<button type="button" class="btn btn-sm btn-primary" data-set-start="${ch.id}">🚩 設為出發點 (${ch.startMeter}m)</button>`;
         const bossReady = ansOk && metOk && !bossOk;
-        const duelBtn = `<button type="button" class="btn btn-sm btn-coral${bossReady ? ' boss-ready-glow' : ''}" data-start-duel="${ch.id}">${bossOk ? '🏰 再戰魔王' : bossReady ? '🔥 可戰魔王！' : '🏰 挑戰魔王問答'}</button>`;
+        const duelBtn = `<button type="button" class="btn btn-sm btn-coral${bossReady ? ' boss-ready-glow' : ''}" data-start-duel="${ch.id}">${bossOk ? (examOn ? '📝 再戰考卷王' : '🏰 再戰魔王') : bossReady ? (examOn ? '🔥 戰考卷王！' : '🔥 可戰魔王！') : (examOn ? '📝 挑戰考卷魔王' : '🏰 挑戰魔王問答')}</button>`;
         const claimBtn = cleared && !claimed
           ? `<button type="button" class="btn btn-sm btn-amber" data-claim-chapter="${ch.id}">🎁 領取通關大獎 +${ch.rewardCoins}💰</button>`
           : cleared
@@ -1500,12 +1548,13 @@
         ? `${prog.subjectCountLabel}各 ${prog.perTarget} 題 ✅`
         : `${prog.subjectCountLabel}各 ${prog.perTarget} 題（${mapSubjParts}）`;
 
+      const bossLabel = examOn ? `📝 時間考卷大魔王（${ch.bossName}）` : ch.bossName;
       card.innerHTML = `
         <div class="role-card-top">
-          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked)}</div>
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked, { examTheme: examOn })}</div>
           <div>
-            <div class="shop-item-title">${ch.title}</div>
-            <div class="shop-item-desc">守關首領：${ch.bossName} · 出發點 ${ch.startMeter}m · 魔王${prog.subjectCountLabel} ${prog.subjects.length} 盾</div>
+            <div class="shop-item-title">${examOn ? '❄️ ' : ''}${ch.title}</div>
+            <div class="shop-item-desc">守關首領：${bossLabel} · 出發點 ${ch.startMeter}m · 魔王${prog.subjectCountLabel} ${prog.subjects.length} 盾</div>
           </div>
         </div>
         <div class="chapter-goal-list">
@@ -1630,15 +1679,17 @@
     if (!ch) return;
     const role = getActiveRole();
     const petInfo = getActivePet();
-    el.bqTitle.textContent = isExamModeActive() ? `📝 第 ${ch.id} 章 1月考試魔王戰` : `🏰 第 ${ch.id} 章魔王問答決戰`;
+    const examOn = isExamModeActive();
+    el.bqTitle.textContent = examOn ? `❄️ 第 ${ch.id} 章 時間考卷大魔王戰` : `🏰 第 ${ch.id} 章魔王問答決戰`;
     el.bqHeroSvg.innerHTML = window.HeroSprites.buildRoleSvg(role.id, 52, {
       level: state.level,
       vipActive: state.vipActive,
-      petId: petInfo ? petInfo.pet.id : ''
+      petId: petInfo ? petInfo.pet.id : '',
+      examTheme: examOn
     });
     el.bqHeroHearts.textContent = '❤️'.repeat(Math.max(0, bqState.heroHearts)) + '🤍'.repeat(Math.max(0, 3 - bqState.heroHearts));
-    el.bqBossSvg.innerHTML = window.HeroSprites.buildMonsterSvg(ch.bossKind, 56, false);
-    el.bqBossName.textContent = ch.bossName;
+    el.bqBossSvg.innerHTML = window.HeroSprites.buildMonsterSvg(ch.bossKind, 56, false, { examTheme: examOn });
+    el.bqBossName.textContent = examOn ? `📝 時間考卷大魔王 · ${ch.bossName}` : ch.bossName;
     const hpPct = Math.max(0, Math.round((bqState.bossHp / bqState.bossMaxHp) * 100));
     el.bqBossHpBar.style.width = `${hpPct}%`;
     el.bqBossHpText.textContent = `HP ${Math.max(0, bqState.bossHp)} / ${bqState.bossMaxHp}`;
@@ -1915,7 +1966,7 @@
 
       card.innerHTML = `
         <div class="role-card-top">
-          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(entry.id, 46, !unlocked)}</div>
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(entry.id, 46, !unlocked, { examTheme: isExamModeActive() })}</div>
           <div>
             <div class="shop-item-title">${unlocked ? entry.name : '❓ 神秘怪獸 (' + entry.zone + ')'}</div>
             <div class="shop-item-desc">${unlocked ? entry.bio : '衝鋒遇見並擊敗一次即可點亮彩色圖鑑卡！'}</div>
@@ -2020,13 +2071,14 @@
         btnHtml = `<button type="button" class="btn btn-sm btn-amber" data-role-id="${role.id}">解鎖角色 · ${role.cost} 💰</button>`;
       }
 
+      const examOn = isExamModeActive();
       card.innerHTML = `
         <div class="role-card-top">
-          <div class="role-portrait">${window.HeroSprites.buildRoleSvg(role.id, 46, { level: state.level })}</div>
+          <div class="role-portrait">${window.HeroSprites.buildRoleSvg(role.id, 46, { level: state.level, examTheme: examOn })}</div>
           <div>
-            <div class="shop-item-title">${role.name}</div>
+            <div class="shop-item-title">${examOn ? '🎓 ' : ''}${role.name}</div>
             <div class="shop-item-desc">${role.perk}</div>
-            <div class="shop-item-desc" style="color:var(--coral);font-weight:700;">${role.skill}</div>
+            <div class="shop-item-desc" style="color:var(--coral);font-weight:700;">${examOn ? '✏️ 學霸限定裝備（博士帽＋金色神筆） · ' : ''}${role.skill}</div>
           </div>
         </div>
         <div>${btnHtml}</div>
@@ -2370,8 +2422,29 @@
     renderChapterMap();
     el.mapModal.classList.remove('hidden');
   });
+  if (el.examStarGrid) {
+    el.examStarGrid.addEventListener('click', (e) => {
+      const tile = e.target.closest('button[data-star-subj]');
+      if (!tile) return;
+      e.stopPropagation();
+      if (isResting()) {
+        showToast(`🛌 睇緊提示思考中，仲有 ${Math.ceil((state.restUntil - Date.now()) / 1000)} 秒，倒數完再補答先轉科！`);
+        return;
+      }
+      if (hasActiveMakeup() || (isRetryMode && pendingRetryQuestion)) {
+        showToast('💡 請先完成目前呢題補答再轉科喔！');
+        return;
+      }
+      const subj = tile.dataset.starSubj;
+      if (!subj) return;
+      activeSubject = activeSubject === subj ? 'all' : subj;
+      updateSubjectTabUI();
+      renderQuestion(pickNextQuestion(), false);
+    });
+  }
   if (el.chapterBanner) {
-    el.chapterBanner.addEventListener('click', () => {
+    el.chapterBanner.addEventListener('click', (e) => {
+      if (e.target.closest('#exam-star-grid')) return;
       renderChapterMap();
       el.mapModal.classList.remove('hidden');
     });
@@ -2611,52 +2684,80 @@
     const ctx = el.showoffCanvas.getContext('2d');
     const w = 720;
     const h = 920;
+    const examOn = isExamModeActive();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Storybook Certificate Background & Outer Golden Frame
+    // Certificate Background & Outer Frame (Winter Glacier in Exam Mode, Warm Storybook in Normal Mode)
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#BAE6FD');
-    bg.addColorStop(0.28, '#E0F2FE');
-    bg.addColorStop(0.68, '#FEF9C3');
-    bg.addColorStop(1, '#FFFBEB');
+    if (examOn) {
+      bg.addColorStop(0, '#7DD3FC');
+      bg.addColorStop(0.32, '#E0F2FE');
+      bg.addColorStop(0.7, '#ECFEFF');
+      bg.addColorStop(1, '#D1FAE5');
+    } else {
+      bg.addColorStop(0, '#BAE6FD');
+      bg.addColorStop(0.28, '#E0F2FE');
+      bg.addColorStop(0.68, '#FEF9C3');
+      bg.addColorStop(1, '#FFFBEB');
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = '#FFFDF7';
-    ctx.strokeStyle = '#D97706';
+    ctx.fillStyle = examOn ? '#F8FDFF' : '#FFFDF7';
+    ctx.strokeStyle = examOn ? '#0284C7' : '#D97706';
     ctx.lineWidth = 8;
     drawShowoffRect(ctx, 18, 18, w - 36, h - 36, 28);
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#FCD34D';
+    ctx.strokeStyle = examOn ? '#7DD3FC' : '#FCD34D';
     ctx.lineWidth = 3;
     drawShowoffRect(ctx, 28, 28, w - 56, h - 56, 22);
     ctx.stroke();
 
     // Header Ribbon
     const hdrGrad = ctx.createLinearGradient(34, 34, w - 34, 88);
-    hdrGrad.addColorStop(0, '#F59E0B');
-    hdrGrad.addColorStop(1, '#EA580C');
+    if (examOn) {
+      hdrGrad.addColorStop(0, '#0284C7');
+      hdrGrad.addColorStop(1, '#0D9488');
+    } else {
+      hdrGrad.addColorStop(0, '#F59E0B');
+      hdrGrad.addColorStop(1, '#EA580C');
+    }
     ctx.fillStyle = hdrGrad;
     drawShowoffRect(ctx, 36, 36, w - 72, 54, 16);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '900 24px "PingFang HK", "Noto Sans TC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🌟 小二勇者遠征團 · 學習成就證書 🌟', w / 2, 71);
+    ctx.fillText(
+      examOn ? '❄️ 冬日學霸遠征團 · 1月考試成就證書 ❄️' : '🌟 小二勇者遠征團 · 學習成就證書 🌟',
+      w / 2,
+      71
+    );
 
     // Hero Showcase Banner
-    ctx.fillStyle = '#EFF6FF';
-    ctx.strokeStyle = '#7DD3FC';
+    ctx.fillStyle = examOn ? '#E0F2FE' : '#EFF6FF';
+    ctx.strokeStyle = examOn ? '#38BDF8' : '#7DD3FC';
     ctx.lineWidth = 3;
     drawShowoffRect(ctx, 36, 104, w - 72, 178, 20);
     ctx.fill();
     ctx.stroke();
 
-    // Mini Meadow Pedestal + Live Vector Chibi Hero & Companion Pet
-    ctx.fillStyle = '#86EFAC';
+    if (examOn) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      [
+        [68, 128, 4], [198, 134, 3], [630, 130, 5], [658, 164, 3], [592, 124, 3.5], [218, 250, 3.5]
+      ].forEach(([sx, sy, sr]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Mini Meadow / Ice Pedestal + Live Vector Chibi Hero & Companion Pet
+    ctx.fillStyle = examOn ? '#BAE6FD' : '#86EFAC';
     ctx.beginPath();
     ctx.ellipse(134, 246, 76, 18, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2676,7 +2777,8 @@
           dragonEquipped: state.dragonEquipped,
           petId: petInfo ? petInfo.pet.id : '',
           petLevel: petInfo ? petInfo.level : 1,
-          thunderSwordEquipped: state.vipActive
+          thunderSwordEquipped: state.vipActive,
+          examTheme: examOn
         },
         0,
         0.9
@@ -2686,13 +2788,17 @@
 
     const displayName = (state.playerName && state.playerName.trim()) || '小勇者';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#451A03';
+    ctx.fillStyle = examOn ? '#0C4A6E' : '#451A03';
     ctx.font = '900 32px "PingFang HK", "Noto Sans TC", sans-serif';
     ctx.fillText(displayName, 236, 152);
 
-    ctx.fillStyle = '#B45309';
+    ctx.fillStyle = examOn ? '#0369A1' : '#B45309';
     ctx.font = '800 19px "PingFang HK", "Noto Sans TC", sans-serif';
-    ctx.fillText(`Lv.${state.level} ${role.name} · ${getHeroTitle(state.level)}`, 236, 188);
+    ctx.fillText(
+      `Lv.${state.level} ${examOn ? '🎓 ' : ''}${role.name} · ${getHeroTitle(state.level)}`,
+      236,
+      188
+    );
 
     ctx.fillStyle = '#0369A1';
     ctx.font = '800 17px "PingFang HK", "Noto Sans TC", sans-serif';

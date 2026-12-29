@@ -721,6 +721,71 @@ window.HeroSprites = (function () {
       }
     }
 
+    // Winter Scholar Exam Gear Overlay (🎓 學士方帽 + ❄️ 冰藍狀元圍巾)
+    if (config && config.examTheme) {
+      const scarfWave = Math.sin(elapsed * 11) * 3.5;
+      // Fluttering ice-cyan & gold scholar scarf around neck
+      ctx.save();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.fillStyle = '#0EA5E9';
+      ctx.beginPath();
+      ctx.moveTo(-10, headY + 11);
+      ctx.quadraticCurveTo(-24, headY + 13 + scarfWave, -30, headY + 21 + scarfWave);
+      ctx.lineTo(-22, headY + 25 + scarfWave);
+      ctx.quadraticCurveTo(-16, headY + 19, -8, headY + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Gold trim stripe on scarf tail
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-25, headY + 20 + scarfWave);
+      ctx.lineTo(-20, headY + 23 + scarfWave);
+      ctx.stroke();
+      // Neck collar
+      ctx.fillStyle = '#38BDF8';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      rRect(ctx, -11, headY + 10, 22, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Graduation mortarboard cap perched atop hero head
+      const capY = headY - 14;
+      ctx.fillStyle = '#0F172A';
+      rRect(ctx, -10, capY - 2, 20, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0369A1';
+      ctx.beginPath();
+      ctx.moveTo(0, capY - 10);
+      ctx.lineTo(18, capY - 4);
+      ctx.lineTo(0, capY + 2);
+      ctx.lineTo(-18, capY - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Golden center button & swinging tassel
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath();
+      ctx.arc(0, capY - 4, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, capY - 4);
+      ctx.lineTo(14, capY - 3);
+      ctx.lineTo(16 + Math.sin(elapsed * 9) * 1.5, capY + 6);
+      ctx.stroke();
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.arc(16 + Math.sin(elapsed * 9) * 1.5, capY + 7, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Weapons & Slash Arc
     const hasThunder = config.vipActive && config.thunderSwordEquipped;
     ctx.save();
@@ -729,7 +794,45 @@ window.HeroSprites = (function () {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
 
-    if (role === 'archer') {
+    if (config && config.examTheme) {
+      // ✏️ 金色神筆巨劍 (Golden Exam Pencil-Sword with ice-crystal tip)
+      // Pink eraser end
+      ctx.fillStyle = '#FB7185';
+      rRect(ctx, -3.5, 0, 7, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      // Silver ferrule
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(-3.5, -3, 7, 4);
+      ctx.strokeRect(-3.5, -3, 7, 4);
+      // Golden barrel
+      ctx.fillStyle = '#FACC15';
+      rRect(ctx, -3.5, -24, 7, 22, 1.5);
+      ctx.fill();
+      ctx.stroke();
+      // Wood cone tip
+      ctx.fillStyle = '#FDE68A';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -24);
+      ctx.lineTo(0, -33);
+      ctx.lineTo(3.5, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Glowing cyan crystal graphite tip
+      ctx.fillStyle = '#0EA5E9';
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -29);
+      ctx.lineTo(0, -34);
+      ctx.lineTo(1.5, -29);
+      ctx.closePath();
+      ctx.fill();
+      // Guard crossbar
+      ctx.fillStyle = '#0284C7';
+      rRect(ctx, -6, -5, 12, 4, 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (role === 'archer') {
       ctx.strokeStyle = '#92400E';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -784,13 +887,15 @@ window.HeroSprites = (function () {
     ctx.restore();
 
     if (battling) {
-      const arcColor = role === 'archer' ? '#22C55E' : role === 'mage' ? '#38BDF8' : role === 'mecha' ? '#06B6D4' : role === 'ninja' ? '#F97316' : '#FACC15';
+      const arcColor = (config && config.examTheme)
+        ? '#38BDF8'
+        : role === 'archer' ? '#22C55E' : role === 'mage' ? '#38BDF8' : role === 'mecha' ? '#06B6D4' : role === 'ninja' ? '#F97316' : '#FACC15';
       ctx.strokeStyle = arcColor;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(16, -24, 34, -Math.PI * 0.45, Math.PI * 0.42);
       ctx.stroke();
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = (config && config.examTheme) ? '#FEF08A' : '#FFFFFF';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(17, -24, 30, -Math.PI * 0.38, Math.PI * 0.35);
@@ -1345,29 +1450,51 @@ window.HeroSprites = (function () {
     return '<circle cx="11" cy="17" r="6" fill="#EF4444" stroke="#1E293B" stroke-width="1.5"/><polygon points="7,13 3,6 10,10" fill="#FACC15" stroke="#1E293B" stroke-width="1"/><circle cx="13" cy="15.5" r="1.5" fill="#0F172A"/>';
   }
 
+  function buildScholarOverlayMarkup() {
+    // 🎓 學士方帽 + ❄️ 冰藍金邊圍巾 + ✏️ 神筆法杖
+    return (
+      '<rect x="21" y="36" width="22" height="5.5" rx="2.7" fill="#38BDF8" stroke="#1E293B" stroke-width="1.6"/>' +
+      '<path d="M24 41 L19 49 L25 50 L28 41 Z" fill="#0EA5E9" stroke="#1E293B" stroke-width="1.5"/>' +
+      '<line x1="21" y1="47" x2="25" y2="48" stroke="#FACC15" stroke-width="1.8"/>' +
+      '<rect x="23" y="10" width="18" height="5" rx="1.8" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>' +
+      '<polygon points="32,2 49,9 32,15 15,9" fill="#0369A1" stroke="#1E293B" stroke-width="1.8"/>' +
+      '<circle cx="32" cy="9" r="2" fill="#FACC15"/>' +
+      '<polyline points="32,9 45,10 47,19" fill="none" stroke="#FACC15" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="47" cy="20" r="2.3" fill="#F59E0B" stroke="#1E293B" stroke-width="1"/>' +
+      '<g transform="translate(52,36) rotate(14)">' +
+        '<rect x="-3" y="-14" width="6" height="19" rx="1.2" fill="#FACC15" stroke="#1E293B" stroke-width="1.6"/>' +
+        '<rect x="-3" y="5" width="6" height="4.5" rx="1.2" fill="#FB7185" stroke="#1E293B" stroke-width="1.5"/>' +
+        '<rect x="-3" y="3" width="6" height="2.6" fill="#CBD5E1" stroke="#1E293B" stroke-width="1.2"/>' +
+        '<polygon points="-3,-14 0,-22 3,-14" fill="#FDE68A" stroke="#1E293B" stroke-width="1.5"/>' +
+        '<polygon points="-1.4,-18 0,-22.5 1.4,-18" fill="#0EA5E9"/>' +
+      '</g>' +
+      '<path d="M12 7 l1.3 2.8 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#38BDF8" stroke="#0369A1" stroke-width="0.8"/>'
+    );
+  }
+
   function buildRoleSvg(roleId, size = 50, opts = {}) {
     const lv = opts.level || 1;
     const petBadge = buildPetBadgeMarkup(opts);
+    const examOverlay = opts.examTheme ? buildScholarOverlayMarkup() : '';
+    let inner = '';
     if (roleId === 'archer') {
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}<polygon points="18,24 10,18 17,30" fill="#FDE68A" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M18 22 Q32 7 46 21 Z" fill="#15803D" stroke="#1E293B" stroke-width="2"/><ellipse cx="22" cy="11" rx="6" ry="2.6" transform="rotate(-25 22 11)" fill="#EF4444" stroke="#1E293B" stroke-width="1.5"/><circle cx="29" cy="25" r="2.2" fill="#0F172A"/><circle cx="37" cy="25" r="2.2" fill="#0F172A"/><ellipse cx="26" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="40" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="38" width="20" height="18" rx="6" fill="#16A34A" stroke="#1E293B" stroke-width="2.2"/><path d="M47 17 Q57 31 47 45" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><line x1="43" y1="31" x2="56" y2="31" stroke="#F59E0B" stroke-width="2.5"/></svg>`;
+      inner = `<polygon points="18,24 10,18 17,30" fill="#FDE68A" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M18 22 Q32 7 46 21 Z" fill="#15803D" stroke="#1E293B" stroke-width="2"/><ellipse cx="22" cy="11" rx="6" ry="2.6" transform="rotate(-25 22 11)" fill="#EF4444" stroke="#1E293B" stroke-width="1.5"/><circle cx="29" cy="25" r="2.2" fill="#0F172A"/><circle cx="37" cy="25" r="2.2" fill="#0F172A"/><ellipse cx="26" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="40" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="38" width="20" height="18" rx="6" fill="#16A34A" stroke="#1E293B" stroke-width="2.2"/>${opts.examTheme ? '' : '<path d="M47 17 Q57 31 47 45" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><line x1="43" y1="31" x2="56" y2="31" stroke="#F59E0B" stroke-width="2.5"/>'}`;
+    } else if (roleId === 'mage') {
+      inner = `<circle cx="19" cy="30" r="4.5" fill="#FBBF24" stroke="#1E293B" stroke-width="1.8"/><circle cx="44" cy="30" r="4.5" fill="#FBBF24" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="27" r="12" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/>${opts.examTheme ? '' : '<path d="M13 20 L49 20 Q39 9 27 3 Q20 12 13 20 Z" fill="#1D4ED8" stroke="#1E293B" stroke-width="2"/><rect x="20" y="16" width="24" height="4" fill="#FACC15"/>'}<circle cx="29" cy="27" r="2.2" fill="#0F172A"/><circle cx="36" cy="27" r="2.2" fill="#0F172A"/><ellipse cx="26" cy="31" rx="2.6" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="39" cy="31" rx="2.6" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="39" width="20" height="17" rx="6" fill="#0EA5E9" stroke="#1E293B" stroke-width="2.2"/>${opts.examTheme ? '' : '<line x1="49" y1="22" x2="49" y2="49" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><circle cx="49" cy="19" r="5.5" fill="#FACC15" stroke="#1E293B" stroke-width="1.8"/>'}`;
+    } else if (roleId === 'mecha') {
+      inner = `<rect x="18" y="14" width="28" height="22" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/><rect x="23" y="21" width="20" height="8" rx="3" fill="#0F172A"/><rect x="26" y="23.5" width="5" height="3.5" fill="#22D3EE"/><rect x="34" y="23.5" width="5" height="3.5" fill="#22D3EE"/>${opts.examTheme ? '' : '<polygon points="32,16 19,5 30,12 45,5 34,16" fill="#FACC15" stroke="#1E293B" stroke-width="1.8"/>'}<rect x="19" y="37" width="26" height="19" rx="6" fill="#E2E8F0" stroke="#1E293B" stroke-width="2.2"/><rect x="24" y="40" width="16" height="8" rx="2" fill="#0284C7"/>${opts.examTheme ? '' : '<rect x="46" y="37" width="11" height="9" rx="3" fill="#06B6D4" stroke="#1E293B" stroke-width="1.8"/>'}`;
+    } else if (roleId === 'ninja') {
+      inner = `<path d="M19 20 Q9 16 4 24 L8 28 Q14 22 20 24 Z" fill="#EF4444" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M20 27 A12 12 0 0 0 44 27 Z" fill="#1E293B"/><path d="M20 21 A12 12 0 0 1 44 21 Z" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><rect x="20" y="17" width="24" height="4.5" fill="#EF4444"/><rect x="28" y="17" width="9" height="4.5" rx="1" fill="#CBD5E1"/><circle cx="29" cy="25" r="2.1" fill="#0F172A"/><circle cx="37" cy="25" r="2.1" fill="#0F172A"/><rect x="22" y="38" width="20" height="18" rx="6" fill="#1E293B" stroke="#1E293B" stroke-width="2.2"/>${opts.examTheme ? '' : '<polygon points="51,24 53,30 59,30 54,34 56,40 51,36 46,40 48,34 43,30 49,30" fill="#F97316" stroke="#1E293B" stroke-width="1.4"/>'}`;
+    } else if (roleId === 'panda') {
+      inner = `<circle cx="21" cy="14" r="5.5" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><circle cx="43" cy="14" r="5.5" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><ellipse cx="32" cy="26" rx="14" ry="12.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/><rect x="19" y="17" width="26" height="4.5" rx="2" fill="#16A34A" stroke="#1E293B" stroke-width="1.6"/><ellipse cx="27" cy="26" rx="3.8" ry="4.6" fill="#0F172A"/><ellipse cx="37" cy="26" rx="3.8" ry="4.6" fill="#0F172A"/><circle cx="28" cy="24.5" r="1.3" fill="#FFFFFF"/><circle cx="38" cy="24.5" r="1.3" fill="#FFFFFF"/><ellipse cx="32" cy="29.5" rx="2.2" ry="1.4" fill="#0F172A"/><rect x="21" y="38" width="22" height="18" rx="6" fill="#DC2626" stroke="#1E293B" stroke-width="2.2"/><rect x="21" y="49" width="22" height="4" fill="#FACC15"/><circle cx="32" cy="51" r="3" fill="#10B981" stroke="#1E293B" stroke-width="1.4"/>${opts.examTheme ? '' : '<rect x="47" y="18" width="5" height="29" rx="2.5" fill="#22C55E" stroke="#1E293B" stroke-width="1.8"/>'}`;
+    } else {
+      const ac = opts.examTheme ? '#0284C7' : lv >= 5 ? '#F59E0B' : lv >= 3 ? '#0EA5E9' : '#3B82F6';
+      const hc = opts.examTheme ? '#0369A1' : lv >= 5 ? '#D97706' : '#2563EB';
+      const sc = opts.vipActive && opts.thunderSwordEquipped ? '#FACC15' : lv >= 4 ? '#F97316' : '#F1F5F9';
+      const cr = (!opts.examTheme && lv >= 3) ? '<polygon points="24,11 27,4 32,9 37,4 40,11" fill="#FACC15" stroke="#1E293B" stroke-width="1.6"/>' : '';
+      inner = `${cr}<polygon points="18,22 10,14 17,27" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M19 22 A13 13 0 0 1 45 22 Z" fill="${hc}" stroke="#1E293B" stroke-width="2"/><circle cx="29" cy="25" r="2.1" fill="#0F172A"/><circle cx="37" cy="25" r="2.1" fill="#0F172A"/><ellipse cx="26" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="40" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="38" width="20" height="18" rx="6" fill="${ac}" stroke="#1E293B" stroke-width="2.2"/><circle cx="21" cy="46" r="7" fill="#0EA5E9" stroke="#1E293B" stroke-width="1.8"/>${opts.examTheme ? '' : `<polygon points="46,18 49,13 52,18 52,40 46,40" fill="${sc}" stroke="#1E293B" stroke-width="1.8"/><rect x="43" y="39" width="12" height="4.5" rx="2" fill="#B45309" stroke="#1E293B" stroke-width="1.5"/>`}`;
     }
-    if (roleId === 'mage') {
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}<circle cx="19" cy="30" r="4.5" fill="#FBBF24" stroke="#1E293B" stroke-width="1.8"/><circle cx="44" cy="30" r="4.5" fill="#FBBF24" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="27" r="12" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M13 20 L49 20 Q39 9 27 3 Q20 12 13 20 Z" fill="#1D4ED8" stroke="#1E293B" stroke-width="2"/><rect x="20" y="16" width="24" height="4" fill="#FACC15"/><circle cx="29" cy="27" r="2.2" fill="#0F172A"/><circle cx="36" cy="27" r="2.2" fill="#0F172A"/><ellipse cx="26" cy="31" rx="2.6" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="39" cy="31" rx="2.6" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="39" width="20" height="17" rx="6" fill="#0EA5E9" stroke="#1E293B" stroke-width="2.2"/><line x1="49" y1="22" x2="49" y2="49" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><circle cx="49" cy="19" r="5.5" fill="#FACC15" stroke="#1E293B" stroke-width="1.8"/></svg>`;
-    }
-    if (roleId === 'mecha') {
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}<rect x="18" y="14" width="28" height="22" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/><rect x="23" y="21" width="20" height="8" rx="3" fill="#0F172A"/><rect x="26" y="23.5" width="5" height="3.5" fill="#22D3EE"/><rect x="34" y="23.5" width="5" height="3.5" fill="#22D3EE"/><polygon points="32,16 19,5 30,12 45,5 34,16" fill="#FACC15" stroke="#1E293B" stroke-width="1.8"/><rect x="19" y="37" width="26" height="19" rx="6" fill="#E2E8F0" stroke="#1E293B" stroke-width="2.2"/><rect x="24" y="40" width="16" height="8" rx="2" fill="#0284C7"/><rect x="46" y="37" width="11" height="9" rx="3" fill="#06B6D4" stroke="#1E293B" stroke-width="1.8"/></svg>`;
-    }
-    if (roleId === 'ninja') {
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}<path d="M19 20 Q9 16 4 24 L8 28 Q14 22 20 24 Z" fill="#EF4444" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M20 27 A12 12 0 0 0 44 27 Z" fill="#1E293B"/><path d="M20 21 A12 12 0 0 1 44 21 Z" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><rect x="20" y="17" width="24" height="4.5" fill="#EF4444"/><rect x="28" y="17" width="9" height="4.5" rx="1" fill="#CBD5E1"/><circle cx="29" cy="25" r="2.1" fill="#0F172A"/><circle cx="37" cy="25" r="2.1" fill="#0F172A"/><rect x="22" y="38" width="20" height="18" rx="6" fill="#1E293B" stroke="#1E293B" stroke-width="2.2"/><polygon points="51,24 53,30 59,30 54,34 56,40 51,36 46,40 48,34 43,30 49,30" fill="#F97316" stroke="#1E293B" stroke-width="1.4"/></svg>`;
-    }
-    if (roleId === 'panda') {
-      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}<circle cx="21" cy="14" r="5.5" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><circle cx="43" cy="14" r="5.5" fill="#0F172A" stroke="#1E293B" stroke-width="2"/><ellipse cx="32" cy="26" rx="14" ry="12.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/><rect x="19" y="17" width="26" height="4.5" rx="2" fill="#16A34A" stroke="#1E293B" stroke-width="1.6"/><ellipse cx="27" cy="26" rx="3.8" ry="4.6" fill="#0F172A"/><ellipse cx="37" cy="26" rx="3.8" ry="4.6" fill="#0F172A"/><circle cx="28" cy="24.5" r="1.3" fill="#FFFFFF"/><circle cx="38" cy="24.5" r="1.3" fill="#FFFFFF"/><ellipse cx="32" cy="29.5" rx="2.2" ry="1.4" fill="#0F172A"/><rect x="21" y="38" width="22" height="18" rx="6" fill="#DC2626" stroke="#1E293B" stroke-width="2.2"/><rect x="21" y="49" width="22" height="4" fill="#FACC15"/><circle cx="32" cy="51" r="3" fill="#10B981" stroke="#1E293B" stroke-width="1.4"/><rect x="47" y="18" width="5" height="29" rx="2.5" fill="#22C55E" stroke="#1E293B" stroke-width="1.8"/></svg>`;
-    }
-    const ac = lv >= 5 ? '#F59E0B' : lv >= 3 ? '#0EA5E9' : '#3B82F6';
-    const hc = lv >= 5 ? '#D97706' : '#2563EB';
-    const sc = opts.vipActive && opts.thunderSwordEquipped ? '#FACC15' : lv >= 4 ? '#F97316' : '#F1F5F9';
-    const cr = lv >= 3 ? '<polygon points="24,11 27,4 32,9 37,4 40,11" fill="#FACC15" stroke="#1E293B" stroke-width="1.6"/>' : '';
-    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}${cr}<polygon points="18,22 10,14 17,27" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.8"/><circle cx="32" cy="25" r="12.5" fill="#FDE68A" stroke="#1E293B" stroke-width="2.2"/><path d="M19 22 A13 13 0 0 1 45 22 Z" fill="${hc}" stroke="#1E293B" stroke-width="2"/><circle cx="29" cy="25" r="2.1" fill="#0F172A"/><circle cx="37" cy="25" r="2.1" fill="#0F172A"/><ellipse cx="26" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><ellipse cx="40" cy="29" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.6"/><rect x="22" y="38" width="20" height="18" rx="6" fill="${ac}" stroke="#1E293B" stroke-width="2.2"/><circle cx="21" cy="46" r="7" fill="#0EA5E9" stroke="#1E293B" stroke-width="1.8"/><polygon points="46,18 49,13 52,18 52,40 46,40" fill="${sc}" stroke="#1E293B" stroke-width="1.8"/><rect x="43" y="39" width="12" height="4.5" rx="2" fill="#B45309" stroke="#1E293B" stroke-width="1.5"/></svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${petBadge}${inner}${examOverlay}</svg>`;
   }
 
   function buildPetSvg(petId, size = 48, petLevel = 1) {
@@ -1384,7 +1511,50 @@ window.HeroSprites = (function () {
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">${halo}<polygon points="17,33 7,20 20,27" fill="#FB923C" stroke="#1E293B" stroke-width="2"/><polygon points="29,18 25,9 35,17" fill="#FACC15" stroke="#1E293B" stroke-width="1.8"/><ellipse cx="31" cy="41" rx="13" ry="10.5" fill="#EF4444" stroke="#1E293B" stroke-width="2.3"/><ellipse cx="34" cy="43" rx="7" ry="6" fill="#FEF3C7"/><circle cx="35" cy="26" r="10" fill="#EF4444" stroke="#1E293B" stroke-width="2.3"/><circle cx="38" cy="25" r="2.4" fill="#0F172A"/><circle cx="15" cy="43" r="4.5" fill="#FACC15"/></svg>`;
   }
 
-  function buildMonsterSvg(kind, size = 56, locked = false) {
+  function buildExamBossSvg(kind, size = 56, locked = false) {
+    const filter = locked ? ' style="filter:brightness(0) opacity(0.35);"' : '';
+    const auraMap = {
+      boss_slime: '#14B8A6',
+      boss_bull: '#F43F5E',
+      boss_ice: '#0EA5E9',
+      boss_sphinx: '#F59E0B',
+      boss_dragon: '#6366F1',
+      boss_mecha: '#0284C7'
+    };
+    const accent = auraMap[kind] || '#0EA5E9';
+    return (
+      `<svg width="${size}" height="${size}" viewBox="0 0 64 64"${filter}>` +
+        // Icy glow & alarm-clock boss crown (nod to Math Ch.16 Time Interval!)
+        `<circle cx="22" cy="11" r="6" fill="${accent}" stroke="#1E293B" stroke-width="2"/>` +
+        `<circle cx="42" cy="11" r="6" fill="${accent}" stroke="#1E293B" stroke-width="2"/>` +
+        `<circle cx="32" cy="14" r="9.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>` +
+        `<line x1="32" y1="14" x2="32" y2="8.5" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>` +
+        `<line x1="32" y1="14" x2="36.5" y2="14" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>` +
+        // Exam Scroll Body
+        `<rect x="13" y="21" width="38" height="35" rx="7" fill="#F8FAFC" stroke="#1E293B" stroke-width="2.5"/>` +
+        `<rect x="13" y="21" width="38" height="8" rx="4" fill="${accent}" stroke="#1E293B" stroke-width="2"/>` +
+        // Fierce cartoon brows & glowing eyes
+        `<line x1="20" y1="33" x2="28" y2="36" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<line x1="44" y1="33" x2="36" y2="36" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<circle cx="24.5" cy="39" r="3" fill="#0F172A"/>` +
+        `<circle cx="39.5" cy="39" r="3" fill="#0F172A"/>` +
+        `<circle cx="25.3" cy="38" r="1" fill="#38BDF8"/>` +
+        `<circle cx="40.3" cy="38" r="1" fill="#38BDF8"/>` +
+        // Red exam lines & A+ stamp grin
+        `<path d="M25 48 Q32 43 39 48" fill="none" stroke="#DC2626" stroke-width="2.3" stroke-linecap="round"/>` +
+        `<text x="17" y="53" font-size="8.5" font-weight="900" fill="#DC2626" font-family="sans-serif">A+</text>` +
+        `<text x="41" y="53" font-size="8.5" font-weight="900" fill="#0369A1" font-family="sans-serif">?</text>` +
+        // Floating red marking pen on right
+        `<rect x="52" y="27" width="6" height="20" rx="2.5" fill="#EF4444" stroke="#1E293B" stroke-width="1.8"/>` +
+        `<polygon points="52,47 55,54 58,47" fill="#FEF08A" stroke="#1E293B" stroke-width="1.4"/>` +
+      `</svg>`
+    );
+  }
+
+  function buildMonsterSvg(kind, size = 56, locked = false, opts = {}) {
+    if (opts && opts.examTheme && String(kind || '').startsWith('boss_')) {
+      return buildExamBossSvg(kind, size, locked);
+    }
     const filter = locked ? ' style="filter:brightness(0) opacity(0.35);"' : '';
     if (kind === 'slime') return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"${filter}><path d="M10 46 Q12 20 32 18 Q52 20 54 46 Q32 52 10 46 Z" fill="#22C55E" stroke="#1E293B" stroke-width="2.6"/><path d="M18 32 Q23 23 31 23" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="34" r="3" fill="#0F172A"/><circle cx="38" cy="34" r="3" fill="#0F172A"/></svg>`;
     if (kind === 'mushroom') return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"${filter}><rect x="21" y="32" width="22" height="20" rx="6" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.5"/><path d="M11 34 Q32 8 53 34 Z" fill="#EF4444" stroke="#1E293B" stroke-width="2.6"/><circle cx="24" cy="24" r="4" fill="#FFFFFF"/><circle cx="39" cy="25" r="3.5" fill="#FFFFFF"/><circle cx="27" cy="41" r="2.4" fill="#0F172A"/><circle cx="37" cy="41" r="2.4" fill="#0F172A"/></svg>`;

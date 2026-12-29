@@ -119,6 +119,24 @@ window.MonsterRunner = class MonsterRunner {
         signText: '#0C4A6E'
       };
     }
+    if (this.config && this.config.examTheme && meters < 240) {
+      return {
+        id: 'winter_exam',
+        name: '❄️ 冬日學霸冰雪道',
+        skyTop: '#7DD3FC',
+        skyBottom: '#ECFEFF',
+        hillFar: '#38BDF8',
+        hillNear: '#0EA5E9',
+        groundTop: '#E0F2FE',
+        groundBody: '#0369A1',
+        roadLine: '#F0F9FF',
+        cloud: 'rgba(255, 255, 255, 0.9)',
+        textColor: '#0C4A6E',
+        signBg: '#F0F9FF',
+        signBorder: '#0284C7',
+        signText: '#0C4A6E'
+      };
+    }
     if (meters >= 110) {
       return {
         id: 'canyon',
@@ -222,7 +240,8 @@ window.MonsterRunner = class MonsterRunner {
       roleId: config.roleId || 'knight',
       petId,
       petLevel,
-      startMeter
+      startMeter,
+      examTheme: Boolean(config.examTheme)
     };
 
     this.maxHp = 100 + (level - 1) * 30 + gearHpBonus;
@@ -1242,6 +1261,50 @@ window.MonsterRunner = class MonsterRunner {
         ctx.fill();
         ctx.stroke();
       }
+    } else if (b.id === 'winter_exam') {
+      // Snow-capped crystal pines in Winter Scholar Exam biome
+      for (let i = 0; i < 6; i++) {
+        const tx = ((i * 165 - (this.distancePx * 0.44) % 990) + 990) % 990 - 40;
+        const treeH = i % 2 === 0 ? 48 : 38;
+        ctx.fillStyle = '#0369A1';
+        ctx.fillRect(tx - 3, gy - 12, 6, 12);
+        // Pine body
+        ctx.fillStyle = i % 2 === 0 ? '#0284C7' : '#0EA5E9';
+        ctx.strokeStyle = '#0C4A6E';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, gy - treeH);
+        ctx.lineTo(tx - 16, gy - 10);
+        ctx.lineTo(tx + 16, gy - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Snow cap
+        ctx.fillStyle = '#F0F9FF';
+        ctx.beginPath();
+        ctx.moveTo(tx, gy - treeH);
+        ctx.lineTo(tx - 8, gy - treeH + 15);
+        ctx.lineTo(tx, gy - treeH + 11);
+        ctx.lineTo(tx + 8, gy - treeH + 15);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Gently drifting snowflakes across the sky in Exam Theme
+    if (this.config && this.config.examTheme) {
+      ctx.save();
+      for (let i = 0; i < 20; i++) {
+        const speed = 18 + (i % 5) * 9;
+        const sx = ((i * 53 - this.elapsed * (16 + (i % 4) * 7) + Math.sin(this.elapsed * 1.4 + i) * 14) % (w + 40) + (w + 40)) % (w + 40) - 20;
+        const sy = ((i * 29 + this.elapsed * speed) % (gy - 8));
+        const r = i % 3 === 0 ? 3.1 : 2.1;
+        ctx.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.92)' : 'rgba(224,242,254,0.82)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Ground & 76px soil strip
