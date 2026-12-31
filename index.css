@@ -3950,3 +3950,284 @@ body.runner-active .canvas-frame {
     transform: none;
   }
 }
+
+/* =====================================================================
+   v24 · 2.5D Modal Tiles, Chest Blitz Fit, Runner HUD, Mastery & Order Lock
+   ===================================================================== */
+
+/* ---- 1. Extend 4-colour 2.5D answer tiles to Boss Quiz & Golden Chest modals ---- */
+#bq-options-grid .option-btn,
+#chest-options-grid .option-btn {
+  --opt-tint: #e0f2fe;
+  --opt-edge: #0ea5e9;
+  --opt-line: #7dd3fc;
+}
+#bq-options-grid #bq-opt-1,
+#chest-options-grid #chest-opt-1 {
+  --opt-tint: #ffedd5;
+  --opt-edge: #f97316;
+  --opt-line: #fdba74;
+}
+#bq-options-grid #bq-opt-2,
+#chest-options-grid #chest-opt-2 {
+  --opt-tint: #ecfccb;
+  --opt-edge: #65a30d;
+  --opt-line: #bef264;
+}
+#bq-options-grid #bq-opt-3,
+#chest-options-grid #chest-opt-3 {
+  --opt-tint: #fce7f3;
+  --opt-edge: #ec4899;
+  --opt-line: #f9a8d4;
+}
+#chest-opt-0 .option-letter { background: #0ea5e9; }
+#chest-opt-1 .option-letter { background: #f97316; }
+#bq-opt-2 .option-letter,
+#chest-opt-2 .option-letter { background: #65a30d; }
+#chest-opt-3 .option-letter { background: #ec4899; }
+
+#bq-options-grid .option-btn:not(.correct):not(.wrong),
+#chest-options-grid .option-btn:not(.correct):not(.wrong) {
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, var(--opt-tint) 100%);
+  border-color: var(--opt-line);
+  box-shadow: 0 5px 0 var(--opt-edge), 0 10px 15px rgba(15, 23, 42, 0.12), inset 0 2px 0 #ffffff;
+}
+#bq-options-grid .option-btn:not(:disabled):active,
+#chest-options-grid .option-btn:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--opt-edge), 0 4px 8px rgba(15, 23, 42, 0.12), inset 0 2px 0 #ffffff;
+}
+#bq-options-grid .option-btn.correct,
+#chest-options-grid .option-btn.correct {
+  box-shadow: 0 5px 0 #15803d, 0 0 0 3px rgba(34, 197, 94, 0.25), 0 10px 15px rgba(21, 128, 61, 0.18);
+}
+#bq-options-grid .option-btn.wrong,
+#chest-options-grid .option-btn.wrong {
+  box-shadow: 0 5px 0 #b91c1c, 0 10px 15px rgba(185, 28, 28, 0.16);
+}
+#bq-options-grid .option-letter,
+#chest-options-grid .option-letter {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 2px 0 rgba(15, 23, 42, 0.22);
+}
+
+/* Chest modal topic row clean wrap so lesson title never clips */
+.chest-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 5px;
+  min-width: 0;
+}
+.chest-topic-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.chest-reward-tip {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+/* ---- 2. Subject-strip scroll cue when 7+ tabs (錯題/自訂) overflow horizontally ---- */
+.subject-strip-wrap {
+  position: relative;
+  min-width: 0;
+}
+#quiz-screen.help-mode #subject-strip-wrap {
+  display: none !important;
+}
+.subject-strip-wrap.has-more-right::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 4px;
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.94) 75%);
+  border-radius: 0 12px 12px 0;
+}
+.subject-strip-cue {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-58%);
+  z-index: 3;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 4px 5px;
+  border-radius: 999px;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ---- 3. Inline chapter/map quick button (shown only when passage hides #chapter-banner) ---- */
+.inline-map-pill {
+  display: none;
+  appearance: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+  border: 2px solid #0284c7;
+  color: #0369a1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  box-shadow: 0 2.5px 0 #38bdf8;
+}
+.inline-map-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #38bdf8;
+}
+@media (max-height: 1100px) {
+  body.passage-q .inline-map-pill {
+    display: inline-flex;
+  }
+}
+@media (max-width: 640px) {
+  .inline-map-pill {
+    min-height: 40px;
+    min-width: 72px;
+    padding: 4px 9px;
+  }
+}
+
+.bank-count-pill {
+  cursor: pointer;
+  user-select: none;
+}
+.bank-count-pill:hover {
+  filter: brightness(0.97);
+}
+
+/* ---- 4. Runner 4th HUD card & phone top pills (zero coin cutoff) ---- */
+.hud-unit-narrow {
+  display: none;
+}
+@media (max-width: 640px) {
+  .hud-unit-wide {
+    display: none;
+  }
+  .hud-unit-narrow {
+    display: inline;
+  }
+  #runner-screen .runner-top-row {
+    gap: 3px;
+  }
+  #runner-screen .biome-pill {
+    flex: 0 1 auto;
+    font-size: 0.72rem;
+    padding: 2px 7px;
+  }
+  #runner-screen .hud-buffs-pill {
+    flex: 1 1 auto;
+    font-size: 0.71rem;
+    padding: 2px 7px;
+  }
+  #runner-screen .runner-hud {
+    grid-template-columns: 0.88fr 0.88fr 1.28fr 1.36fr;
+  }
+  #runner-screen .hud-box-label {
+    font-size: 0.63rem;
+  }
+  #runner-screen .hud-loot-val {
+    font-size: 0.77rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* Keep 1-column long-option questions within 390x660 single screen when chapter banner is visible */
+  #quiz-screen:not(.has-passage) #options-grid.options-long {
+    gap: 4px;
+  }
+  #quiz-screen:not(.has-passage) #options-grid.options-long .option-btn {
+    min-height: 40px;
+    padding: 4px 10px;
+    font-size: 0.96rem;
+    line-height: 1.22;
+  }
+  #quiz-screen:not(.has-passage):has(#options-grid.options-long) #question-text {
+    padding: 6px 10px;
+    margin: 2px 0 5px;
+    font-size: 1.04rem;
+    line-height: 1.32;
+  }
+}
+
+/* ---- 5. Order puzzle locked-correct green prefix & misplaced tail highlight ---- */
+.order-chip.in-answer.locked-correct,
+.order-chip.in-answer.locked-correct:disabled {
+  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+  border-color: #16a34a;
+  color: #14532d;
+  box-shadow: 0 3px 0 #15803d;
+  opacity: 1;
+  cursor: default;
+}
+.order-chip.in-answer.chip-wrong,
+.order-chip.in-answer.chip-wrong:disabled {
+  background: linear-gradient(180deg, #fff1f2 0%, #fee2e2 100%);
+  border-color: #ef4444;
+  color: #991b1b;
+  box-shadow: 0 3px 0 #dc2626;
+  opacity: 1;
+}
+
+/* ---- 6. Exam mastery coverage summary box (Parent Zone & World Map) ---- */
+.exam-coverage-summary {
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 2px solid #7dd3fc;
+  border-radius: 14px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+.map-coverage-box {
+  margin-bottom: 8px;
+}
+.cov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  color: #0c4a6e;
+}
+.cov-tip {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0369a1;
+  background: #ffffff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.cov-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cov-subj-pill {
+  background: #ffffff;
+  border: 1.5px solid #7dd3fc;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #075985;
+}

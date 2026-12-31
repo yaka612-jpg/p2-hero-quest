@@ -138,17 +138,20 @@
           <button id="btn-toggle-exam-mode" type="button" class="btn btn-sm btn-amber exam-toggle-btn">切換一般題庫</button>
         </div>
 
-        <nav id="subject-strip" class="subject-strip" aria-label="科目篩選">
-          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active"><span class="tab-ico">🌟</span><span class="tab-lbl">全部</span></button>
-          <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab"><span class="tab-ico">📖</span><span class="tab-lbl">中文</span></button>
-          <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab"><span class="tab-ico">🔤</span><span class="tab-lbl">English</span></button>
-          <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab"><span class="tab-ico">🔢</span><span class="tab-lbl">數學</span></button>
-          <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab"><span class="tab-ico">🌍</span><span class="tab-lbl">常識</span></button>
-          <button id="subject-filter-humanities" data-subject="humanities" type="button" class="subject-tab hidden"><span class="tab-ico">🏛️</span><span class="tab-lbl">人文</span></button>
-          <button id="subject-filter-science" data-subject="science" type="button" class="subject-tab hidden"><span class="tab-ico">🔬</span><span class="tab-lbl">科學</span></button>
-          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden"><span class="tab-ico">📚</span><span class="tab-lbl">錯題(<span id="weakness-count-pill">0</span>)</span></button>
-          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden"><span class="tab-ico">⭐</span><span class="tab-lbl">自訂</span></button>
-        </nav>
+        <div id="subject-strip-wrap" class="subject-strip-wrap">
+          <nav id="subject-strip" class="subject-strip" aria-label="科目篩選">
+            <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active"><span class="tab-ico">🌟</span><span class="tab-lbl">全部</span></button>
+            <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab"><span class="tab-ico">📖</span><span class="tab-lbl">中文</span></button>
+            <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab"><span class="tab-ico">🔤</span><span class="tab-lbl">English</span></button>
+            <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab"><span class="tab-ico">🔢</span><span class="tab-lbl">數學</span></button>
+            <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab"><span class="tab-ico">🌍</span><span class="tab-lbl">常識</span></button>
+            <button id="subject-filter-humanities" data-subject="humanities" type="button" class="subject-tab hidden"><span class="tab-ico">🏛️</span><span class="tab-lbl">人文</span></button>
+            <button id="subject-filter-science" data-subject="science" type="button" class="subject-tab hidden"><span class="tab-ico">🔬</span><span class="tab-lbl">科學</span></button>
+            <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden"><span class="tab-ico">📚</span><span class="tab-lbl">錯題(<span id="weakness-count-pill">0</span>)</span></button>
+            <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden"><span class="tab-ico">⭐</span><span class="tab-lbl">自訂</span></button>
+          </nav>
+          <span id="subject-strip-cue" class="subject-strip-cue hidden" aria-hidden="true">▸</span>
+        </div>
 
         <div id="weakness-mode-banner" class="weakness-banner hidden">
           ⚡ 錯題特訓模式：答啱以前答錯嘅題目賺【雙倍 EXP】並清除錯題！
@@ -177,9 +180,10 @@
         <div class="question-meta-row">
           <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
           <div class="meta-pills">
+            <button id="btn-inline-map" type="button" class="inline-map-pill" aria-label="開啟六大世界章節地圖" title="查看章節進度與世界地圖">🗺️ <span id="inline-map-label">第1章</span></button>
             <span id="question-stars-tag" class="stars-pill">⭐ 初階</span>
             <span id="memory-review-pill" class="memory-review-pill hidden">🧠 重溫×2</span>
-            <span class="bank-count-pill">📚 <span id="question-count-badge">300</span> 題 + ♾️</span>
+            <span id="bank-count-pill" class="bank-count-pill" title="點擊查看各科已溫題數">📚 <span id="question-count-badge">已溫 0/159</span></span>
           </div>
           <div class="meta-actions">
             <span id="streak-pill" class="hero-title-text">🔥 0</span>
@@ -253,9 +257,9 @@
               <div id="hud-hp-bar" class="progress-fill hp" style="width:100%;"></div>
             </div>
           </div>
-          <div class="hud-box">
-            <div class="hud-box-label">👾 怪獸 / 首領 / 💰</div>
-            <div class="hud-box-val"><span id="hud-kills">0</span>隻 · <span id="hud-bosses">0</span>王 · <span id="hud-coins">0</span>💰</div>
+          <div class="hud-box hud-box-loot">
+            <div class="hud-box-label">👾 戰果 / 💰</div>
+            <div class="hud-box-val hud-loot-val"><span id="hud-kills">0</span><span class="hud-unit-wide">隻 · </span><span class="hud-unit-narrow">怪·</span><span id="hud-bosses">0</span><span class="hud-unit-wide">王 · </span><span class="hud-unit-narrow">王·</span><span id="hud-coins">0</span>💰</div>
           </div>
         </div>
 
@@ -407,7 +411,8 @@
         </div>
 
         <div class="parent-section">
-          <h3>📊 四科答題準確率</h3>
+          <h3 id="parent-accuracy-heading">📊 答題準確率與題庫溫習完成度</h3>
+          <div id="exam-coverage-summary" class="exam-coverage-summary"></div>
           <div id="accuracy-bars"></div>
         </div>
 
@@ -420,10 +425,12 @@
           <h3>📸 家長自訂默書 / 校內溫習出題器</h3>
           <form id="custom-q-form" class="form-grid">
             <select id="custom-subject" class="form-field">
-              <option value="chinese">中文默書 / 詞語</option>
-              <option value="english">English Dictation / Grammar</option>
-              <option value="math">數學應用 / 算式</option>
-              <option value="gs">常識溫習</option>
+              <option value="chinese">📖 中文默書 / 詞語</option>
+              <option value="english">🔤 English Dictation / Grammar</option>
+              <option value="math">🔢 數學應用 / 算式</option>
+              <option value="humanities">🏛️ 人文溫習（1月考試）</option>
+              <option value="science">🔬 科學溫習（1月考試）</option>
+              <option value="gs">🌍 常識溫習（一般題庫）</option>
             </select>
             <input id="custom-topic" type="text" class="form-field" placeholder="主題（例如：第5課默書）" required />
             <input id="custom-q" type="text" class="form-field full" placeholder="題目內容（例如：「勤力」的英文點串？）" required />
@@ -431,7 +438,7 @@
             <input id="custom-d1" type="text" class="form-field" placeholder="干擾選項 1（必填）" required />
             <input id="custom-d2" type="text" class="form-field" placeholder="干擾選項 2（必填）" required />
             <input id="custom-d3" type="text" class="form-field" placeholder="干擾選項 3（必填）" required />
-            <input id="custom-hint" type="text" class="form-field full" placeholder="小貼士（答錯衝鋒返嚟時顯示）" />
+            <input id="custom-hint" type="text" class="form-field full" placeholder="小貼士（答錯等 20 秒思考時顯示，可選填）" />
             <button id="btn-add-custom-q" type="submit" class="btn btn-green full">➕ 加入題庫立即給小朋友試玩</button>
           </form>
           <div id="custom-q-list" style="margin-top:10px;"></div>
@@ -547,22 +554,22 @@
     </div>
   </div>
 
-  <!-- Mid-Run Golden Treasure Chest 10s Blitz Quiz Modal -->
+  <!-- Mid-Run Golden Treasure Chest Blitz Quiz Modal -->
   <div id="chest-quiz-modal" class="modal-backdrop chest-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chest-quiz-title">
     <div class="modal-card chest-modal-card">
       <div class="chest-modal-top">
-        <span id="chest-quiz-title" class="chest-modal-badge">🎁 黃金學霸寶箱 · 10秒必殺快問！</span>
-        <span id="chest-timer-text" class="chest-timer-text">⏱️ 10s</span>
+        <span id="chest-quiz-title" class="chest-modal-badge">🎁 黃金學霸寶箱 · 14秒必殺快問！</span>
+        <span id="chest-timer-text" class="chest-timer-text">⏱️ 14s</span>
       </div>
       <div class="timer-track" style="margin-bottom:8px;">
         <div id="chest-timer-bar" class="timer-fill" style="width:100%;"></div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-        <span id="chest-question-topic" class="topic-tag">⚡ 必殺快問</span>
-        <span style="font-size:0.76rem;font-weight:900;color:#b45309;">答啱即放全屏必殺＋回血＋25💰！</span>
+      <div class="chest-meta-row">
+        <span id="chest-question-topic" class="topic-tag chest-topic-tag">⚡ 必殺快問</span>
+        <span class="chest-reward-tip">答啱全屏必殺＋回血＋25💰！</span>
       </div>
       <p id="chest-question-text" class="question-prompt" style="margin:4px 0 10px;font-size:1.06rem;">題目載入中……</p>
-      <div class="options-grid">
+      <div id="chest-options-grid" class="options-grid">
         <button id="chest-opt-0" type="button" class="option-btn" data-chest-idx="0"><span class="option-letter">A</span><span class="option-label"></span></button>
         <button id="chest-opt-1" type="button" class="option-btn" data-chest-idx="1"><span class="option-letter">B</span><span class="option-label"></span></button>
         <button id="chest-opt-2" type="button" class="option-btn" data-chest-idx="2"><span class="option-letter">C</span><span class="option-label"></span></button>

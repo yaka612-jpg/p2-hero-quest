@@ -368,6 +368,8 @@
       weaknessLog: [],
       reviewDeckIds: [],
       dynamicReviewQuestions: [],
+      masteredIds: [],
+      orderLockedPrefix: 0,
       bestiaryKills: {},
       bestiaryClaimed: [],
       daily: {
@@ -416,6 +418,8 @@
       st.pendingMakeupQuestion = null;
     }
     if (!Array.isArray(st.eliminatedIndices)) st.eliminatedIndices = [];
+    if (!Array.isArray(st.masteredIds)) st.masteredIds = [];
+    if (typeof st.orderLockedPrefix !== 'number' || st.orderLockedPrefix < 0) st.orderLockedPrefix = 0;
     if (!st.bossReadyNotified || typeof st.bossReadyNotified !== 'object') {
       st.bossReadyNotified = {};
     }
@@ -589,7 +593,9 @@
     examModeBar: document.getElementById('exam-mode-bar'),
     examModeLabel: document.getElementById('exam-mode-label'),
     btnToggleExamMode: document.getElementById('btn-toggle-exam-mode'),
+    subjectStripWrap: document.getElementById('subject-strip-wrap'),
     subjectStrip: document.getElementById('subject-strip'),
+    subjectStripCue: document.getElementById('subject-strip-cue'),
     subjectTabs: Array.from(document.querySelectorAll('.subject-tab')),
     subjectGsTab: document.getElementById('subject-filter-gs'),
     subjectHumanitiesTab: document.getElementById('subject-filter-humanities'),
@@ -598,6 +604,9 @@
     weaknessCountPill: document.getElementById('weakness-count-pill'),
     weaknessModeBanner: document.getElementById('weakness-mode-banner'),
     subjectCustomTab: document.getElementById('subject-filter-custom'),
+    btnInlineMap: document.getElementById('btn-inline-map'),
+    inlineMapLabel: document.getElementById('inline-map-label'),
+    bankCountPill: document.getElementById('bank-count-pill'),
     questionCountBadge: document.getElementById('question-count-badge'),
     questionStarsTag: document.getElementById('question-stars-tag'),
     memoryReviewPill: document.getElementById('memory-review-pill'),
@@ -702,6 +711,7 @@
     bqFeedback: document.getElementById('bq-feedback'),
 
     chestQuizModal: document.getElementById('chest-quiz-modal'),
+    chestQuizTitle: document.getElementById('chest-quiz-title'),
     chestTimerText: document.getElementById('chest-timer-text'),
     chestTimerBar: document.getElementById('chest-timer-bar'),
     chestQuestionTopic: document.getElementById('chest-question-topic'),
@@ -729,8 +739,11 @@
     vipCodeInput: document.getElementById('vip-code-input'),
     btnActivateVipCode: document.getElementById('btn-activate-vip-code'),
     vipCodeStatus: document.getElementById('vip-code-status'),
+    parentAccuracyHeading: document.getElementById('parent-accuracy-heading'),
+    examCoverageSummary: document.getElementById('exam-coverage-summary'),
     accuracyBars: document.getElementById('accuracy-bars'),
     weaknessList: document.getElementById('weakness-list'),
+    customSubjectSelect: document.getElementById('custom-subject'),
     customQForm: document.getElementById('custom-q-form'),
     customQList: document.getElementById('custom-q-list'),
     btnResetSave: document.getElementById('btn-reset-save'),
@@ -1071,11 +1084,14 @@
     el.btnDifficultyMode.textContent = getDifficultyButtonLabel();
 
     const examActive = isExamModeActive();
-    const baseQCount = examActive
-      ? (window.P2_EXAM_PACK.questions || []).length
-      : (window.P2_QUESTIONS || []).length;
-    const totalQCount = baseQCount + (state.customQuestions || []).length;
-    el.questionCountBadge.textContent = String(totalQCount);
+    const mStats = getBankMasteryStats(examActive);
+    el.questionCountBadge.textContent = `已溫 ${mStats.done}/${mStats.total}`;
+
+    const frontier = getFrontierChapter();
+    if (el.inlineMapLabel && frontier) {
+      const bossReady = isChapterBossReady(frontier);
+      el.inlineMapLabel.textContent = bossReady ? `第${frontier.id}章⚡` : `第${frontier.id}章`;
+    }
 
     const weakCount = (state.reviewDeckIds || []).length;
     el.weaknessCountPill.textContent = String(weakCount);
@@ -1103,6 +1119,47 @@
 
     syncExamModeUI();
     renderChapterBanner();
+    requestAnimationFrame(syncSubjectStripCue);
+  }
+
+  function recordMasteredQuestion(q) {
+    if (!q || !q.id || q.isDynamic) return false;
+    if (!Array.isArray(state.masteredIds)) state.masteredIds = [];
+    if (!state.masteredIds.includes(q.id)) {
+      state.masteredIds.push(q.id);
+      return true;
+    }
+    return false;
+  }
+
+  function getBankMasteryStats(forExamMode) {
+    const useExam = Boolean(forExamMode && window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions));
+    const coreSubjs = useExam
+      ? ['chinese', 'english', 'math', 'humanities', 'science']
+      : ['chinese', 'english', 'math', 'gs'];
+    const baseList = useExam ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const matchingCustom = (state.customQuestions || []).filter((q) => q && coreSubjs.includes(q.subject));
+    const fullList = baseList.concat(matchingCustom);
+    const mSet = new Set(state.masteredIds || []);
+    const bySubj = {};
+    coreSubjs.forEach((s) => { bySubj[s] = { done: 0, total: 0 }; });
+    let done = 0;
+    fullList.forEach((q) => {
+      if (!q || !q.id) return;
+      if (bySubj[q.subject]) bySubj[q.subject].total += 1;
+      if (mSet.has(q.id)) {
+        done += 1;
+        if (bySubj[q.subject]) bySubj[q.subject].done += 1;
+      }
+    });
+    return { total: fullList.length, done, bySubj, coreSubjs, useExam };
+  }
+
+  function syncSubjectStripCue() {
+    if (!el.subjectStrip || !el.subjectStripWrap || !el.subjectStripCue) return;
+    const moreRight = (el.subjectStrip.scrollWidth - el.subjectStrip.scrollLeft - el.subjectStrip.clientWidth) > 6;
+    el.subjectStripWrap.classList.toggle('has-more-right', moreRight);
+    el.subjectStripCue.classList.toggle('hidden', !moreRight);
   }
 
   function playAvatarReaction(isWin) {
@@ -1188,6 +1245,7 @@
     const hintOn = el.hintBox && !el.hintBox.classList.contains('hidden');
     const restOn = el.restCooldownBox && !el.restCooldownBox.classList.contains('hidden');
     el.quizScreen.classList.toggle('help-mode', Boolean(hintOn || restOn));
+    requestAnimationFrame(syncSubjectStripCue);
   }
   if (typeof MutationObserver === 'function') {
     const helpObserver = new MutationObserver(syncQuizHelpMode);
@@ -1248,8 +1306,11 @@
       const idSet = new Set(state.reviewDeckIds);
       const reviewMatches = getAllQuestions().filter((q) => {
         if (!q || !idSet.has(q.id)) return false;
-        const isExamQ = String(q.id).startsWith('ex-');
-        if (examOn !== isExamQ) return false;
+        const idStr = String(q.id);
+        const isCustomQ = idStr.startsWith('custom-');
+        const isExamQ = idStr.startsWith('ex-') || idStr.startsWith('exgen-');
+        if (!isCustomQ && examOn !== isExamQ) return false;
+        if (!activeCore.includes(q.subject)) return false;
         if (activeSubject !== 'all' && q.subject !== activeSubject) return false;
         return !currentQuestion || q.id !== currentQuestion.id;
       });
@@ -1264,12 +1325,22 @@
     const fixedStar = state.difficultyMode === '1' ? 1 : state.difficultyMode === '2' ? 2 : state.difficultyMode === '3' ? 3 : null;
     const desiredStar = fixedStar || pickTargetStarsForAuto();
 
+    const baseList = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
+    const matchingCustom = (state.customQuestions || []).filter((q) => q && activeCore.includes(q.subject));
+    const allStatic = baseList.concat(matchingCustom);
+    const masteredSet = new Set(state.masteredIds || []);
+
     let chosenSubj = activeSubject;
     if (activeSubject === 'all') {
       const frontier = getFrontierChapter();
       const prog = getChapterSubjectProgress(frontier);
       const underQuota = activeCore.filter((s) => prog.counts[s] < prog.perTarget);
-      let subjPool = underQuota.length > 0 ? underQuota : activeCore;
+      let subjPool = underQuota;
+      if (subjPool.length === 0) {
+        // Once chapter quota is met, prefer subjects that still have unmastered questions
+        const withUnseen = activeCore.filter((s) => allStatic.some((q) => q.subject === s && !masteredSet.has(q.id)));
+        subjPool = withUnseen.length > 0 ? withUnseen : activeCore;
+      }
       const lastSubj = currentQuestion && currentQuestion.subject;
       if (lastSubj && subjPool.length > 1) {
         const alt = subjPool.filter((s) => s !== lastSubj);
@@ -1278,26 +1349,47 @@
       chosenSubj = subjPool[Math.floor(Math.random() * subjPool.length)];
     }
 
+    let pool = allStatic.filter((q) => q.subject === chosenSubj);
+    if (pool.length === 0) pool = allStatic;
+    const hasUnmasteredInPool = pool.some((q) => !masteredSet.has(q.id));
+
     if (examOn) {
-      if (chosenSubj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < 0.3) {
+      // Only mix in procedural math often once static exam math is covered (or 12% variety sprinkle)
+      const genChance = hasUnmasteredInPool ? 0.12 : 0.35;
+      if (chosenSubj === 'math' && typeof window.P2_EXAM_PACK.generate === 'function' && Math.random() < genChance) {
         const dyn = window.P2_EXAM_PACK.generate('math', desiredStar);
         if (dyn && dyn.subject === 'math') return dyn;
       }
     } else if (window.P2QuestionGenerator && (chosenSubj === 'math' || chosenSubj === 'english')) {
-      if (Math.random() < 0.3) {
+      const genChance = hasUnmasteredInPool ? 0.18 : 0.35;
+      if (Math.random() < genChance) {
         const dyn = window.P2QuestionGenerator.generate(chosenSubj, desiredStar);
         if (dyn && dyn.subject === chosenSubj) return dyn;
       }
     }
 
-    const baseList = examOn ? window.P2_EXAM_PACK.questions : (window.P2_QUESTIONS || []);
-    const allStatic = examOn ? baseList : baseList.concat(state.customQuestions || []);
-    let pool = allStatic.filter((q) => q.subject === chosenSubj);
-    if (pool.length === 0) pool = allStatic;
     const starred = pool.filter((q) => (q.stars || 1) === desiredStar);
     const tierPool = starred.length > 0 ? starred : pool;
-    const fresh = tierPool.filter((q) => !recentQuestionIds.includes(q.id));
-    const candidates = fresh.length > 0 ? fresh : tierPool;
+
+    // 1) Prefer unmastered questions in desired star tier
+    let unseenTier = tierPool.filter((q) => !masteredSet.has(q.id) && !recentQuestionIds.includes(q.id));
+    if (unseenTier.length === 0) {
+      unseenTier = tierPool.filter((q) => !masteredSet.has(q.id));
+    }
+    // 2) In Auto difficulty, if this star tier is 100% mastered, advance to unmastered questions of other stars in this subject
+    if (unseenTier.length === 0 && !fixedStar) {
+      unseenTier = pool.filter((q) => !masteredSet.has(q.id) && !recentQuestionIds.includes(q.id));
+      if (unseenTier.length === 0) {
+        unseenTier = pool.filter((q) => !masteredSet.has(q.id));
+      }
+    }
+    // 3) Once all static questions in this subject are mastered, cycle avoiding recent 50
+    let candidates = unseenTier;
+    if (candidates.length === 0) {
+      const fresh = tierPool.filter((q) => !recentQuestionIds.includes(q.id));
+      candidates = fresh.length > 0 ? fresh : tierPool;
+    }
+
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
     recentQuestionIds.push(chosen.id);
     if (recentQuestionIds.length > 50) recentQuestionIds.shift();
@@ -1383,6 +1475,7 @@
   let nextQuestionAutoTimer = null;
   let orderScrambledIndices = [];
   let orderChosenIndices = [];
+  let orderLockedCount = 0;
 
   function resolveQuestionPassage(q) {
     if (!q) return null;
@@ -1476,11 +1569,15 @@
     return idx;
   }
 
-  function renderOrderPuzzleState(q, restingNow) {
+  function renderOrderPuzzleState(q, restingNow, markWrongTail = false) {
     if (!el.orderPuzzleBox || !Array.isArray(q.segments)) return;
     el.orderAnswerZone.classList.remove('order-correct', 'order-wrong');
     el.orderAnswerZone.innerHTML = orderChosenIndices.map((segIdx, pos) => {
-      return `<button type="button" class="order-chip in-answer" data-ans-pos="${pos}" ${restingNow ? 'disabled' : ''}>${escapeHtml(q.segments[segIdx])}</button>`;
+      const isLockedRight = pos < orderLockedCount && segIdx === pos;
+      const isWrongTail = markWrongTail && !isLockedRight;
+      const extraCls = isLockedRight ? ' locked-correct' : (isWrongTail ? ' chip-wrong' : '');
+      const checkPrefix = isLockedRight ? '✓ ' : '';
+      return `<button type="button" class="order-chip in-answer${extraCls}" data-ans-pos="${pos}" ${(restingNow || isLockedRight) ? 'disabled' : ''}>${checkPrefix}${escapeHtml(q.segments[segIdx])}</button>`;
     }).join('');
 
     const chosenSet = new Set(orderChosenIndices);
@@ -1490,7 +1587,7 @@
     }).join('');
 
     if (el.btnOrderClear) {
-      el.btnOrderClear.disabled = restingNow || orderChosenIndices.length === 0;
+      el.btnOrderClear.disabled = restingNow || orderChosenIndices.length <= orderLockedCount;
     }
     if (el.btnOrderSubmit) {
       el.btnOrderSubmit.disabled = restingNow || orderChosenIndices.length !== q.segments.length;
@@ -1579,7 +1676,14 @@
 
     if (isOrder) {
       orderScrambledIndices = buildScrambledIndices(q.segments.length);
-      orderChosenIndices = [];
+      if (makeupMode) {
+        orderLockedCount = Math.max(0, Math.min(q.segments.length - 1, state.orderLockedPrefix || 0));
+        orderChosenIndices = Array.from({ length: orderLockedCount }, (_, i) => i);
+      } else {
+        orderLockedCount = 0;
+        state.orderLockedPrefix = 0;
+        orderChosenIndices = [];
+      }
       renderOrderPuzzleState(q, restingNow);
     } else {
       syncOptionsGridColumns(q.options);
@@ -1608,6 +1712,9 @@
         highlightPassageEvidence(q, el.passageBody);
       }
       if (subjKey) state.statsBySubject[subjKey].right += 1;
+      if (!isRetryMode) {
+        recordMasteredQuestion(q);
+      }
       window.GameAudio.playCorrect();
       playAvatarReaction(true);
 
@@ -1615,6 +1722,8 @@
       state.wrongStreak = 0;
       state.pendingMakeupQuestion = null;
       state.eliminatedIndices = [];
+      state.orderLockedPrefix = 0;
+      orderLockedCount = 0;
       state.restUntil = 0;
       pendingRetryQuestion = null;
 
@@ -1708,6 +1817,18 @@
         if (!state.eliminatedIndices.includes(selectedMcqIndex)) {
           state.eliminatedIndices.push(selectedMcqIndex);
         }
+      } else if (q && q.type === 'order' && Array.isArray(q.segments)) {
+        let matchedPrefix = 0;
+        while (matchedPrefix < orderChosenIndices.length && orderChosenIndices[matchedPrefix] === matchedPrefix) {
+          matchedPrefix += 1;
+        }
+        // Highlight whichever leading chips were right in green and misplaced tail chips in red during the 20s hint
+        orderLockedCount = matchedPrefix;
+        renderOrderPuzzleState(q, true, true);
+        if (el.orderAnswerZone) el.orderAnswerZone.classList.add('order-wrong');
+        // For the upcoming makeup after 20s, keep all leading right chips locked (or give chip #1 if 0 matched)
+        const nextLock = matchedPrefix > 0 ? matchedPrefix : (q.segments.length >= 3 ? 1 : 0);
+        state.orderLockedPrefix = Math.min(q.segments.length - 1, Math.max(state.orderLockedPrefix || 0, nextLock));
       }
       state.pendingMakeupQuestion = q;
       state.restUntil = Date.now() + 20000;
@@ -1795,7 +1916,7 @@
       const btn = e.target.closest('button[data-ans-pos]');
       if (!btn) return;
       const pos = Number(btn.dataset.ansPos);
-      if (pos >= 0 && pos < orderChosenIndices.length) {
+      if (pos >= orderLockedCount && pos < orderChosenIndices.length) {
         orderChosenIndices.splice(pos, 1);
         renderOrderPuzzleState(currentQuestion, false);
       }
@@ -1805,7 +1926,7 @@
   if (el.btnOrderClear) {
     el.btnOrderClear.addEventListener('click', () => {
       if (quizLocked || isResting() || !currentQuestion || currentQuestion.type !== 'order') return;
-      orderChosenIndices = [];
+      orderChosenIndices = orderChosenIndices.slice(0, orderLockedCount);
       renderOrderPuzzleState(currentQuestion, false);
     });
   }
@@ -1855,11 +1976,19 @@
         Array.isArray(q.options) &&
         q.options.length === 4 &&
         !resolveQuestionPassage(q) &&
-        String(q.q || '').length <= 44
+        String(q.q || '').length <= 42
     );
-    const fastPool = mcqPool.filter((q) => (q.stars || 1) <= 2);
+    const snappyPool = mcqPool.filter((q) => {
+      const qLen = String(q.q || '').length;
+      const optTotal = q.options.reduce((s, o) => s + String(o || '').length, 0);
+      const maxOpt = Math.max(...q.options.map((o) => String(o || '').length));
+      return (qLen + optTotal) <= 68 && maxOpt <= 18 && (q.stars || 1) <= 2;
+    });
+    const fastPool = snappyPool.length > 0 ? snappyPool : mcqPool.filter((q) => (q.stars || 1) <= 2);
     const base = fastPool.length > 0 ? fastPool : mcqPool;
-    const fresh = base.filter((q) => !recentQuestionIds.includes(q.id));
+    const masteredSet = new Set(state.masteredIds || []);
+    const unmastered = base.filter((q) => !masteredSet.has(q.id) && !recentQuestionIds.includes(q.id));
+    const fresh = unmastered.length > 0 ? unmastered : base.filter((q) => !recentQuestionIds.includes(q.id));
     const list = fresh.length > 0 ? fresh : base;
     return list[Math.floor(Math.random() * list.length)] || mcqPool[0] || sourceBank[0];
   }
@@ -1875,12 +2004,17 @@
       return;
     }
     clearChestQuizTimers();
+    const totalChars = String(q.q || '').length + q.options.reduce((s, o) => s + String(o || '').length, 0);
+    const blitzSec = totalChars > 56 ? 16 : 14;
     chestState.active = true;
     chestState.locked = false;
     chestState.question = q;
-    chestState.maxTime = 10;
-    chestState.timeLeft = 10;
+    chestState.maxTime = blitzSec;
+    chestState.timeLeft = blitzSec;
 
+    if (el.chestQuizTitle) {
+      el.chestQuizTitle.textContent = `🎁 黃金學霸寶箱 · ${blitzSec}秒必殺快問！`;
+    }
     const subjLabel = SUBJECT_LABELS[q.subject] || '⚡ 必殺快問';
     if (el.chestQuestionTopic) {
       el.chestQuestionTopic.textContent = `${subjLabel} · ${q.topic || '寶箱快問'}`;
@@ -1902,7 +2036,7 @@
       el.chestFeedback.className = 'quiz-feedback hidden';
       el.chestFeedback.innerHTML = '';
     }
-    if (el.chestTimerText) el.chestTimerText.textContent = '⏱️ 10s';
+    if (el.chestTimerText) el.chestTimerText.textContent = `⏱️ ${blitzSec}s`;
     if (el.chestTimerBar) {
       el.chestTimerBar.style.width = '100%';
       el.chestTimerBar.classList.remove('urgent');
@@ -1944,6 +2078,7 @@
     if (subjKey) state.statsBySubject[subjKey].total += 1;
     if (isCorrect) {
       if (subjKey) state.statsBySubject[subjKey].right += 1;
+      recordMasteredQuestion(q);
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
       window.GameAudio.playNewRecord();
       if (el.chestFeedback) {
@@ -1985,7 +2120,8 @@
       openChestQuizModal();
     },
     onHudUpdate(hud) {
-      el.hudBiomePill.textContent = `🗺️ ${hud.biomeName || '☀️ 陽光綠野森林'}`;
+      const bName = hud.biomeName || '☀️ 陽光綠野森林';
+      el.hudBiomePill.textContent = window.innerWidth <= 640 ? bName : `🗺️ ${bName}`;
       el.hudMeters.textContent = `${hud.meters} 米`;
       el.hudBest.textContent = `${hud.bestMeters} 米`;
       el.hudHpText.textContent = `${hud.hp}/${hud.maxHp}`;
@@ -2059,16 +2195,17 @@
     renderHeader();
 
     if (el.hudBuffsPill) {
+      const compact = window.innerWidth <= 640;
       const buffParts = [];
       if (runSubjects.includes('chinese')) buffParts.push('📜闊劍');
       if (runSubjects.includes('english')) buffParts.push('⚡閃電');
       const mathCnt = runSubjects.filter((s) => s === 'math').length;
-      if (mathCnt > 0) buffParts.push(mathCnt > 1 ? `🛡️護盾×${mathCnt}` : '🛡️護盾');
+      if (mathCnt > 0) buffParts.push(mathCnt > 1 ? `🛡️盾×${mathCnt}` : '🛡️護盾');
       if (runSubjects.includes('humanities') || runSubjects.includes('gs')) buffParts.push('🧲磁鐵');
       if (runSubjects.includes('science')) buffParts.push('🌱回血');
-      if (new Set(runSubjects).size >= 3) buffParts.push('🌈三科共鳴');
+      if (new Set(runSubjects).size >= 3) buffParts.push(compact ? '🌈共鳴' : '🌈三科共鳴');
       if (feverActive) buffParts.push('🔥FEVER');
-      el.hudBuffsPill.textContent = buffParts.join(' · ');
+      el.hudBuffsPill.textContent = buffParts.join(compact ? '·' : ' · ');
       el.hudBuffsPill.classList.toggle('hidden', buffParts.length === 0);
     }
 
@@ -2112,6 +2249,27 @@
   function renderChapterMap() {
     el.mapChaptersList.innerHTML = '';
     const examOn = isExamModeActive();
+    const mStats = getBankMasteryStats(examOn);
+    const mPct = mStats.total > 0 ? Math.round((mStats.done / mStats.total) * 100) : 0;
+    const covBox = document.createElement('div');
+    covBox.className = 'exam-coverage-summary map-coverage-box';
+    const covPills = mStats.coreSubjs
+      .map((s) => {
+        const b = mStats.bySubj[s] || { done: 0, total: 0 };
+        return `<span class="cov-subj-pill">${SUBJECT_LABELS[s]} ${b.done}/${b.total}</span>`;
+      })
+      .join('');
+    covBox.innerHTML = `
+      <div class="cov-head">
+        <strong>${examOn ? '❄️ 1月考題溫習完成度' : '📚 一般題庫溫習完成度'}：${mStats.done} / ${mStats.total} 題（${mPct}%）</strong>
+        <span class="cov-tip">未溫題目優先出</span>
+      </div>
+      <div class="progress-track" style="margin:5px 0 6px;">
+        <div class="progress-fill exp" style="width:${mPct}%;"></div>
+      </div>
+      <div class="cov-pills-row">${covPills}</div>
+    `;
+    el.mapChaptersList.appendChild(covBox);
     CHAPTER_DEFS.forEach((ch) => {
       const unlocked = isChapterUnlocked(ch);
       const cleared = isChapterCleared(ch);
@@ -2514,6 +2672,7 @@
     if (isCorrect) {
       el.bqOpts[selectedIndex].classList.add('correct');
       if (subjKey) state.statsBySubject[subjKey].right += 1;
+      recordMasteredQuestion(q);
       state.totalAnsweredRight = (state.totalAnsweredRight || 0) + 1;
       if (!Array.isArray(bqState.subjectQueue)) bqState.subjectQueue = [];
       if (!Array.isArray(bqState.clearedSubjects)) bqState.clearedSubjects = [];
@@ -2961,18 +3120,51 @@
       el.vipCodeStatus.classList.add('hidden');
     }
 
+    const examActive = isExamModeActive();
     const keys = getActiveCoreSubjects();
+    const mStats = getBankMasteryStats(examActive);
+    if (el.parentAccuracyHeading) {
+      el.parentAccuracyHeading.textContent = examActive
+        ? '📊 五科答題準確率與 1月考題完成度'
+        : '📊 四科答題準確率與題庫溫習完成度';
+    }
+    if (el.examCoverageSummary) {
+      const exStats = getBankMasteryStats(true);
+      const exPct = exStats.total > 0 ? Math.round((exStats.done / exStats.total) * 100) : 0;
+      const pillsHtml = exStats.coreSubjs
+        .map((s) => {
+          const b = exStats.bySubj[s] || { done: 0, total: 0 };
+          return `<span class="cov-subj-pill">${SUBJECT_LABELS[s]} ${b.done}/${b.total}</span>`;
+        })
+        .join('');
+      el.examCoverageSummary.innerHTML = `
+        <div class="cov-head">
+          <strong>❄️ 1月考試題庫進度：已溫熟 ${exStats.done} / ${exStats.total} 題（${exPct}%）</strong>
+          <span class="cov-tip">未溫過嘅考題會自動優先抽出</span>
+        </div>
+        <div class="progress-track" style="margin:5px 0 6px;">
+          <div class="progress-fill exp" style="width:${exPct}%;"></div>
+        </div>
+        <div class="cov-pills-row">${pillsHtml}</div>
+      `;
+    }
+    if (el.customSubjectSelect && examActive && el.customSubjectSelect.value === 'gs') {
+      el.customSubjectSelect.value = 'humanities';
+    }
+
     el.accuracyBars.innerHTML = keys
       .map((k) => {
         const s = state.statsBySubject[k] || { right: 0, total: 0 };
         const pct = s.total > 0 ? Math.round((s.right / s.total) * 100) : 0;
+        const mSub = (mStats.bySubj && mStats.bySubj[k]) || { done: 0, total: 0 };
+        const accStr = s.total > 0 ? `${pct}% (${s.right}/${s.total})` : '未作答';
         return `
           <div class="acc-row">
             <span class="acc-label">${SUBJECT_LABELS[k]}</span>
             <div class="progress-track" style="flex:1;">
               <div class="progress-fill hp" style="width:${pct}%;"></div>
             </div>
-            <span class="acc-val">${s.total > 0 ? `${pct}% (${s.right}/${s.total})` : '未作答'}</span>
+            <span class="acc-val">已溫 ${mSub.done}/${mSub.total} · ${accStr}</span>
           </div>
         `;
       })
@@ -3203,6 +3395,31 @@
     renderChapterMap();
     el.mapModal.classList.remove('hidden');
   });
+  if (el.btnInlineMap) {
+    el.btnInlineMap.addEventListener('click', () => {
+      renderChapterMap();
+      el.mapModal.classList.remove('hidden');
+    });
+  }
+  if (el.bankCountPill) {
+    el.bankCountPill.addEventListener('click', () => {
+      const mStats = getBankMasteryStats(isExamModeActive());
+      const parts = mStats.coreSubjs.map((s) => {
+        const b = mStats.bySubj[s] || { done: 0, total: 0 };
+        return `${SUBJECT_LABELS[s]} ${b.done}/${b.total}`;
+      });
+      showToast(`📚 已溫熟 ${mStats.done}/${mStats.total} 題（${parts.join(' · ')}）— 未溫過優先出！`);
+    });
+  }
+  if (el.subjectStrip) {
+    el.subjectStrip.addEventListener('scroll', syncSubjectStripCue, { passive: true });
+    window.addEventListener('resize', syncSubjectStripCue);
+  }
+  if (el.subjectStripCue && el.subjectStrip) {
+    el.subjectStripCue.addEventListener('click', () => {
+      el.subjectStrip.scrollBy({ left: 130, behavior: 'smooth' });
+    });
+  }
   if (el.examStarGrid) {
     el.examStarGrid.addEventListener('click', (e) => {
       const tile = e.target.closest('button[data-star-subj]');

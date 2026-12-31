@@ -1395,48 +1395,57 @@ window.MonsterRunner = class MonsterRunner {
       ctx.restore();
     }
 
-    // Fluffy Cartoon Clouds
+    // Fluffy Cartoon Clouds (outer stroke drawn before fill so no inner circle lines appear)
     for (let i = 0; i < 4; i++) {
       const cx = ((i * 230 - (this.distancePx * 0.14) % 920) + 920) % 920 - 80;
       const cy = 38 + (i % 2) * 32;
+      if (this.isLightTheme && (b.id === 'forest' || b.id === 'ice' || b.id === 'winter_exam')) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 19.6, 0, Math.PI * 2);
+        ctx.moveTo(cx + 18 + 23.6, cy - 6);
+        ctx.arc(cx + 18, cy - 6, 23.6, 0, Math.PI * 2);
+        ctx.moveTo(cx + 38 + 17.6, cy);
+        ctx.arc(cx + 38, cy, 17.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = b.cloud;
       ctx.beginPath();
       ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.moveTo(cx + 18 + 22, cy - 6);
       ctx.arc(cx + 18, cy - 6, 22, 0, Math.PI * 2);
+      ctx.moveTo(cx + 38 + 16, cy);
       ctx.arc(cx + 38, cy, 16, 0, Math.PI * 2);
       ctx.fill();
-      if (this.isLightTheme && (b.id === 'forest' || b.id === 'ice')) {
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
     }
+
+    const vergeY = gy - 16; // Back edge of the 2.5D road (hero & monsters run at gy in the middle lane)
 
     // 2.5D: distant misty mountains (slowest parallax layer)
     if (!this.lowFx) {
       const mtnTop = mix25(b.hillFar, b.skyBottom, 0.42);
       const mtnBase = mix25(b.hillFar, b.skyBottom, 0.68);
-      const mg = ctx.createLinearGradient(0, gy - 120, 0, gy);
+      const mg = ctx.createLinearGradient(0, vergeY - 120, 0, vergeY);
       mg.addColorStop(0, mtnTop);
       mg.addColorStop(1, mtnBase);
       ctx.fillStyle = mg;
       ctx.beginPath();
-      ctx.moveTo(0, gy);
+      ctx.moveTo(0, vergeY);
       const off = this.distancePx * 0.06;
-      const sc = Math.max(1, Math.min(1.7, gy / 250));
+      const sc = Math.max(1, Math.min(1.7, vergeY / 240));
       for (let x = -20; x <= w + 40; x += 20) {
         const t = (x + off) * 0.011;
         const peak = (62 + Math.sin(t) * 26 + Math.sin(t * 2.3 + 1.7) * 14 + Math.abs(Math.sin(t * 0.5)) * 18) * sc;
-        ctx.lineTo(x, gy - Math.min(gy - 30, peak));
+        ctx.lineTo(x, vergeY - Math.min(vergeY - 26, peak));
       }
-      ctx.lineTo(w, gy);
+      ctx.lineTo(w, vergeY);
       ctx.closePath();
       ctx.fill();
     }
 
     // Far Hills (or Desert Pyramids)
     {
-      const fg = ctx.createLinearGradient(0, gy - 70, 0, gy);
+      const fg = ctx.createLinearGradient(0, vergeY - 70, 0, vergeY);
       fg.addColorStop(0, mix25(b.hillFar, '#FFFFFF', 0.16));
       fg.addColorStop(1, b.hillFar);
       ctx.fillStyle = fg;
@@ -1446,110 +1455,47 @@ window.MonsterRunner = class MonsterRunner {
         const px = ((i * 310 - (this.distancePx * 0.18) % 930) + 930) % 930 - 120;
         const ph = 58 + (i % 2) * 26;
         ctx.beginPath();
-        ctx.moveTo(px, gy);
-        ctx.lineTo(px + ph, gy - ph);
-        ctx.lineTo(px + ph * 2, gy);
+        ctx.moveTo(px, vergeY);
+        ctx.lineTo(px + ph, vergeY - ph);
+        ctx.lineTo(px + ph * 2, vergeY);
         ctx.closePath();
         ctx.fill();
       }
     } else {
       ctx.beginPath();
-      ctx.moveTo(0, gy);
+      ctx.moveTo(0, vergeY);
       for (let x = 0; x <= w + 40; x += 40) {
-        ctx.lineTo(x, gy - (44 + Math.sin((x + this.distancePx * 0.2) * 0.012) * 20));
+        ctx.lineTo(x, vergeY - (44 + Math.sin((x + this.distancePx * 0.2) * 0.012) * 20));
       }
-      ctx.lineTo(w, gy);
+      ctx.lineTo(w, vergeY);
       ctx.closePath();
       ctx.fill();
     }
 
     // 2.5D: soft horizon haze pushes far layers back
     if (!this.lowFx) {
-      const hz = ctx.createLinearGradient(0, gy - 64, 0, gy);
+      const hz = ctx.createLinearGradient(0, vergeY - 64, 0, vergeY);
       hz.addColorStop(0, rgba25(b.skyBottom, 0));
       hz.addColorStop(1, rgba25(b.skyBottom, this.isLightTheme ? 0.42 : 0.26));
       ctx.fillStyle = hz;
-      ctx.fillRect(0, gy - 64, w, 64);
+      ctx.fillRect(0, vergeY - 64, w, 64);
     }
 
     // Near Hills + Biome silhouettes
     {
-      const ng = ctx.createLinearGradient(0, gy - 36, 0, gy);
+      const ng = ctx.createLinearGradient(0, vergeY - 36, 0, vergeY);
       ng.addColorStop(0, mix25(b.hillNear, '#FFFFFF', 0.14));
       ng.addColorStop(1, mix25(b.hillNear, '#000000', 0.1));
       ctx.fillStyle = ng;
     }
     ctx.beginPath();
-    ctx.moveTo(0, gy);
+    ctx.moveTo(0, vergeY);
     for (let x = 0; x <= w + 40; x += 30) {
-      ctx.lineTo(x, gy - (22 + Math.cos((x + this.distancePx * 0.42) * 0.02) * 12));
+      ctx.lineTo(x, vergeY - (22 + Math.cos((x + this.distancePx * 0.42) * 0.02) * 12));
     }
-    ctx.lineTo(w, gy);
+    ctx.lineTo(w, vergeY);
     ctx.closePath();
     ctx.fill();
-
-    // Storybook rounded trees in Forest biome
-    if (b.id === 'forest') {
-      for (let i = 0; i < 5; i++) {
-        const tx = ((i * 190 - (this.distancePx * 0.46) % 950) + 950) % 950 - 45;
-        const treeH = i % 2 === 0 ? 44 : 36;
-        // Soft contact shadow
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
-        ctx.beginPath();
-        ctx.ellipse(tx + 4, gy - 12, 16, 3.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Trunk
-        ctx.fillStyle = '#92400E';
-        ctx.strokeStyle = '#451A03';
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(tx - 4, gy - treeH * 0.48, 8, treeH * 0.48);
-        ctx.strokeRect(tx - 4, gy - treeH * 0.48, 8, treeH * 0.48);
-        // Plump cartoon canopy
-        ctx.fillStyle = i % 2 === 0 ? '#22C55E' : '#4ADE80';
-        ctx.strokeStyle = '#15803D';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(tx - 7, gy - treeH * 0.56, 12, 0, Math.PI * 2);
-        ctx.arc(tx + 7, gy - treeH * 0.56, 12, 0, Math.PI * 2);
-        ctx.arc(tx, gy - treeH * 0.78, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // 2.5D light highlight (sun from upper-left)
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.beginPath();
-        ctx.arc(tx - 4, gy - treeH * 0.84, 6, 0, Math.PI * 2);
-        ctx.arc(tx - 10, gy - treeH * 0.62, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (b.id === 'winter_exam') {
-      // Snow-capped crystal pines in Winter Scholar Exam biome
-      for (let i = 0; i < 6; i++) {
-        const tx = ((i * 165 - (this.distancePx * 0.44) % 990) + 990) % 990 - 40;
-        const treeH = i % 2 === 0 ? 48 : 38;
-        ctx.fillStyle = '#0369A1';
-        ctx.fillRect(tx - 3, gy - 12, 6, 12);
-        // Pine body
-        ctx.fillStyle = i % 2 === 0 ? '#0284C7' : '#0EA5E9';
-        ctx.strokeStyle = '#0C4A6E';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(tx, gy - treeH);
-        ctx.lineTo(tx - 16, gy - 10);
-        ctx.lineTo(tx + 16, gy - 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Snow cap
-        ctx.fillStyle = '#F0F9FF';
-        ctx.beginPath();
-        ctx.moveTo(tx, gy - treeH);
-        ctx.lineTo(tx - 8, gy - treeH + 15);
-        ctx.lineTo(tx, gy - treeH + 11);
-        ctx.lineTo(tx + 8, gy - treeH + 15);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
 
     // Gently drifting snowflakes across the sky in Exam Theme
     if (this.config && this.config.examTheme) {
@@ -1557,7 +1503,7 @@ window.MonsterRunner = class MonsterRunner {
       for (let i = 0; i < 20; i++) {
         const speed = 18 + (i % 5) * 9;
         const sx = ((i * 53 - this.elapsed * (16 + (i % 4) * 7) + Math.sin(this.elapsed * 1.4 + i) * 14) % (w + 40) + (w + 40)) % (w + 40) - 20;
-        const sy = ((i * 29 + this.elapsed * speed) % (gy - 8));
+        const sy = ((i * 29 + this.elapsed * speed) % (vergeY - 4));
         const r = i % 3 === 0 ? 3.1 : 2.1;
         ctx.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.92)' : 'rgba(224,242,254,0.82)';
         ctx.beginPath();
@@ -1569,19 +1515,19 @@ window.MonsterRunner = class MonsterRunner {
 
     // 2.5D Ground: perspective road top + lit lip + shaded soil face
     {
-      const back = gy - 10;          // far edge of the road surface
-      const front = gy + 30;         // near edge of the road surface
+      const back = vergeY;           // far edge of the road surface (gy - 16)
+      const front = gy + 22;         // near edge of the road surface (hero feet at gy sit in mid-lane)
       const cx = w * 0.5;            // vanishing point x
       const depthK = 0.74;           // far edge scrolls at 74% of the near edge
 
       // Top surface: lighter/hazier far away, richer up close
       const top = ctx.createLinearGradient(0, back, 0, front);
-      top.addColorStop(0, mix25(b.groundTop, b.skyBottom, 0.38));
+      top.addColorStop(0, mix25(b.groundTop, b.skyBottom, 0.36));
       top.addColorStop(1, b.groundTop);
       ctx.fillStyle = top;
       ctx.fillRect(0, back, w, front - back);
 
-      // Back edge line
+      // Back verge curb line
       ctx.fillStyle = mix25(b.groundTop, '#000000', 0.22);
       ctx.fillRect(0, back - 2, w, 2);
 
@@ -1598,11 +1544,11 @@ window.MonsterRunner = class MonsterRunner {
       }
       ctx.stroke();
 
-      // Centre lane dashes (drawn in perspective at mid depth)
+      // Centre lane dashes (drawn in perspective along the middle of the road)
       ctx.fillStyle = b.roadLine;
       const dSpan = 64;
       const dOff = this.distancePx % dSpan;
-      const yA = gy + 8, yB = gy + 13;
+      const yA = gy + 3, yB = gy + 8;
       const kA = depthK + (1 - depthK) * ((yA - back) / (front - back));
       const kB = depthK + (1 - depthK) * ((yB - back) / (front - back));
       for (let xf = -dOff - dSpan; xf < w + dSpan; xf += dSpan) {
@@ -1637,31 +1583,110 @@ window.MonsterRunner = class MonsterRunner {
       ctx.fillStyle = mix25(b.groundBody, '#FFFFFF', 0.18);
       for (let x = -pOff; x < w + pSpan; x += pSpan) {
         ctx.beginPath();
-        ctx.ellipse(x + 18, front + 20, 6, 3, 0, 0, Math.PI * 2);
-        ctx.moveTo(x + 78, front + 32);
-        ctx.ellipse(x + 74, front + 32, 4, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 18, front + 18, 6, 3, 0, 0, Math.PI * 2);
+        ctx.moveTo(x + 78, front + 30);
+        ctx.ellipse(x + 74, front + 30, 4, 2.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 50m Signposts
+    // Roadside trees / pines planted along the back verge of the 2.5D road
+    if (b.id === 'forest') {
+      for (let i = 0; i < 5; i++) {
+        const tx = ((i * 190 - (this.distancePx * 0.46) % 950) + 950) % 950 - 45;
+        const treeH = i % 2 === 0 ? 46 : 38;
+        const base = vergeY + 3;
+        // Soft contact shadow on the back road verge
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(tx + 3, base + 1, 15, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Trunk
+        ctx.fillStyle = '#92400E';
+        ctx.strokeStyle = '#451A03';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(tx - 4, base - treeH * 0.48, 8, treeH * 0.48);
+        ctx.strokeRect(tx - 4, base - treeH * 0.48, 8, treeH * 0.48);
+        // Outer outline circle pass first (no inner crossing lines!)
+        ctx.fillStyle = '#15803D';
+        ctx.beginPath();
+        ctx.arc(tx - 7, base - treeH * 0.56, 14, 0, Math.PI * 2);
+        ctx.moveTo(tx + 7 + 14, base - treeH * 0.56);
+        ctx.arc(tx + 7, base - treeH * 0.56, 14, 0, Math.PI * 2);
+        ctx.moveTo(tx + 15, base - treeH * 0.78);
+        ctx.arc(tx, base - treeH * 0.78, 15, 0, Math.PI * 2);
+        ctx.fill();
+        // Solid canopy fill pass
+        ctx.fillStyle = i % 2 === 0 ? '#22C55E' : '#4ADE80';
+        ctx.beginPath();
+        ctx.arc(tx - 7, base - treeH * 0.56, 12, 0, Math.PI * 2);
+        ctx.moveTo(tx + 7 + 12, base - treeH * 0.56);
+        ctx.arc(tx + 7, base - treeH * 0.56, 12, 0, Math.PI * 2);
+        ctx.moveTo(tx + 13, base - treeH * 0.78);
+        ctx.arc(tx, base - treeH * 0.78, 13, 0, Math.PI * 2);
+        ctx.fill();
+        // 2.5D light highlight (sun from upper-left)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.arc(tx - 4, base - treeH * 0.84, 6, 0, Math.PI * 2);
+        ctx.moveTo(tx - 10 + 4.5, base - treeH * 0.62);
+        ctx.arc(tx - 10, base - treeH * 0.62, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (b.id === 'winter_exam') {
+      for (let i = 0; i < 6; i++) {
+        const tx = ((i * 165 - (this.distancePx * 0.44) % 990) + 990) % 990 - 40;
+        const treeH = i % 2 === 0 ? 48 : 38;
+        const base = vergeY + 3;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(tx + 3, base + 1, 14, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0369A1';
+        ctx.fillRect(tx - 3, base - 11, 6, 11);
+        ctx.fillStyle = i % 2 === 0 ? '#0284C7' : '#0EA5E9';
+        ctx.strokeStyle = '#0C4A6E';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, base - treeH);
+        ctx.lineTo(tx - 16, base - 9);
+        ctx.lineTo(tx + 16, base - 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#F0F9FF';
+        ctx.beginPath();
+        ctx.moveTo(tx, base - treeH);
+        ctx.lineTo(tx - 8, base - treeH + 15);
+        ctx.lineTo(tx, base - treeH + 11);
+        ctx.lineTo(tx + 8, base - treeH + 15);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 50m Signposts (planted on the back verge)
     const startMeter = Math.max(50, Math.floor((this.distancePx - 120) / (50 * this.pxPerMeter)) * 50);
     const endMeter = this.meters + Math.ceil(w / this.pxPerMeter) + 20;
     for (let m = startMeter; m <= endMeter; m += 50) {
       if (m <= 0) continue;
       const sx = this.hero.x + (m * this.pxPerMeter - this.distancePx);
       if (sx > -50 && sx < w + 50) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(sx + 2, vergeY + 4, 10, 2.6, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#78350F';
-        ctx.fillRect(sx - 3, gy - 42, 6, 42);
+        ctx.fillRect(sx - 3, vergeY - 38, 6, 42);
         ctx.fillStyle = b.signBg;
         ctx.strokeStyle = b.signBorder;
         ctx.lineWidth = 2;
-        ctx.fillRect(sx - 24, gy - 62, 48, 22);
-        ctx.strokeRect(sx - 24, gy - 62, 48, 22);
+        ctx.fillRect(sx - 24, vergeY - 58, 48, 22);
+        ctx.strokeRect(sx - 24, vergeY - 58, 48, 22);
         ctx.fillStyle = b.signText;
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${m}m`, sx, gy - 47);
+        ctx.fillText(`${m}m`, sx, vergeY - 43);
       }
     }
 
@@ -1857,23 +1882,75 @@ window.MonsterRunner = class MonsterRunner {
       ctx.fill();
     }
 
-    // 2.5D foreground grass (fastest parallax, bottom strip only)
+    // 2.5D foreground parallax strip (biome-aware: snow/ice crystals in winter, dunes in desert, rocks in lava, grass in forest)
     if (!this.lowFx) {
-      const fSpan = 46;
+      const fSpan = 52;
       const fOff = (this.distancePx * 1.3) % fSpan;
-      ctx.fillStyle = mix25(b.groundTop, '#000000', 0.28);
-      ctx.beginPath();
-      for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
-        const tall = ((Math.floor((x + this.distancePx * 1.3) / fSpan) % 3) + 3) % 3;
-        const hT = 10 + tall * 4;
-        ctx.moveTo(x, h);
-        ctx.quadraticCurveTo(x + 2, h - hT * 0.6, x - 3, h - hT);
-        ctx.quadraticCurveTo(x + 5, h - hT * 0.55, x + 6, h);
-        ctx.moveTo(x + 8, h);
-        ctx.quadraticCurveTo(x + 11, h - hT * 0.5, x + 15, h - hT * 0.8);
-        ctx.quadraticCurveTo(x + 12, h - hT * 0.35, x + 13, h);
+      if (b.id === 'winter_exam' || b.id === 'ice') {
+        ctx.save();
+        // Soft snow puffs along the front edge
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.78)';
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          ctx.moveTo(x + 18, h + 2);
+          ctx.arc(x + 6, h + 2, 12, Math.PI, 0);
+          ctx.moveTo(x + 40, h + 2);
+          ctx.arc(x + 31, h + 2, 9, Math.PI, 0);
+        }
+        ctx.fill();
+        // Translucent ice crystal shards
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          const tall = ((Math.floor((x + this.distancePx * 1.3) / fSpan) % 3) + 3) % 3;
+          const hT = 9 + tall * 3.5;
+          ctx.moveTo(x + 16, h);
+          ctx.lineTo(x + 20, h - hT);
+          ctx.lineTo(x + 24, h);
+        }
+        ctx.fill();
+        ctx.restore();
+      } else if (b.id === 'desert') {
+        ctx.fillStyle = mix25(b.groundTop, '#78350F', 0.36);
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          ctx.moveTo(x - 6, h);
+          ctx.quadraticCurveTo(x + 16, h - 11, x + 38, h);
+        }
+        ctx.fill();
+      } else if (b.id === 'lava') {
+        ctx.fillStyle = '#1C1917';
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          ctx.moveTo(x, h);
+          ctx.lineTo(x + 7, h - 11);
+          ctx.lineTo(x + 15, h);
+        }
+        ctx.fill();
+      } else if (b.id === 'temple') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          ctx.moveTo(x + 8, h);
+          ctx.lineTo(x + 12, h - 10);
+          ctx.lineTo(x + 16, h);
+        }
+        ctx.fill();
+      } else {
+        ctx.fillStyle = mix25(b.groundTop, '#000000', 0.28);
+        ctx.beginPath();
+        for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+          const tall = ((Math.floor((x + this.distancePx * 1.3) / fSpan) % 3) + 3) % 3;
+          const hT = 10 + tall * 4;
+          ctx.moveTo(x, h);
+          ctx.quadraticCurveTo(x + 2, h - hT * 0.6, x - 3, h - hT);
+          ctx.quadraticCurveTo(x + 5, h - hT * 0.55, x + 6, h);
+          ctx.moveTo(x + 8, h);
+          ctx.quadraticCurveTo(x + 11, h - hT * 0.5, x + 15, h - hT * 0.8);
+          ctx.quadraticCurveTo(x + 12, h - hT * 0.35, x + 13, h);
+        }
+        ctx.fill();
       }
-      ctx.fill();
     }
 
     // (2.5D vignette is drawn by CSS on .canvas-frame::after — cheaper than per-frame canvas fills)
@@ -1894,26 +1971,47 @@ window.MonsterRunner = class MonsterRunner {
     }
     ctx.globalAlpha = 1;
 
+    const drawHudBannerPill = (text, topY, bgFill, borderStroke, textFill, basePx) => {
+      if (!text) return;
+      ctx.save();
+      const maxBoxW = Math.max(160, w - 16);
+      let fontPx = basePx;
+      ctx.font = `bold ${fontPx}px sans-serif`;
+      let tw = ctx.measureText(text).width;
+      if (tw + 26 > maxBoxW && tw > 0) {
+        fontPx = Math.max(10.5, Math.floor((basePx * (maxBoxW - 26) / tw) * 2) / 2);
+        ctx.font = `bold ${fontPx}px sans-serif`;
+        tw = ctx.measureText(text).width;
+      }
+      const bw = Math.min(maxBoxW, Math.ceil(tw + 26));
+      const bh = 30;
+      const bx = (w - bw) / 2;
+      const r = 15;
+      ctx.fillStyle = bgFill;
+      ctx.strokeStyle = borderStroke;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(bx + r, topY);
+      ctx.lineTo(bx + bw - r, topY);
+      ctx.quadraticCurveTo(bx + bw, topY, bx + bw, topY + r);
+      ctx.quadraticCurveTo(bx + bw, topY + bh, bx + bw - r, topY + bh);
+      ctx.lineTo(bx + r, topY + bh);
+      ctx.quadraticCurveTo(bx, topY + bh, bx, topY + r);
+      ctx.quadraticCurveTo(bx, topY, bx + r, topY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textFill;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, topY + bh / 2 + 0.5, bw - 18);
+      ctx.restore();
+    };
+
     if (this.bossWarningTimer > 0) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
-      const bw = Math.min(w - 32, 300);
-      ctx.fillRect((w - bw) / 2, 54, bw, 32);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(this.bossWarningText, w / 2, 75);
-      ctx.restore();
+      drawHudBannerPill(this.bossWarningText, 50, 'rgba(220, 38, 38, 0.92)', 'rgba(254, 202, 202, 0.85)', '#FFFFFF', 14);
     } else if (this.biomeBannerTimer > 0) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-      const bw = Math.min(w - 32, 280);
-      ctx.fillRect((w - bw) / 2, 16, bw, 30);
-      ctx.fillStyle = '#FDE047';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(this.biomeBannerText, w / 2, 36);
-      ctx.restore();
+      drawHudBannerPill(this.biomeBannerText, 14, 'rgba(15, 23, 42, 0.84)', 'rgba(250, 204, 21, 0.65)', '#FDE047', 13);
     }
   }
 
