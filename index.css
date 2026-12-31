@@ -4254,11 +4254,23 @@ body.runner-active .canvas-frame {
    ===================================================================== */
 
 /* Top header slot badge inside #btn-edit-name */
+.hero-avatar-box {
+  cursor: pointer;
+}
 .name-edit-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   max-width: 210px;
+  overflow: visible;
+}
+@keyframes slotSwitchPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); }
+  40% { transform: scale(1.07); box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.75); }
+  100% { transform: scale(1); box-shadow: 0 2px 0 #0284c7; }
+}
+.slot-switched-flash {
+  animation: slotSwitchPulse 0.65s ease-out;
 }
 .slot-num-badge {
   background: #0284c7;
@@ -4291,7 +4303,7 @@ body:not(.exam-theme) .slot-num-badge {
 }
 @media (max-width: 640px) {
   .app-shell .name-edit-pill {
-    max-width: 146px;
+    max-width: 152px;
     padding: 2px 7px;
     gap: 3px;
   }
@@ -4302,6 +4314,9 @@ body:not(.exam-theme) .slot-num-badge {
 }
 
 /* 01–25 Profile Slot Switcher Modal */
+#profile-slot-modal {
+  z-index: 90;
+}
 .profile-slot-modal-card {
   max-width: 560px;
   padding: 12px 14px;

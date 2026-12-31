@@ -597,19 +597,31 @@
   } catch (_) {}
   let hasPickedSlotOnce = Boolean(urlPickedSlot || storedInitialSlot);
   let activeSlot = urlPickedSlot || storedInitialSlot || '01';
+  const inMemorySlotStore = {};
   let cloudSlotSummaries = {};
   let cloudSaveTimer = null;
   let cloudSyncBusy = false;
   let lastCloudPullAt = 0;
 
+  function readRawSlotJson(code) {
+    try {
+      const raw = localStorage.getItem(SLOT_KEY_PREFIX + code);
+      if (raw) return raw;
+    } catch (_) {}
+    if (inMemorySlotStore[code]) return inMemorySlotStore[code];
+    if (!hasPickedSlotOnce && code === '01') {
+      try {
+        const legacy = localStorage.getItem(SAVE_KEY);
+        if (legacy) return legacy;
+      } catch (_) {}
+    }
+    return '';
+  }
+
   function loadSlotState(slotCode) {
     const code = normalizeSlotCode(slotCode) || '01';
     try {
-      let raw = localStorage.getItem(SLOT_KEY_PREFIX + code);
-      // Fallback to legacy single-save key only before a slot has been chosen (keeps QA seeds & pre-v25 saves intact)
-      if (!raw && !hasPickedSlotOnce && code === '01') {
-        raw = localStorage.getItem(SAVE_KEY);
-      }
+      const raw = readRawSlotJson(code);
       const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
       migrateState(st);
       syncDailyRollover(st);
@@ -630,11 +642,13 @@
   let scheduleCloudSaveFn = null;
 
   function saveState(opts) {
+    state.updatedAt = Date.now();
+    const serialized = JSON.stringify(state);
+    inMemorySlotStore[activeSlot] = serialized;
     try {
-      state.updatedAt = Date.now();
-      localStorage.setItem(SLOT_KEY_PREFIX + activeSlot, JSON.stringify(state));
+      localStorage.setItem(SLOT_KEY_PREFIX + activeSlot, serialized);
       if (!hasPickedSlotOnce && activeSlot === '01') {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        localStorage.setItem(SAVE_KEY, serialized);
       }
     } catch (_) {}
     if (typeof scheduleCloudSaveFn === 'function' && !(opts && opts.skipCloud)) {
@@ -1212,7 +1226,7 @@
       el.playerSlotBadge.textContent = `${activeSlot}號`;
     }
     const rawName = (state.playerName && state.playerName.trim()) || '';
-    el.playerNameText.textContent = (!rawName || rawName === `${activeSlot}號勇者`) ? '小勇者' : rawName;
+    el.playerNameText.textContent = rawName || `${activeSlot}號勇者`;
     if (el.slotSyncDot) {
       const hasCloud = Boolean(getCloudSyncUrl());
       el.slotSyncDot.classList.toggle('hidden', !hasCloud);
@@ -4334,7 +4348,7 @@
       st = state;
     } else {
       try {
-        const raw = localStorage.getItem(SLOT_KEY_PREFIX + code);
+        const raw = readRawSlotJson(code);
         if (raw) st = JSON.parse(raw);
       } catch (_) {
         st = null;
@@ -4611,7 +4625,9 @@
   }
 
   function openProfileSlotModal(isFirstPick = false) {
-    if (el.moreModal) el.moreModal.classList.add('hidden');
+    [el.moreModal, el.mapModal, el.roleModal, el.bestiaryModal, el.parentModal, el.showoffModal, el.resetModal].forEach((m) => {
+      if (m) m.classList.add('hidden');
+    });
     if (el.btnCloseProfileSlot) {
       el.btnCloseProfileSlot.textContent = isFirstPick && !hasPickedSlotOnce ? '先用 01號' : '關閉';
     }
@@ -4622,6 +4638,15 @@
     if (getCloudSyncUrl()) {
       fetchCloudSlotList();
     }
+  }
+
+  function flashHeaderSlotSwitch() {
+    [el.btnEditName, el.heroAvatarBox].forEach((node) => {
+      if (!node) return;
+      node.classList.remove('slot-switched-flash');
+      void node.offsetWidth;
+      node.classList.add('slot-switched-flash');
+    });
   }
 
   function selectProfileSlot(rawCode, opts = {}) {
@@ -4686,10 +4711,11 @@
       renderProfileSlotsGrid();
     }
 
-    const disp = (state.playerName && state.playerName.trim()) || '小勇者';
+    const disp = (state.playerName && state.playerName.trim()) || `${code}號勇者`;
     if (!opts.silent) {
+      flashHeaderSlotSwitch();
       window.GameAudio.playCorrect();
-      showToast(`🎒 已載入 ${code} 號（${disp} · Lv.${state.level}）！`);
+      showToast(`🎒 已切換至 ${code} 號（${disp} · Lv.${state.level}）！`);
     }
 
     if (getCloudSyncUrl()) {
@@ -4869,6 +4895,9 @@
   if (el.btnEditName) {
     el.btnEditName.addEventListener('click', () => openProfileSlotModal(false));
   }
+  if (el.heroAvatarBox) {
+    el.heroAvatarBox.addEventListener('click', () => openProfileSlotModal(false));
+  }
   if (el.btnOpenShowoff) {
     el.btnOpenShowoff.addEventListener('click', () => openShowoffModal(false));
   }
@@ -4908,9 +4937,14 @@
     });
   }
 
-  // Register PWA Service Worker when served over http/https
+  // Register PWA Service Worker when served over http/https (bypass HTTP cache for SW updates)
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js?v=26', { updateViaCache: 'none' })
+      .then((reg) => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      })
+      .catch(() => {});
   }
 
   // Boot Game
