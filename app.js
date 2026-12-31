@@ -24,6 +24,25 @@
     return n < 10 ? `0${n}` : String(n);
   }
   const ALL_SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => normalizeSlotCode(i + 1));
+  const SLOT_PRESET_LEVELS = { '25': 30 };
+
+  function getSlotPresetLevel(rawCode) {
+    const c = normalizeSlotCode(rawCode);
+    return (c && SLOT_PRESET_LEVELS[c]) || 1;
+  }
+
+  function applySlotPreset(rawCode, st) {
+    const c = normalizeSlotCode(rawCode);
+    const presetLv = getSlotPresetLevel(c);
+    if (presetLv > 1 && st && typeof st === 'object' && !st.slot25Lv30Seeded && Number(st.resetEpoch || 0) === 0) {
+      if (Number(st.level || 1) < presetLv) {
+        st.level = presetLv;
+      }
+      st.slot25Lv30Seeded = true;
+      return true;
+    }
+    return false;
+  }
 
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -481,20 +500,21 @@
     return st;
   }
 
-  function isStateUntouched(st) {
+  function isStateUntouched(st, slotCode) {
     if (!st || typeof st !== 'object') return true;
     const customNamed = Boolean(st.playerName && st.playerName.trim() && !/^\d{2}號勇者$/.test(st.playerName.trim()));
+    const baseLv = slotCode ? getSlotPresetLevel(slotCode) : 1;
     return (
       !customNamed &&
       Number(st.totalAnsweredRight || 0) === 0 &&
       Number(st.bestMeters || 0) === 0 &&
       (!Array.isArray(st.masteredIds) || st.masteredIds.length === 0) &&
-      Number(st.level || 1) <= 1 &&
+      Number(st.level || 1) <= baseLv &&
       Number(st.exp || 0) === 0
     );
   }
 
-  function mergeProfileStates(localSt, remoteSt) {
+  function mergeProfileStates(localSt, remoteSt, slotCode) {
     if (!remoteSt || typeof remoteSt !== 'object') return localSt;
     if (!localSt || typeof localSt !== 'object') return Object.assign(defaultState(), remoteSt);
 
@@ -503,10 +523,21 @@
     if (rRem > rLoc) return migrateState(Object.assign(defaultState(), remoteSt));
     if (rLoc > rRem) return localSt;
 
-    const locEmpty = isStateUntouched(localSt);
-    const remEmpty = isStateUntouched(remoteSt);
-    if (locEmpty && !remEmpty) return migrateState(Object.assign(defaultState(), remoteSt));
-    if (remEmpty && !locEmpty) return localSt;
+    const maxLv = Math.max(Number(localSt.level || 1), Number(remoteSt.level || 1));
+    const seeded = Boolean(localSt.slot25Lv30Seeded || remoteSt.slot25Lv30Seeded);
+    const locEmpty = isStateUntouched(localSt, slotCode);
+    const remEmpty = isStateUntouched(remoteSt, slotCode);
+    if (locEmpty && !remEmpty) {
+      const next = migrateState(Object.assign(defaultState(), remoteSt));
+      next.level = Math.max(Number(next.level || 1), maxLv);
+      if (seeded) next.slot25Lv30Seeded = true;
+      return next;
+    }
+    if (remEmpty && !locEmpty) {
+      localSt.level = Math.max(Number(localSt.level || 1), maxLv);
+      if (seeded) localSt.slot25Lv30Seeded = true;
+      return localSt;
+    }
 
     const tLoc = Number(localSt.updatedAt || 0);
     const tRem = Number(remoteSt.updatedAt || 0);
@@ -624,6 +655,7 @@
       const raw = readRawSlotJson(code);
       const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
       migrateState(st);
+      const presetApplied = applySlotPreset(code, st);
       syncDailyRollover(st);
       if (!st.vipActive) {
         const shared = readSharedVipForP2();
@@ -633,9 +665,18 @@
           st.vipExpiresAt = shared.vipExpiresAt || null;
         }
       }
+      if (presetApplied) {
+        const ser = JSON.stringify(st);
+        inMemorySlotStore[code] = ser;
+        try {
+          localStorage.setItem(SLOT_KEY_PREFIX + code, ser);
+        } catch (_) {}
+      }
       return st;
     } catch (_) {
-      return defaultState();
+      const fallback = defaultState();
+      applySlotPreset(code, fallback);
+      return fallback;
     }
   }
 
@@ -4354,10 +4395,27 @@
         st = null;
       }
     }
-    if (!st) return null;
+    const presetLv = getSlotPresetLevel(code);
+    if (!st) {
+      if (presetLv > 1) {
+        return {
+          slot: code,
+          playerName: '',
+          level: presetLv,
+          selectedRole: 'knight',
+          examMastered: 0,
+          totalAnsweredRight: 0,
+          bestMeters: 0,
+          updatedAt: 0,
+          hasData: true
+        };
+      }
+      return null;
+    }
+    applySlotPreset(code, st);
     const mIds = Array.isArray(st.masteredIds) ? st.masteredIds : [];
     const exDone = mIds.filter((id) => String(id).startsWith('ex-')).length;
-    const hasData = !isStateUntouched(st);
+    const hasData = !isStateUntouched(st, code) || Number(st.level || 1) > 1;
     return {
       slot: code,
       playerName: (st.playerName && st.playerName.trim()) || '',
@@ -4492,7 +4550,7 @@
       const data = await res.json();
       if (data && data.ok && data.state) {
         if (code === activeSlot) {
-          state = mergeProfileStates(state, data.state);
+          state = mergeProfileStates(state, data.state, code);
           try {
             localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(state));
           } catch (_) {}
@@ -4507,7 +4565,7 @@
           totalAnsweredRight: Number(data.state.totalAnsweredRight || 0),
           bestMeters: Number(data.state.bestMeters || 0),
           updatedAt: Number(data.updatedAt || Date.now()),
-          hasData: !isStateUntouched(data.state)
+          hasData: !isStateUntouched(data.state, code) || Number(data.state.level || 1) > 1
         };
       }
       return data;
@@ -4560,7 +4618,7 @@
       }
       const localSnap = code === activeSlot ? state : loadSlotState(code);
       if (data.state && typeof data.state === 'object') {
-        const merged = mergeProfileStates(localSnap, data.state);
+        const merged = mergeProfileStates(localSnap, data.state, code);
         try {
           localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(merged));
         } catch (_) {}
@@ -4584,8 +4642,8 @@
             renderParentDashboard();
           }
         }
-      } else if (!isStateUntouched(localSnap)) {
-        // Cloud slot is blank while this device already has progress for this slot -> upload it!
+      } else if (!isStateUntouched(localSnap, code) || Number(localSnap.level || 1) > 1) {
+        // Cloud slot is blank while this device already has progress/preset for this slot -> upload it!
         await pushSlotToCloud(code, localSnap);
       }
       return data;
@@ -4940,7 +4998,7 @@
   // Register PWA Service Worker when served over http/https (bypass HTTP cache for SW updates)
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
     navigator.serviceWorker
-      .register('./sw.js?v=26', { updateViaCache: 'none' })
+      .register('./sw.js?v=27', { updateViaCache: 'none' })
       .then((reg) => {
         if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       })

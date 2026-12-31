@@ -68,7 +68,7 @@ function getOrInitSheet() {
         rows.push([
           "'" + code,
           code + '號勇者',
-          'Lv.1',
+          code === '25' ? 'Lv.30' : 'Lv.1',
           '0 / 159 (0%)',
           '中0 · 英0 · 數0 · 人0 · 科0',
           0,
@@ -124,10 +124,17 @@ function mergeStates(older, newer) {
   if (rNew > rOld) return newer;
   if (rOld > rNew) return older;
 
+  var maxLv = Math.max(Number(older.level || 1), Number(newer.level || 1));
   var oldEmpty = !Number(older.totalAnsweredRight || 0) && !Number(older.bestMeters || 0) && !(older.masteredIds && older.masteredIds.length);
   var newEmpty = !Number(newer.totalAnsweredRight || 0) && !Number(newer.bestMeters || 0) && !(newer.masteredIds && newer.masteredIds.length);
-  if (oldEmpty && !newEmpty) return newer;
-  if (newEmpty && !oldEmpty) return older;
+  if (oldEmpty && !newEmpty) {
+    newer.level = Math.max(Number(newer.level || 1), maxLv);
+    return newer;
+  }
+  if (newEmpty && !oldEmpty) {
+    older.level = Math.max(Number(older.level || 1), maxLv);
+    return older;
+  }
 
   var tOld = Number(older.updatedAt || 0);
   var tNew = Number(newer.updatedAt || 0);
@@ -186,16 +193,19 @@ function summarizeSlotRow(code, row) {
       if (String(st.masteredIds[i]).indexOf('ex-') === 0) exDone++;
     }
   }
+  var defaultLv = code === '25' ? 30 : 1;
+  var lvNum = st ? Math.max(defaultLv, Number(st.level || defaultLv)) : defaultLv;
+  if (st && Number(st.resetEpoch || 0) > 0) lvNum = Number(st.level || 1);
   return {
     slot: code,
     playerName: (st && st.playerName) ? String(st.playerName) : String(row[1] || (code + '號勇者')),
-    level: st ? Number(st.level || 1) : 1,
+    level: lvNum,
     selectedRole: (st && st.selectedRole) ? String(st.selectedRole) : 'knight',
     examMastered: exDone,
     totalAnsweredRight: st ? Number(st.totalAnsweredRight || 0) : Number(row[5] || 0),
     bestMeters: st ? Number(st.bestMeters || 0) : Number(row[7] || 0),
     updatedAt: Number(row[10] || (st && st.updatedAt) || 0),
-    hasData: Boolean(st && (Number(st.totalAnsweredRight || 0) > 0 || Number(st.bestMeters || 0) > 0 || (st.playerName && st.playerName !== code + '號勇者')))
+    hasData: Boolean(lvNum > 1 || (st && (Number(st.totalAnsweredRight || 0) > 0 || Number(st.bestMeters || 0) > 0 || (st.playerName && st.playerName !== code + '號勇者'))))
   };
 }
 
