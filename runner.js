@@ -3,6 +3,18 @@
  * Features Q版 HeroSprites integration, 4 Distance-Based Storybook Biomes,
  * Mid-Run Paced BOSS Duels, Ultimate Skills, and Bestiary killsByType tracking.
  */
+// 2.5D colour helpers: mix two #rrggbb colours, or turn one into rgba()
+const __rgb = (hex) => {
+  const h = String(hex || '#000000').replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h.slice(0, 6), 16) || 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const mix25 = (a, b, t) => {
+  const A = __rgb(a), B = __rgb(b);
+  return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
+};
+const rgba25 = (hex, a) => `rgba(${__rgb(hex).join(',')},${a})`;
+
 window.MonsterRunner = class MonsterRunner {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
@@ -356,6 +368,16 @@ window.MonsterRunner = class MonsterRunner {
       if (!this.running && !this.finishing) return;
       const rawDt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
       this.lastTime = now;
+      // 2.5D quality guard: slow devices drop the purely decorative depth layers
+      if (!this.lowFx && rawDt > 0) {
+        this._fxN = (this._fxN || 0) + 1;
+        this._fxT = (this._fxT || 0) + rawDt;
+        if (this._fxN >= 120) {
+          if (this._fxT / this._fxN > 1 / 45) this.lowFx = true;
+          this._fxN = 0;
+          this._fxT = 0;
+        }
+      }
       if (this.paused) {
         this.draw();
         this.rafId = requestAnimationFrame(tick);
@@ -1356,6 +1378,23 @@ window.MonsterRunner = class MonsterRunner {
       ctx.stroke();
     }
 
+    // 2.5D: distant small clouds lower in the sky (slower, fainter)
+    if (gy > 240 && !this.lowFx) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = b.cloud;
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 260 + 120 - (this.distancePx * 0.05) % 1040) + 1040) % 1040 - 60;
+        const cy = gy * 0.42 + (i % 2) * 26;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.arc(cx + 10, cy - 4, 12, 0, Math.PI * 2);
+        ctx.arc(cx + 22, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Fluffy Cartoon Clouds
     for (let i = 0; i < 4; i++) {
       const cx = ((i * 230 - (this.distancePx * 0.14) % 920) + 920) % 920 - 80;
@@ -1373,8 +1412,35 @@ window.MonsterRunner = class MonsterRunner {
       }
     }
 
+    // 2.5D: distant misty mountains (slowest parallax layer)
+    if (!this.lowFx) {
+      const mtnTop = mix25(b.hillFar, b.skyBottom, 0.42);
+      const mtnBase = mix25(b.hillFar, b.skyBottom, 0.68);
+      const mg = ctx.createLinearGradient(0, gy - 120, 0, gy);
+      mg.addColorStop(0, mtnTop);
+      mg.addColorStop(1, mtnBase);
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      const off = this.distancePx * 0.06;
+      const sc = Math.max(1, Math.min(1.7, gy / 250));
+      for (let x = -20; x <= w + 40; x += 20) {
+        const t = (x + off) * 0.011;
+        const peak = (62 + Math.sin(t) * 26 + Math.sin(t * 2.3 + 1.7) * 14 + Math.abs(Math.sin(t * 0.5)) * 18) * sc;
+        ctx.lineTo(x, gy - Math.min(gy - 30, peak));
+      }
+      ctx.lineTo(w, gy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     // Far Hills (or Desert Pyramids)
-    ctx.fillStyle = b.hillFar;
+    {
+      const fg = ctx.createLinearGradient(0, gy - 70, 0, gy);
+      fg.addColorStop(0, mix25(b.hillFar, '#FFFFFF', 0.16));
+      fg.addColorStop(1, b.hillFar);
+      ctx.fillStyle = fg;
+    }
     if (b.id === 'desert') {
       for (let i = 0; i < 3; i++) {
         const px = ((i * 310 - (this.distancePx * 0.18) % 930) + 930) % 930 - 120;
@@ -1397,8 +1463,22 @@ window.MonsterRunner = class MonsterRunner {
       ctx.fill();
     }
 
+    // 2.5D: soft horizon haze pushes far layers back
+    if (!this.lowFx) {
+      const hz = ctx.createLinearGradient(0, gy - 64, 0, gy);
+      hz.addColorStop(0, rgba25(b.skyBottom, 0));
+      hz.addColorStop(1, rgba25(b.skyBottom, this.isLightTheme ? 0.42 : 0.26));
+      ctx.fillStyle = hz;
+      ctx.fillRect(0, gy - 64, w, 64);
+    }
+
     // Near Hills + Biome silhouettes
-    ctx.fillStyle = b.hillNear;
+    {
+      const ng = ctx.createLinearGradient(0, gy - 36, 0, gy);
+      ng.addColorStop(0, mix25(b.hillNear, '#FFFFFF', 0.14));
+      ng.addColorStop(1, mix25(b.hillNear, '#000000', 0.1));
+      ctx.fillStyle = ng;
+    }
     ctx.beginPath();
     ctx.moveTo(0, gy);
     for (let x = 0; x <= w + 40; x += 30) {
@@ -1413,6 +1493,11 @@ window.MonsterRunner = class MonsterRunner {
       for (let i = 0; i < 5; i++) {
         const tx = ((i * 190 - (this.distancePx * 0.46) % 950) + 950) % 950 - 45;
         const treeH = i % 2 === 0 ? 44 : 36;
+        // Soft contact shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(tx + 4, gy - 12, 16, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
         // Trunk
         ctx.fillStyle = '#92400E';
         ctx.strokeStyle = '#451A03';
@@ -1429,6 +1514,12 @@ window.MonsterRunner = class MonsterRunner {
         ctx.arc(tx, gy - treeH * 0.78, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        // 2.5D light highlight (sun from upper-left)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.arc(tx - 4, gy - treeH * 0.84, 6, 0, Math.PI * 2);
+        ctx.arc(tx - 10, gy - treeH * 0.62, 4.5, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else if (b.id === 'winter_exam') {
       // Snow-capped crystal pines in Winter Scholar Exam biome
@@ -1476,16 +1567,81 @@ window.MonsterRunner = class MonsterRunner {
       ctx.restore();
     }
 
-    // Ground & 76px soil strip
-    ctx.fillStyle = b.groundBody;
-    ctx.fillRect(0, gy, w, h - gy);
-    ctx.fillStyle = b.groundTop;
-    ctx.fillRect(0, gy, w, 10);
+    // 2.5D Ground: perspective road top + lit lip + shaded soil face
+    {
+      const back = gy - 10;          // far edge of the road surface
+      const front = gy + 30;         // near edge of the road surface
+      const cx = w * 0.5;            // vanishing point x
+      const depthK = 0.74;           // far edge scrolls at 74% of the near edge
 
-    ctx.fillStyle = b.roadLine;
-    const dashOffset = this.distancePx % 64;
-    for (let x = -dashOffset; x < w + 64; x += 64) {
-      ctx.fillRect(x, gy + 24, 28, 5);
+      // Top surface: lighter/hazier far away, richer up close
+      const top = ctx.createLinearGradient(0, back, 0, front);
+      top.addColorStop(0, mix25(b.groundTop, b.skyBottom, 0.38));
+      top.addColorStop(1, b.groundTop);
+      ctx.fillStyle = top;
+      ctx.fillRect(0, back, w, front - back);
+
+      // Back edge line
+      ctx.fillStyle = mix25(b.groundTop, '#000000', 0.22);
+      ctx.fillRect(0, back - 2, w, 2);
+
+      // Perspective tile seams converge toward the vanishing point
+      const span = 84;
+      const off = this.distancePx % span;
+      ctx.strokeStyle = mix25(b.groundTop, '#000000', 0.14);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let xf = -off - span * 2; xf < w + span * 2; xf += span) {
+        const xb = cx + (xf - cx) * depthK;
+        ctx.moveTo(xb, back);
+        ctx.lineTo(xf, front);
+      }
+      ctx.stroke();
+
+      // Centre lane dashes (drawn in perspective at mid depth)
+      ctx.fillStyle = b.roadLine;
+      const dSpan = 64;
+      const dOff = this.distancePx % dSpan;
+      const yA = gy + 8, yB = gy + 13;
+      const kA = depthK + (1 - depthK) * ((yA - back) / (front - back));
+      const kB = depthK + (1 - depthK) * ((yB - back) / (front - back));
+      for (let xf = -dOff - dSpan; xf < w + dSpan; xf += dSpan) {
+        const a0 = cx + (xf - cx) * kA, a1 = cx + (xf + 28 - cx) * kA;
+        const b0 = cx + (xf - cx) * kB, b1 = cx + (xf + 28 - cx) * kB;
+        ctx.beginPath();
+        ctx.moveTo(a0, yA);
+        ctx.lineTo(a1, yA);
+        ctx.lineTo(b1, yB);
+        ctx.lineTo(b0, yB);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Lit front lip
+      ctx.fillStyle = mix25(b.groundTop, '#FFFFFF', 0.3);
+      ctx.fillRect(0, front, w, 4);
+
+      // Front soil face, darker toward the bottom
+      const face = ctx.createLinearGradient(0, front + 4, 0, h);
+      face.addColorStop(0, mix25(b.groundBody, '#000000', 0.05));
+      face.addColorStop(1, mix25(b.groundBody, '#000000', 0.32));
+      ctx.fillStyle = face;
+      ctx.fillRect(0, front + 4, w, h - front - 4);
+      // Overhang shadow right under the lip
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.fillRect(0, front + 4, w, 4);
+
+      // Pebbles in the soil face (scroll with the road front)
+      const pSpan = 120;
+      const pOff = this.distancePx % pSpan;
+      ctx.fillStyle = mix25(b.groundBody, '#FFFFFF', 0.18);
+      for (let x = -pOff; x < w + pSpan; x += pSpan) {
+        ctx.beginPath();
+        ctx.ellipse(x + 18, front + 20, 6, 3, 0, 0, Math.PI * 2);
+        ctx.moveTo(x + 78, front + 32);
+        ctx.ellipse(x + 74, front + 32, 4, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 50m Signposts
@@ -1547,6 +1703,10 @@ window.MonsterRunner = class MonsterRunner {
     // Pickups (Coin, Apple, and Golden Fever Chest)
     for (const pk of this.pickups) {
       const py = pk.y + Math.sin(pk.bob) * 4;
+      if (window.HeroSprites && window.HeroSprites.drawGroundShadow) {
+        const lift = Math.max(0, gy - (py + (pk.kind === 'fever_chest' ? 14 : 10)));
+        window.HeroSprites.drawGroundShadow(ctx, pk.x, gy, pk.kind === 'fever_chest' ? 20 : 10, lift);
+      }
       if (pk.kind === 'fever_chest') {
         ctx.save();
         // Glowing golden halo
@@ -1555,6 +1715,18 @@ window.MonsterRunner = class MonsterRunner {
         ctx.beginPath();
         ctx.arc(pk.x, py + 4, pulse, 0, Math.PI * 2);
         ctx.fill();
+        // 2.5D side face of the chest (right side, in shade)
+        ctx.fillStyle = '#92400E';
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pk.x + 16, py - 8);
+        ctx.lineTo(pk.x + 22, py - 13);
+        ctx.lineTo(pk.x + 22, py + 9);
+        ctx.lineTo(pk.x + 16, py + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
         // Treasure chest box
         ctx.fillStyle = '#D97706';
         ctx.strokeStyle = '#78350F';
@@ -1684,6 +1856,27 @@ window.MonsterRunner = class MonsterRunner {
       ctx.closePath();
       ctx.fill();
     }
+
+    // 2.5D foreground grass (fastest parallax, bottom strip only)
+    if (!this.lowFx) {
+      const fSpan = 46;
+      const fOff = (this.distancePx * 1.3) % fSpan;
+      ctx.fillStyle = mix25(b.groundTop, '#000000', 0.28);
+      ctx.beginPath();
+      for (let x = -fOff - fSpan; x < w + fSpan; x += fSpan) {
+        const tall = ((Math.floor((x + this.distancePx * 1.3) / fSpan) % 3) + 3) % 3;
+        const hT = 10 + tall * 4;
+        ctx.moveTo(x, h);
+        ctx.quadraticCurveTo(x + 2, h - hT * 0.6, x - 3, h - hT);
+        ctx.quadraticCurveTo(x + 5, h - hT * 0.55, x + 6, h);
+        ctx.moveTo(x + 8, h);
+        ctx.quadraticCurveTo(x + 11, h - hT * 0.5, x + 15, h - hT * 0.8);
+        ctx.quadraticCurveTo(x + 12, h - hT * 0.35, x + 13, h);
+      }
+      ctx.fill();
+    }
+
+    // (2.5D vignette is drawn by CSS on .canvas-frame::after — cheaper than per-frame canvas fills)
 
     for (const pt of this.particles) {
       ctx.fillStyle = pt.color;

@@ -25,13 +25,30 @@ window.HeroSprites = (function () {
     }
   }
 
+  let shadowSprite = null;
+  function getShadowSprite() {
+    if (shadowSprite) return shadowSprite;
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 96;
+    const g2 = c.getContext('2d');
+    const g = g2.createRadialGradient(48, 48, 7, 48, 48, 48);
+    g.addColorStop(0, 'rgba(15, 23, 42, 1)');
+    g.addColorStop(0.6, 'rgba(15, 23, 42, 0.55)');
+    g.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    g2.fillStyle = g;
+    g2.fillRect(0, 0, 96, 96);
+    shadowSprite = c;
+    return c;
+  }
+
   function drawGroundShadow(ctx, x, groundY, rx, jumpHeight = 0) {
     const scale = Math.max(0.42, 1 - jumpHeight / 170);
+    const r = Math.max(4, rx * scale * 1.15);
+    const alpha = 0.34 * Math.max(0.45, scale);
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(x, groundY + 4, rx * scale, 5.5 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha *= alpha;
+    ctx.drawImage(getShadowSprite(), x + 3 - r, groundY + 4 - r * 0.3, r * 2, r * 0.6);
     ctx.restore();
   }
 
@@ -1571,6 +1588,7 @@ window.HeroSprites = (function () {
   }
 
   return {
+    drawGroundShadow,
     drawHeroCanvas,
     drawPetCanvas,
     drawDragonPetCanvas,

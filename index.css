@@ -3773,3 +3773,180 @@ body.exam-theme #btn-boss-quiz {
   white-space: normal;
   max-width: 100%;
 }
+
+/* =====================================================================
+   v23 · Light 2.5D depth pass
+   Raised cards, chunky pressable buttons, depth background, canvas vignette.
+   Only shadows/backgrounds change here — no sizes, so single-screen fit stays.
+   ===================================================================== */
+
+/* ---- Depth background: misty far mountains + soft rolling hills ---- */
+.app-shell {
+  position: relative;
+  z-index: 1;
+}
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-repeat: repeat-x;
+  background-position: bottom center;
+}
+body::before {
+  height: 46vh;
+  background-size: 1200px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 120 110 70 170 80S260 140 330 120 430 40 520 55 620 130 700 120 820 50 900 60 1020 140 1090 120 1170 90 1200 100V300Z' fill='%23bfdbfe' fill-opacity='.55'/%3E%3C/svg%3E");
+  filter: blur(1.5px);
+  opacity: 0.9;
+}
+body::after {
+  height: 30vh;
+  background-size: 1200px 100%, 900px 80%;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V200C150 160 260 180 400 210S640 250 780 200 1020 160 1200 195V300Z' fill='%2386efac' fill-opacity='.62'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300' viewBox='0 0 900 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V170C110 120 200 100 310 130S500 200 610 150 800 90 900 130V300Z' fill='%23a7f3d0' fill-opacity='.55'/%3E%3C/svg%3E");
+}
+body.exam-theme::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V150C70 120 110 70 170 80S260 140 330 120 430 40 520 55 620 130 700 120 820 50 900 60 1020 140 1090 120 1170 90 1200 100V300Z' fill='%23e0f2fe' fill-opacity='.85'/%3E%3C/svg%3E");
+}
+body.exam-theme::after {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V200C150 160 260 180 400 210S640 250 780 200 1020 160 1200 195V300Z' fill='%2399f6e4' fill-opacity='.55'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300' viewBox='0 0 900 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V170C110 120 200 100 310 130S500 200 610 150 800 90 900 130V300Z' fill='%23bae6fd' fill-opacity='.6'/%3E%3C/svg%3E");
+}
+
+/* ---- Raised cards: thicker edge + soft floor shadow + top light ---- */
+body .hero-header {
+  box-shadow: 0 6px 0 #d97706, 0 9px 0 rgba(146, 64, 14, 0.22), 0 20px 30px rgba(146, 64, 14, 0.2),
+    inset 0 3px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 3px #fef3c7;
+}
+body .chapter-banner {
+  box-shadow: 0 5px 0 #b45309, 0 8px 0 rgba(180, 83, 9, 0.2), 0 16px 24px rgba(146, 64, 14, 0.16),
+    inset 0 3px 0 rgba(255, 255, 255, 0.7);
+}
+body .stage-card {
+  box-shadow: 0 6px 0 #0284c7, 0 9px 0 rgba(2, 132, 199, 0.22), 0 22px 34px rgba(2, 132, 199, 0.2),
+    inset 0 3px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 3px #f0f9ff;
+}
+body.exam-theme .hero-header {
+  box-shadow: 0 5px 0 #0284c7, 0 8px 0 rgba(2, 132, 199, 0.22), 0 20px 30px rgba(2, 132, 199, 0.2),
+    inset 0 3px 0 #ffffff, inset 0 0 0 3px #e0f2fe;
+}
+body.exam-theme .chapter-banner {
+  box-shadow: 0 4px 0 #0284c7, 0 7px 0 rgba(2, 132, 199, 0.2), 0 14px 22px rgba(2, 132, 199, 0.16),
+    inset 0 3px 0 #ffffff, inset 0 0 0 2px #cffafe;
+}
+body.exam-theme .stage-card {
+  box-shadow: 0 5px 0 #0284c7, 0 8px 0 rgba(2, 132, 199, 0.22), 0 22px 34px rgba(2, 132, 199, 0.18),
+    inset 0 3px 0 #ffffff, inset 0 0 0 3px #e0f2fe;
+}
+
+/* ---- Avatar floats above a little shadow "platform" ---- */
+body .hero-avatar-box {
+  box-shadow: 0 3px 0 #d97706, 0 10px 9px -4px rgba(15, 23, 42, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+body.exam-theme .hero-avatar-box {
+  box-shadow: 0 3px 0 #0284c7, 0 0 0 3px rgba(56, 189, 248, 0.25), 0 10px 9px -4px rgba(15, 23, 42, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ---- Answer tiles: light colour tint + chunky coloured edge (A blue, B orange, C green, D pink) ---- */
+#options-grid .option-btn {
+  --opt-tint: #e0f2fe;
+  --opt-edge: #0ea5e9;
+  --opt-line: #7dd3fc;
+}
+#options-grid #option-btn-1 { --opt-tint: #ffedd5; --opt-edge: #f97316; --opt-line: #fdba74; }
+#options-grid #option-btn-2 { --opt-tint: #ecfccb; --opt-edge: #65a30d; --opt-line: #bef264; }
+#options-grid #option-btn-3 { --opt-tint: #fce7f3; --opt-edge: #ec4899; --opt-line: #f9a8d4; }
+#options-grid .option-btn:not(.correct):not(.wrong) {
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, var(--opt-tint) 100%);
+  border-color: var(--opt-line);
+  box-shadow: 0 5px 0 var(--opt-edge), 0 11px 16px rgba(15, 23, 42, 0.13), inset 0 2px 0 #ffffff;
+}
+#options-grid .option-btn:not(.correct):not(.wrong):hover:not(:disabled) {
+  border-color: var(--opt-edge);
+  filter: brightness(1.03);
+}
+#options-grid .option-btn:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--opt-edge), 0 4px 8px rgba(15, 23, 42, 0.12), inset 0 2px 0 #ffffff;
+}
+#options-grid .option-btn.correct {
+  box-shadow: 0 5px 0 #15803d, 0 0 0 3px rgba(34, 197, 94, 0.25), 0 11px 16px rgba(21, 128, 61, 0.18);
+}
+#options-grid .option-btn.wrong {
+  box-shadow: 0 5px 0 #b91c1c, 0 11px 16px rgba(185, 28, 28, 0.16);
+}
+#options-grid .option-letter {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 2px 0 rgba(15, 23, 42, 0.22);
+}
+/* Option C badge matches its lime tile so it doesn't read as "correct" green */
+#option-btn-2 .option-letter {
+  background: #65a30d;
+}
+
+/* ---- Subject tabs: small raised tokens ---- */
+body .subject-strip .subject-tab {
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+  box-shadow: 0 4px 0 #7dd3fc, 0 7px 10px rgba(2, 132, 199, 0.14), inset 0 2px 0 #ffffff;
+}
+body .subject-strip .subject-tab.active {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 4px 0 #075985, 0 8px 12px rgba(3, 105, 161, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+body .subject-strip .subject-tab.weakness-tab.active {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+  border-color: #c2410c;
+  box-shadow: 0 4px 0 #9a3412, 0 8px 12px rgba(194, 65, 12, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+body.exam-theme .subject-strip .subject-tab:not(.active) {
+  background: linear-gradient(180deg, #ffffff 0%, #ccfbf1 100%);
+  box-shadow: 0 4px 0 #5eead4, 0 7px 10px rgba(13, 148, 136, 0.14), inset 0 2px 0 #ffffff;
+}
+body .subject-strip .subject-tab:active {
+  transform: translateY(3px);
+}
+
+/* ---- Dock / header buttons: soft floor shadow under the existing 3D edge ---- */
+.primary-actions-dock .btn,
+.icon-top-btn {
+  filter: drop-shadow(0 5px 5px rgba(15, 23, 42, 0.14));
+}
+.primary-actions-dock .btn:active,
+.icon-top-btn:active {
+  filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.12));
+}
+
+/* ---- Question box sits slightly "into" the card ---- */
+#question-text {
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
+}
+
+/* ---- Runner canvas: soft vignette for depth (CSS = no per-frame cost) ---- */
+.canvas-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 44px rgba(15, 23, 42, 0.16), inset 0 -12px 20px rgba(15, 23, 42, 0.12);
+}
+body.runner-active .canvas-frame {
+  box-shadow: 0 6px 0 #78350f, 0 18px 28px rgba(120, 53, 15, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #options-grid .option-btn:not(:disabled):active,
+  body .subject-strip .subject-tab:active {
+    transform: none;
+  }
+}
