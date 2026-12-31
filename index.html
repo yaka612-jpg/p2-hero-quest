@@ -6,7 +6,7 @@
   <title>小二勇者遠征團｜香港小二教學遊戲：答題升級・一鍵換角・語音魔王戰</title>
   <meta
     name="description"
-    content="專為香港小學二年級學生設計的Q版卡通繪本風純觸控教學遊戲。答題升級、儲滿出擊打怪獸、一鍵換角色與小拍檔、300題＋無限動態題庫、語音讀題讀貼士與六大世界魔王戰！"
+    content="香港小二溫習遊戲：答啱中、英、數、常識題目就可以升級、出去打怪獸。有 300 多條題目、1 月考試特訓、會讀題目俾小朋友聽，免費玩。"
   />
   <meta name="theme-color" content="#F59E0B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -139,15 +139,15 @@
         </div>
 
         <nav id="subject-strip" class="subject-strip" aria-label="科目篩選">
-          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active">🌟 全部</button>
-          <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab">📖 中文</button>
-          <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab">🔤 English</button>
-          <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab">🔢 數學</button>
-          <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab">🌍 常識</button>
-          <button id="subject-filter-humanities" data-subject="humanities" type="button" class="subject-tab hidden">🏛️ 人文</button>
-          <button id="subject-filter-science" data-subject="science" type="button" class="subject-tab hidden">🔬 科學</button>
-          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden">📚 錯題(<span id="weakness-count-pill">0</span>)</button>
-          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden">⭐ 自訂</button>
+          <button id="subject-filter-all" data-subject="all" type="button" class="subject-tab active"><span class="tab-ico">🌟</span><span class="tab-lbl">全部</span></button>
+          <button id="subject-filter-chinese" data-subject="chinese" type="button" class="subject-tab"><span class="tab-ico">📖</span><span class="tab-lbl">中文</span></button>
+          <button id="subject-filter-english" data-subject="english" type="button" class="subject-tab"><span class="tab-ico">🔤</span><span class="tab-lbl">English</span></button>
+          <button id="subject-filter-math" data-subject="math" type="button" class="subject-tab"><span class="tab-ico">🔢</span><span class="tab-lbl">數學</span></button>
+          <button id="subject-filter-gs" data-subject="gs" type="button" class="subject-tab"><span class="tab-ico">🌍</span><span class="tab-lbl">常識</span></button>
+          <button id="subject-filter-humanities" data-subject="humanities" type="button" class="subject-tab hidden"><span class="tab-ico">🏛️</span><span class="tab-lbl">人文</span></button>
+          <button id="subject-filter-science" data-subject="science" type="button" class="subject-tab hidden"><span class="tab-ico">🔬</span><span class="tab-lbl">科學</span></button>
+          <button id="subject-filter-weakness" data-subject="weakness" type="button" class="subject-tab weakness-tab hidden"><span class="tab-ico">📚</span><span class="tab-lbl">錯題(<span id="weakness-count-pill">0</span>)</span></button>
+          <button id="subject-filter-custom" data-subject="custom" type="button" class="subject-tab hidden"><span class="tab-ico">⭐</span><span class="tab-lbl">自訂</span></button>
         </nav>
 
         <div id="weakness-mode-banner" class="weakness-banner hidden">
@@ -175,16 +175,16 @@
         </div>
 
         <div class="question-meta-row">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
-            <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
+          <span id="question-topic-tag" class="topic-tag">🔢 數學 · 小二乘數表</span>
+          <div class="meta-pills">
             <span id="question-stars-tag" class="stars-pill">⭐ 初階</span>
             <span id="memory-review-pill" class="memory-review-pill hidden">🧠 重溫×2</span>
             <span class="bank-count-pill">📚 <span id="question-count-badge">300</span> 題 + ♾️</span>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 自動</button>
+          <div class="meta-actions">
             <span id="streak-pill" class="hero-title-text">🔥 0</span>
-            <button id="btn-speak-question" type="button" class="btn btn-sm">🔊</button>
+            <button id="btn-difficulty-mode" type="button" class="btn btn-sm">🎯 自動</button>
+            <button id="btn-speak-question" type="button" class="btn btn-sm" aria-label="讀出題目">🔊<span class="speak-q-lbl"> 讀題</span></button>
           </div>
         </div>
 
@@ -235,7 +235,7 @@
         <div class="runner-top-row">
           <span id="hud-biome-pill" class="biome-pill">🗺️ ☀️ 陽光綠野森林</span>
           <span id="hud-buffs-pill" class="hud-buffs-pill hidden"></span>
-          <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">90m / 210m / 350m+ 首領戰 &amp; 🎁黃金寶箱！</span>
+          <span class="runner-goal-text">🎁 跑多約 56 米有黃金寶箱 · 🏰 90 / 210 / 350 米有首領</span>
         </div>
 
         <div class="runner-hud">
@@ -344,7 +344,6 @@
         <h2 id="role-title">🎭 換角色 &amp; 🐣 小拍檔（一鍵切換）</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <span style="font-weight:800;">💰 <span id="role-coins-display">0</span></span>
-          <button id="btn-role-reset" type="button" class="btn btn-sm btn-reset-danger">🔄 重設角色</button>
           <button id="btn-close-role" type="button" class="btn btn-sm">關閉</button>
         </div>
       </div>
@@ -353,6 +352,9 @@
         <button id="role-tab-pets" type="button" class="modal-tab">🐣 隨行小拍檔 (4)</button>
       </div>
       <div id="role-cards-grid" class="shop-grid"></div>
+      <div class="role-reset-row">
+        <button id="btn-role-reset" type="button" class="btn btn-sm btn-reset-danger">🔄 重設角色進度（要家長確認）</button>
+      </div>
     </div>
   </div>
 
@@ -574,7 +576,7 @@
   <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="tutorial-title">🎬 新手勇者動畫教學（60fps 實機示範）</h2>
+        <h2 id="tutorial-title">🎬 新手勇者教學</h2>
         <div style="display:flex;align-items:center;gap:6px;">
           <button id="btn-tutorial-voice" type="button" class="btn btn-sm">🔇 粵語旁白：關</button>
           <button id="btn-close-tutorial" type="button" class="btn btn-sm">跳過</button>
@@ -608,8 +610,8 @@
         <button id="btn-close-more" type="button" class="btn btn-sm">關閉</button>
       </div>
       <div class="more-menu-grid">
-        <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
         <button id="btn-more-exam-mode" type="button" class="btn btn-amber hidden">📝 1月考試特訓：開</button>
+        <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
         <button id="btn-more-fullscreen" type="button" class="btn">⛶ 開啟全螢幕模式</button>
         <button id="btn-open-map" type="button" class="btn">🗺️ 六大世界章節地圖</button>
         <button id="btn-more-rename" type="button" class="btn btn-amber">✏️ 更改勇者名字 / 炫耀海報</button>

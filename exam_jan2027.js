@@ -246,7 +246,7 @@
       stars: 1,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_l11,
-      q: '請閱讀上方的《我愛體育課》原文：作者最喜歡哪一項運動？',
+      q: '請閱讀《我愛體育課》原文：作者最喜歡哪一項運動？',
       options: ['花式拍籃球', '三人足球賽', '轉呼拉圈', '翻跟頭'],
       answer: 0,
       hint: '看看原文第 ③ 段第一句：「我喜歡的運動是＿＿＿，球在我手裏可聽話了！」'
@@ -317,7 +317,7 @@
       stars: 1,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_l12,
-      q: '請閱讀上方的《我學會騎自行車》原文：爸爸、媽媽帶作者去哪裏學騎自行車？',
+      q: '請閱讀《我學會騎自行車》原文：爸爸、媽媽帶作者去哪裏學騎自行車？',
       options: ['海濱長廊', '學校操場', '圖書館', '超級市場'],
       answer: 0,
       hint: '看看原文第 ① 段第一句：「今天早上，爸爸、媽媽帶我到＿＿＿＿騎自行車。」'
@@ -389,7 +389,7 @@
       stars: 1,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_l14,
-      q: '請閱讀上方的《守株待兔》原文：題目中的「株」在故事裏指的是甚麼？',
+      q: '請閱讀《守株待兔》原文：題目中的「株」在故事裏指的是甚麼？',
       options: ['田邊的樹樁', '農夫的鋤頭', '跑得很快的兔子', '田裏的禾苗'],
       answer: 0,
       hint: '看看第 ①、③ 段：兔子撞向田邊的一棵「樹樁」，農夫之後緊緊盯着那個樹樁。'
@@ -461,7 +461,7 @@
       stars: 1,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_l15,
-      q: '請閱讀上方的《亡羊補牢》原文：題目中「亡」和「牢」分別是甚麼意思？',
+      q: '請閱讀《亡羊補牢》原文：題目中「亡」和「牢」分別是甚麼意思？',
       options: ['「亡」指丟失，「牢」指羊圈', '「亡」指忘記，「牢」指森林', '「亡」指逃跑，「牢」指大野狼', '「亡」指修理，「牢」指窟窿'],
       answer: 0,
       hint: '對照原文第 ①、② 段：養羊人的羊「丟了」（亡），鄰居勸他修補破了窟窿的「羊圈」（牢）！'
@@ -532,7 +532,7 @@
       stars: 1,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_l18,
-      q: '請閱讀上方的童詩《圓圓和圈圈》：圓圓畫的「大圈」和「小圈」分別像甚麼？',
+      q: '請閱讀童詩《圓圓和圈圈》：圓圓畫的「大圈」和「小圈」分別像甚麼？',
       options: ['大圈像太陽，小圈像雨點', '大圈像月亮，小圈像星星', '大圈像皮球，小圈像眼淚', '大圈像車輪，小圈像石頭'],
       answer: 0,
       hint: '看看童詩第一節第三、四行！'
@@ -579,7 +579,7 @@
       stars: 2,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_spk1,
-      q: '請閱讀上方的四格圖描述：女孩看見同學洗手後沒關好水龍頭，她怎樣做去提醒大家？',
+      q: '請閱讀四格圖描述：女孩看見同學洗手後沒關好水龍頭，她怎樣做去提醒大家？',
       options: ['回課室寫一張「節約用水」標語貼在洗手盆上方，並把水龍頭關緊', '跑去告訴校長處罰同學', '把洗手盆鎖起來不讓人用', '假裝看不見直接離開'],
       answer: 0,
       hint: '對照【圖 2】、【圖 3】和【圖 4】的經過，按次序選出女孩的做法！'
@@ -591,7 +591,7 @@
       stars: 2,
       lang: 'zh-HK',
       passage: EXAM_PASSAGES.chi_spk2,
-      q: '請閱讀上方的四格圖描述：兩個小女孩和婆婆製作湯圓的正確先後次序是？',
+      q: '請閱讀四格圖描述：兩個小女孩和婆婆製作湯圓的正確先後次序是？',
       options: ['準備材料 → 加水和麵搓粉糰 → 搓成湯圓下鍋煮 → 圍坐餐桌開心品嘗', '先吃湯圓 → 再加水搓粉 → 最後買材料', '直接把乾粉倒進碗裏吃 → 去睡覺', '先貼標語 → 再洗手 → 買外賣'],
       answer: 0,
       hint: '對照【圖 1】至【圖 4】的順序：準備材料 → 和麵搓粉糰 → 搓圓下鍋煮 → 一家人享用！'
@@ -698,7 +698,7 @@
       q: 'Look at the Contents page above. On page 12, you can read about a kind of ____.',
       options: ['dim sum (Turnip cakes)', 'dessert (Mango pudding)', 'congee', 'sandwich'],
       answer: 0,
-      hint: '睇返上方目錄表：p.12 係 Turnip cakes，屬於第 1 章 Dim sum（點心）！'
+      hint: '睇返目錄表：p.12 係 Turnip cakes，屬於第 1 章 Dim sum（點心）！'
     },
 
     // Unit 5: In the shopping centre
@@ -767,7 +767,7 @@
       q: 'Look at King\'s Shopping Centre Directory above. Are there any clothes shops on 1/F? "Yes, ____ on the first floor."',
       options: ['there are some clothes shops', 'there is a clothes shop', 'there isn\'t a clothes shop', 'there are a clothes shop'],
       answer: 0,
-      hint: '睇返上方水牌 1/F 有三間衫舖（多過一間），要用複數 "there are some clothes shops"！'
+      hint: '睇返水牌 1/F 有三間衫舖（多過一間），要用複數 "there are some clothes shops"！'
     },
     {
       id: 'ex-eng-16',
@@ -801,7 +801,7 @@
       q: 'Read the Toy World advertisement above. Why is the shop making this advertisement?',
       options: ['To tell people about the toy shop sale and get people to buy things there', 'To tell people the shop is closed forever', 'To get people to go to a birthday party', 'To teach people how to cook soup'],
       answer: 0,
-      hint: '睇返上方廣告：減價優惠（1st Anniversary Sale）係為咗通知大家特價並吸引客人去玩具店買嘢！'
+      hint: '睇返廣告：減價優惠（1st Anniversary Sale）係為咗通知大家特價並吸引客人去玩具店買嘢！'
     },
 
     // Unit 6: Giving directions
@@ -826,7 +826,7 @@
       q: 'Look at the Street Map above (Side B). The hotel is ____ the church ____ the MTR station.',
       options: ['between / and', 'opposite / and', 'next to / and', 'between / or'],
       answer: 0,
-      hint: '睇返上方地圖 Side B：Church — Hotel — MTR station，Hotel 喺兩者中間，一定配搭 "between A and B"！'
+      hint: '睇返地圖 Side B：Church — Hotel — MTR station，Hotel 喺兩者中間，一定配搭 "between A and B"！'
     },
     {
       id: 'ex-eng-21',
@@ -838,7 +838,7 @@
       q: 'Look at the Street Map above. Across the Main Road, the bank is ____ the hotel.',
       options: ['opposite', 'between', 'under', 'in'],
       answer: 0,
-      hint: '睇返上方地圖：Bank 同 Hotel 隔住條馬路面對面（對面），所以用 "opposite"！'
+      hint: '睇返地圖：Bank 同 Hotel 隔住條馬路面對面（對面），所以用 "opposite"！'
     },
     {
       id: 'ex-eng-22',
@@ -872,7 +872,7 @@
       q: 'Read the Goldilocks story above. Why can\'t Goldilocks look at her map?',
       options: ['The wind blows the map away, so she doesn\'t have it anymore.', 'Mum doesn\'t give her a map.', 'It is at Grandma\'s house.', 'She cannot read.'],
       answer: 0,
-      hint: '睇返上方故事第二段第一句："On the way to Grandma\'s house, the wind blows the map away!"'
+      hint: '睇返故事第二段第一句："On the way to Grandma\'s house, the wind blows the map away!"'
     },
     {
       id: 'ex-eng-25',
@@ -896,7 +896,7 @@
       q: 'Read the Kids\' Fun Day leaflet above. What CAN\'T you do at Kids\' Fun Day?',
       options: ['Buy books', 'Dance in a competition', 'Paint your face', 'Eat food and buy toys'],
       answer: 0,
-      hint: '睇返上方單張 "Things to see and do"：有 Face painting、Food & toy stalls、Kids\' Dance Competition，唯獨無買書（Buy books）！'
+      hint: '睇返單張 "Things to see and do"：有 Face painting、Food & toy stalls、Kids\' Dance Competition，唯獨無買書（Buy books）！'
     },
 
     // Phonics, Tenses, Question Words & Comprehension (Booklet)
@@ -987,7 +987,7 @@
       q: 'Read "Freddy Fox and Sally Stork" above. What does the story teach us?',
       options: ['We must be kind to others. Then they will be kind to us.', 'You are greedy if you have dinner with your neighbour.', 'It is rude to have dinner with your neighbour.', 'We must visit our neighbours every day.'],
       answer: 0,
-      hint: '睇完上方故事：Freddy 用淺碟裝湯令 Sally 食唔到，第二日 Sally 用高窄杯裝雪糕令 Freddy 都食唔到，教識我哋對人友善，人哋先會對我哋友善！'
+      hint: '睇完故事：Freddy 用淺碟裝湯令 Sally 食唔到，第二日 Sally 用高窄杯裝雪糕令 Freddy 都食唔到，教識我哋對人友善，人哋先會對我哋友善！'
     },
     {
       id: 'ex-eng-35',
@@ -1070,7 +1070,7 @@
       q: 'Look at Happy Days Shopping Centre Directory in the story above. Rick wants to buy chocolates after the film. Which floor can he go to?',
       options: ['The second floor (2/F — Sunny Sweet Shop)', 'The ground floor (G/F — Petsland)', 'The first floor (1/F — Cool Sportswear)', 'The third floor (3/F — Best Music)'],
       answer: 0,
-      hint: '買朱古力要去糖果店（Sunny Sweet Shop），睇返上方 Directory 水牌係喺 2/F（second floor）！'
+      hint: '買朱古力要去糖果店（Sunny Sweet Shop），睇返 Directory 水牌係喺 2/F（second floor）！'
     },
     {
       id: 'ex-eng-42',
@@ -1082,7 +1082,7 @@
       q: 'Read the Toy World advertisement above. Eric wants to buy ONE small robot. How much does he have to pay now?',
       options: ['$50', '$80', '$70', '$150'],
       answer: 0,
-      hint: '睇返上方廣告 "Small robots: $80 -> NOW $50"，減價後只需付 $50！'
+      hint: '睇返廣告 "Small robots: $80 -> NOW $50"，減價後只需付 $50！'
     },
     {
       id: 'ex-eng-43',

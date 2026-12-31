@@ -880,7 +880,7 @@
   function formatChapterAnsPill(ch, prog) {
     if (prog.allOk) return `📝 ${prog.subjectCountLabel}達標 ✅`;
     const parts = prog.subjects.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
-    return `📝 ${parts} (各${prog.perTarget})`;
+    return `📝 ${parts}（目標各${prog.perTarget}）`;
   }
 
   function isChapterCleared(ch) {
@@ -1180,6 +1180,22 @@
       el.levelupToast.classList.add('hidden');
     }, 3400);
   }
+
+  // While the 20s wrong-answer wait or the hint is showing, mark the quiz card so CSS
+  // can hide the subject tabs / meta row and keep the question + options A–D on screen.
+  function syncQuizHelpMode() {
+    if (!el.quizScreen) return;
+    const hintOn = el.hintBox && !el.hintBox.classList.contains('hidden');
+    const restOn = el.restCooldownBox && !el.restCooldownBox.classList.contains('hidden');
+    el.quizScreen.classList.toggle('help-mode', Boolean(hintOn || restOn));
+  }
+  if (typeof MutationObserver === 'function') {
+    const helpObserver = new MutationObserver(syncQuizHelpMode);
+    [el.hintBox, el.restCooldownBox].forEach((node) => {
+      if (node) helpObserver.observe(node, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  syncQuizHelpMode();
 
   function getAllQuestions() {
     const examList = (window.P2_EXAM_PACK && Array.isArray(window.P2_EXAM_PACK.questions))
@@ -1528,6 +1544,7 @@
     if (el.passageBox) {
       el.passageBox.classList.toggle('hidden', !passage);
       if (el.quizScreen) el.quizScreen.classList.toggle('has-passage', Boolean(passage));
+      document.body.classList.toggle('passage-q', Boolean(passage));
       if (passage) {
         if (el.passageTitle) el.passageTitle.textContent = `📖 ${passage.title || '閱讀原文'}`;
         if (el.passageBody) {
@@ -2055,6 +2072,11 @@
       el.hudBuffsPill.classList.toggle('hidden', buffParts.length === 0);
     }
 
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    el.levelupToast.classList.add('hidden');
     document.body.classList.add('runner-active');
     el.chapterBanner.classList.add('hidden');
     el.quizScreen.classList.add('hidden');
@@ -2124,14 +2146,14 @@
       const mapSubjParts = prog.subjects.map((s) => `${SHORT_SUBJ_NAMES[s]}${Math.min(prog.perTarget, prog.counts[s])}`).join('·');
       const mapSubjText = ansOk
         ? `${prog.subjectCountLabel}各 ${prog.perTarget} 題 ✅`
-        : `${prog.subjectCountLabel}各 ${prog.perTarget} 題（${mapSubjParts}）`;
+        : `目標：${prog.subjectCountLabel}各 ${prog.perTarget} 題｜而家 ${mapSubjParts}`;
 
-      const bossLabel = examOn ? `📝 時間考卷大魔王（${ch.bossName}）` : ch.bossName;
+      const bossLabel = examOn ? `${ch.bossName}（考試題）` : ch.bossName;
       card.innerHTML = `
         <div class="role-card-top">
-          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked, { examTheme: examOn })}</div>
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(ch.bossKind, 46, !unlocked)}</div>
           <div>
-            <div class="shop-item-title">${examOn ? '❄️ ' : ''}${ch.title}</div>
+            <div class="shop-item-title">${ch.title}</div>
             <div class="shop-item-desc">守關首領：${bossLabel} · 出發點 ${ch.startMeter}m · 魔王${prog.subjectCountLabel} ${prog.subjects.length} 盾</div>
           </div>
         </div>
@@ -2684,7 +2706,7 @@
 
       card.innerHTML = `
         <div class="role-card-top">
-          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(entry.id, 46, !unlocked, { examTheme: isExamModeActive() })}</div>
+          <div class="role-portrait">${window.HeroSprites.buildMonsterSvg(entry.id, 46, !unlocked)}</div>
           <div>
             <div class="shop-item-title">${unlocked ? entry.name : '❓ 神秘怪獸 (' + entry.zone + ')'}</div>
             <div class="shop-item-desc">${unlocked ? entry.bio : '衝鋒遇見並擊敗一次即可點亮彩色圖鑑卡！'}</div>
@@ -2796,7 +2818,7 @@
           <div>
             <div class="shop-item-title">${examOn ? '🎓 ' : ''}${role.name}</div>
             <div class="shop-item-desc">${role.perk}</div>
-            <div class="shop-item-desc" style="color:var(--coral);font-weight:700;">${examOn ? '✏️ 學霸限定裝備（博士帽＋金色神筆） · ' : ''}${role.skill}</div>
+            <div class="shop-item-desc" style="color:var(--coral);font-weight:700;">${role.skill}</div>
           </div>
         </div>
         <div>${btnHtml}</div>
@@ -3847,7 +3869,7 @@
     showToast(
       state.examMode
         ? '📝 已開啟「1月考試特訓」！中・英・數・人文・科學五科全面出題！'
-        : '🌟 已切回一般小二題庫（300 題＋無限動態題）！'
+        : '🌟 已切回一般小二題庫（300 多題，仲會自動出新題目）！'
     );
   }
 

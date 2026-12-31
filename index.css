@@ -3281,3 +3281,495 @@ body.exam-theme #hero-avatar-box.fever-aura {
 }
 
 
+
+
+/* ==================== v22 Polish: bigger touch targets, single-screen fit, quiet toasts, tablet layout ==================== */
+
+/* Toasts never block taps and stay slim */
+.toast-banner {
+  pointer-events: none;
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  max-width: min(92vw, 560px);
+  padding: 7px 14px;
+  border-radius: 16px;
+  line-height: 1.3;
+  font-size: 0.88rem;
+  opacity: 0.97;
+}
+
+/* Subject tab icon + label (split spans) */
+.subject-tab .tab-ico {
+  margin-right: 4px;
+}
+
+/* Topic always gets its own full-width row */
+.question-meta-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.question-meta-row .topic-tag {
+  flex: 1 1 100%;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.question-meta-row .meta-pills,
+.question-meta-row .meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.question-meta-row .meta-pills {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.question-meta-row .meta-actions {
+  flex: 0 0 auto;
+}
+#btn-difficulty-mode,
+#btn-speak-question {
+  min-height: 40px;
+  min-width: 40px;
+}
+
+/* Wrong-answer help mode: tabs & meta step aside so the question and A–D stay on screen */
+#quiz-screen.help-mode #subject-strip,
+#quiz-screen.help-mode .question-meta-row,
+#quiz-screen.help-mode .weakness-banner {
+  display: none;
+}
+#quiz-screen .rest-cooldown-box {
+  padding: 5px 10px;
+  margin-bottom: 5px;
+}
+#quiz-screen .rest-cooldown-head {
+  font-size: 0.9rem;
+  margin-bottom: 3px;
+}
+#quiz-screen .rest-cooldown-box .progress-track {
+  height: 6px;
+}
+#quiz-screen #hint-box {
+  max-height: 132px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Role modal: reset sits apart at the bottom */
+.role-reset-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px dashed #e2e8f0;
+}
+
+/* Common touch-target minimums */
+.modal-header .btn-sm,
+.modal-card .upgrade-row .btn-sm,
+.role-reset-row .btn,
+.more-menu-grid .btn,
+.passage-action-btn,
+.exam-toggle-btn,
+#btn-order-clear,
+#btn-order-submit {
+  min-height: 42px;
+}
+.order-chip {
+  min-height: 42px;
+}
+
+/* Runner: hide dock during a run (buttons can't be used mid-run) */
+body.runner-active .primary-actions-dock {
+  display: none;
+}
+.runner-goal-text {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Tablet & desktop: keep dock buttons a sensible width, stronger boss button */
+@media (min-width: 641px) {
+  .primary-actions-dock {
+    justify-content: center;
+  }
+  .primary-actions-dock .btn {
+    flex: 0 1 240px;
+    max-width: 240px;
+    min-height: 46px;
+  }
+  .header-top-right .icon-top-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .subject-tab {
+    min-height: 44px;
+  }
+  /* Wide screens have room: topic, pills and buttons share one row */
+  #quiz-screen .question-meta-row {
+    flex-wrap: nowrap;
+  }
+  #quiz-screen .question-meta-row .topic-tag {
+    flex: 0 1 auto;
+    max-width: 52%;
+  }
+  #quiz-screen .question-meta-row .meta-pills {
+    flex: 1 1 auto;
+  }
+  #quiz-screen.has-passage #passage-body {
+    max-height: 132px;
+  }
+}
+body.exam-theme #btn-boss-quiz {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  color: #ffffff;
+  border-color: #92400e;
+  text-shadow: 0 1px 1px rgba(69, 26, 3, 0.55);
+}
+
+/* Portrait tablet: use the tall screen (bigger question + answers instead of empty space) */
+@media (min-width: 641px) and (orientation: portrait) and (min-height: 900px) {
+  #quiz-screen .question-prompt {
+    font-size: 1.5rem;
+    padding: 14px 18px;
+    margin: 6px 0 14px;
+  }
+  #quiz-screen:not(.has-passage) #options-grid .option-btn {
+    min-height: 72px;
+    font-size: 1.26rem;
+  }
+  #quiz-screen #options-grid {
+    gap: 12px;
+  }
+}
+
+/* ---------- Phone portrait (390x660 single-screen fit) ---------- */
+@media (max-width: 640px) {
+  /* Header: 40px icons, roomier name pill hit-area */
+  .app-shell .header-top-right {
+    gap: 3px;
+  }
+  .app-shell .header-top-right .icon-top-btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 3px 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-shell .brand-title-wrap h1 {
+    font-size: 0.95rem;
+  }
+  /* 📸 duplicates the name pill (both open 改名/炫耀), so phones drop it to keep the header on 2 lines */
+  .app-shell #btn-open-showoff {
+    display: none;
+  }
+  .app-shell .title-streak-row {
+    flex-wrap: nowrap;
+  }
+  .app-shell .name-edit-pill {
+    position: relative;
+    min-height: 30px;
+    padding: 2px 9px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .app-shell .name-edit-pill::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: -7px;
+    bottom: -4px;
+  }
+  .app-shell .primary-actions-dock .btn {
+    min-height: 42px;
+  }
+
+  /* Exam toggle lives in ⚙️更多 on phones (frees a full row) */
+  #quiz-screen #exam-mode-bar {
+    display: none !important;
+  }
+
+  /* Subject tabs: icon over label, 42px tall, all fit in one row */
+  #subject-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 3px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+  #subject-strip .subject-tab {
+    flex: 1 0 auto;
+    min-width: 44px;
+    min-height: 42px;
+    padding: 2px 4px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    font-size: 0.78rem;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  #subject-strip .subject-tab .tab-ico {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.05;
+  }
+
+  /* Topic row + pills/actions row */
+  #quiz-screen .question-meta-row {
+    flex-wrap: wrap;
+    gap: 3px 4px;
+    margin-bottom: 3px;
+  }
+  #quiz-screen .question-meta-row .topic-tag {
+    max-width: 100%;
+    font-size: 0.82rem;
+    padding: 1px 8px;
+  }
+  #quiz-screen .question-meta-row #btn-difficulty-mode,
+  #quiz-screen .question-meta-row #btn-speak-question {
+    min-height: 40px;
+    min-width: 42px;
+    padding: 2px 8px;
+    font-size: 0.84rem;
+  }
+  #quiz-screen .speak-q-lbl {
+    display: none;
+  }
+
+  /* Answers: at least 40px tall */
+  #quiz-screen #options-grid .option-btn {
+    min-height: 40px;
+  }
+
+  /* Wrong-answer help mode: compact one-line wait bar + scrollable hint */
+  #quiz-screen .rest-cooldown-box {
+    padding: 4px 9px;
+    margin-bottom: 4px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+  #quiz-screen .rest-cooldown-head {
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+  }
+  #quiz-screen .rest-cooldown-head strong {
+    font-size: 0.82rem;
+    padding: 1px 8px;
+  }
+  #quiz-screen .rest-cooldown-box .progress-track {
+    height: 5px;
+  }
+  #quiz-screen #hint-box {
+    font-size: 0.88rem;
+    line-height: 1.38;
+    max-height: 96px;
+    margin-bottom: 4px;
+  }
+  #quiz-screen #hint-box .btn-speak-inline {
+    min-height: 32px;
+    padding: 2px 9px;
+  }
+
+  /* Reading passage: hide the chapter banner on phones so the article gets room */
+  body.passage-q #chapter-banner {
+    display: none;
+  }
+  body #quiz-screen.has-passage .question-meta-row .topic-tag {
+    display: none;
+  }
+  body #quiz-screen.has-passage .passage-action-btn {
+    min-height: 40px;
+    padding: 3px 10px;
+    font-size: 0.84rem;
+  }
+  body #quiz-screen.has-passage .passage-title-btn {
+    font-size: 0.86rem;
+    min-height: 40px;
+  }
+  body #quiz-screen.has-passage #passage-body {
+    max-height: clamp(96px, calc(100vh - 512px), 168px);
+    min-height: 88px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  body #quiz-screen.has-passage.help-mode #passage-body {
+    max-height: clamp(80px, calc(100vh - 540px), 140px);
+    min-height: 72px;
+  }
+  body #quiz-screen.has-passage #options-grid .option-btn {
+    min-height: 42px;
+  }
+
+  /* Order puzzle chips */
+  #quiz-screen .order-chip {
+    min-height: 42px;
+    min-width: 42px;
+    padding: 4px 11px;
+    justify-content: center;
+  }
+
+  /* Runner: one compact HUD row, no tips, taller game view */
+  body.runner-active .hero-header {
+    padding: 4px 8px;
+  }
+  body.runner-active .hero-header .hero-rank-row {
+    display: none;
+  }
+  #runner-screen {
+    padding: 6px 7px;
+  }
+  #runner-screen .runner-top-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-bottom: 4px;
+    overflow: hidden;
+  }
+  #runner-screen .runner-goal-text,
+  #runner-screen .runner-tips {
+    display: none;
+  }
+  #runner-screen .biome-pill,
+  #runner-screen .hud-buffs-pill {
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  #runner-screen .runner-hud {
+    grid-template-columns: 1fr 0.9fr 1.25fr 1.35fr;
+    gap: 3px;
+    margin-bottom: 5px;
+  }
+  #runner-screen .hud-box {
+    padding: 2px 5px;
+    border-radius: 9px;
+    border-width: 1.5px;
+    box-shadow: 0 1.5px 0 #fde68a;
+    min-width: 0;
+  }
+  #runner-screen .hud-box-label {
+    font-size: 0.66rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #runner-screen .hud-box-val {
+    font-size: 0.84rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #runner-screen .hud-box .progress-track {
+    margin-top: 3px !important;
+    height: 7px;
+  }
+
+  /* Toast smaller on phones */
+  .toast-banner {
+    font-size: 0.82rem;
+    padding: 6px 11px;
+  }
+
+  /* Modals: buttons big enough for small fingers */
+  .modal-card .role-card .btn,
+  .modal-card .shop-grid .btn,
+  #map-chapters-list .btn {
+    min-height: 42px;
+  }
+}
+
+/* Toast: centred without the 50%-width squeeze */
+.toast-banner {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  transform: none;
+}
+
+/* Landscape tablet reading questions: article on the left, question + answers on the right */
+@media (min-width: 900px) and (orientation: landscape) {
+  body.passage-q #chapter-banner {
+    display: none;
+  }
+  #quiz-screen.has-passage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+  }
+  #quiz-screen.has-passage > * {
+    grid-column: 1 / -1;
+  }
+  #quiz-screen.has-passage > #passage-box {
+    grid-column: 1;
+    grid-row: span 3;
+    margin-top: 0;
+  }
+  #quiz-screen.has-passage > #question-text,
+  #quiz-screen.has-passage > #options-grid,
+  #quiz-screen.has-passage > #quiz-feedback,
+  #quiz-screen.has-passage > #order-puzzle-box {
+    grid-column: 2;
+  }
+  #quiz-screen.has-passage > #question-text {
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 1.2rem;
+    line-height: 1.34;
+    padding: 9px 13px;
+  }
+  #quiz-screen.has-passage #passage-body {
+    max-height: 300px;
+  }
+  #quiz-screen.has-passage.help-mode #passage-body {
+    max-height: 240px;
+  }
+  #quiz-screen.has-passage #options-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #quiz-screen.has-passage #options-grid {
+    gap: 6px;
+  }
+  #quiz-screen.has-passage #options-grid .option-btn {
+    min-height: 46px;
+    padding: 5px 12px;
+    font-size: 1.06rem;
+  }
+}
+
+/* Reading questions on any screen up to 1100px tall: the chapter banner steps aside so the article fits */
+@media (max-height: 1100px) {
+  body.passage-q #chapter-banner {
+    display: none;
+  }
+}
+
+/* Map cards: long goal text wraps instead of pushing the card wider than the screen */
+#map-chapters-list .chapter-card,
+#map-chapters-list .role-card-top > div {
+  min-width: 0;
+}
+#map-chapters-list .shop-item-desc {
+  overflow-wrap: anywhere;
+}
+#map-chapters-list .chapter-goal-list .chapter-pill {
+  white-space: normal;
+  max-width: 100%;
+}

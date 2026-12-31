@@ -9,6 +9,7 @@ window.MonsterRunner = class MonsterRunner {
     this.ctx = canvas.getContext('2d');
     this.onHudUpdate = callbacks.onHudUpdate || (() => {});
     this.onRunEnd = callbacks.onRunEnd || (() => {});
+    this.onChestQuiz = typeof callbacks.onChestQuiz === 'function' ? callbacks.onChestQuiz : null;
 
     this.rafId = null;
     this.running = false;
@@ -196,10 +197,16 @@ window.MonsterRunner = class MonsterRunner {
     const parent = this.canvas.parentElement;
     const targetW = parent ? Math.max(300, Math.min(1040, parent.clientWidth)) : 720;
     let targetH = 340;
+    const vw = window.innerWidth || targetW;
+    const vh = window.innerHeight || 660;
     if (targetW < 520) {
-      targetH = 295;
-    } else if (window.innerWidth > window.innerHeight && window.innerHeight <= 800) {
-      targetH = Math.max(270, Math.min(340, window.innerHeight - 260));
+      // Portrait phone: fill the space left under the compact run header (min 295px, max 460px)
+      targetH = Math.max(295, Math.min(460, vh - 240));
+    } else if (vw > vh && vh <= 800) {
+      targetH = Math.max(270, Math.min(340, vh - 260));
+    } else if (vh > vw) {
+      // Portrait tablet: avoid a big empty gap under the game
+      targetH = Math.max(340, Math.min(480, vh - 430));
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
