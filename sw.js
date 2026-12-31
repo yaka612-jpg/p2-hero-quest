@@ -1,4 +1,4 @@
-const CACHE_NAME = 'p2-hero-quest-v24';
+const CACHE_NAME = 'p2-hero-quest-v25';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,8 @@ const ASSETS = [
   './tutorial.js',
   './app.js',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './cloud_sync/google_sheet_sync.gs'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +34,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   try {
-    if (new URL(event.request.url).pathname.includes('/p6/')) return;
+    const u = new URL(event.request.url);
+    if (u.origin !== self.location.origin || u.pathname.includes('/p6/')) return;
   } catch (_) {}
   event.respondWith(
     fetch(event.request)

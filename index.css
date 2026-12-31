@@ -4153,19 +4153,36 @@ body.runner-active .canvas-frame {
   }
   /* Keep 1-column long-option questions within 390x660 single screen when chapter banner is visible */
   #quiz-screen:not(.has-passage) #options-grid.options-long {
-    gap: 4px;
+    gap: 3px;
   }
   #quiz-screen:not(.has-passage) #options-grid.options-long .option-btn {
     min-height: 40px;
-    padding: 4px 10px;
-    font-size: 0.96rem;
-    line-height: 1.22;
+    padding: 3px 10px;
+    font-size: 0.93rem;
+    line-height: 1.18;
   }
-  #quiz-screen:not(.has-passage):has(#options-grid.options-long) #question-text {
-    padding: 6px 10px;
-    margin: 2px 0 5px;
-    font-size: 1.04rem;
-    line-height: 1.32;
+  #quiz-screen:not(.has-passage):is(:has(#options-grid.options-long), :has(#order-puzzle-box:not(.hidden))) #question-text {
+    padding: 4px 9px;
+    margin: 1px 0 4px;
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+  #quiz-screen:not(.has-passage):is(:has(#options-grid.options-long), :has(#order-puzzle-box:not(.hidden))) #subject-strip {
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+  }
+  #quiz-screen:not(.has-passage) #order-answer-zone {
+    min-height: 44px;
+    padding: 5px 8px;
+    margin-bottom: 5px;
+  }
+  #quiz-screen:not(.has-passage) #order-pool-zone {
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+  #quiz-screen.help-mode:not(.has-passage):is(:has(#options-grid.options-long), :has(#order-puzzle-box:not(.hidden))) #hint-box {
+    max-height: 82px;
+    padding: 5px 9px;
   }
 }
 
@@ -4230,4 +4247,264 @@ body.runner-active .canvas-frame {
   font-size: 0.76rem;
   font-weight: 800;
   color: #075985;
+}
+
+/* =====================================================================
+   v25 · 01–25 Passwordless Accounts Grid & Google Sheet Cloud Sync UI
+   ===================================================================== */
+
+/* Top header slot badge inside #btn-edit-name */
+.name-edit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 210px;
+}
+.slot-num-badge {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1.15;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+body:not(.exam-theme) .slot-num-badge {
+  background: #d97706;
+}
+.slot-name-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.slot-sync-dot {
+  font-size: 0.74rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.slot-caret {
+  font-size: 0.72rem;
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .app-shell .name-edit-pill {
+    max-width: 146px;
+    padding: 2px 7px;
+    gap: 3px;
+  }
+  .slot-num-badge {
+    font-size: 0.68rem;
+    padding: 1px 5px;
+  }
+}
+
+/* 01–25 Profile Slot Switcher Modal */
+.profile-slot-modal-card {
+  max-width: 560px;
+  padding: 12px 14px;
+}
+.slot-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 12px;
+  padding: 5px 9px;
+  margin-bottom: 7px;
+}
+.slot-cloud-status {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #0369a1;
+  line-height: 1.25;
+}
+.slot-current-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  margin-bottom: 7px;
+}
+.slot-current-badge {
+  background: #e0f2fe;
+  border: 1.5px solid #38bdf8;
+  color: #0c4a6e;
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 5px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.slot-name-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 9px;
+  font-size: 0.85rem;
+}
+.legacy-import-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #fef9c3;
+  border: 1.5px solid #facc15;
+  border-radius: 11px;
+  padding: 5px 9px;
+  margin-bottom: 7px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #854d0e;
+}
+.slot-grid-tip {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* 5x5 2.5D Account Tiles Grid */
+.profile-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.slot-tile {
+  appearance: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 2px solid #cbd5e1;
+  border-radius: 13px;
+  padding: 5px 4px;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow: 0 3.5px 0 #94a3b8, inset 0 1.5px 0 #ffffff;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.12s ease;
+}
+.slot-tile.has-data {
+  background: linear-gradient(180deg, #ffffff 0%, #ecfeff 100%);
+  border-color: #38bdf8;
+  box-shadow: 0 3.5px 0 #0284c7, inset 0 1.5px 0 #ffffff;
+}
+.slot-tile.active {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  border-color: #075985;
+  color: #ffffff;
+  box-shadow: 0 3.5px 0 #0c4a6e, 0 0 0 2.5px #fde047, inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+}
+.slot-tile:active {
+  transform: translateY(2.5px);
+  box-shadow: 0 1px 0 #64748b;
+}
+.slot-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+.slot-tile-num {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+.slot-tile.active .slot-tile-num {
+  color: #ffffff;
+}
+.slot-tile-ico {
+  font-size: 0.74rem;
+}
+.slot-tile-name {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #334155;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.slot-tile.active .slot-tile-name {
+  color: #fef08a;
+}
+.slot-tile-meta {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #64748b;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.slot-tile.has-data .slot-tile-meta {
+  color: #0369a1;
+}
+.slot-tile.active .slot-tile-meta {
+  color: #e0f2fe;
+}
+
+@media (max-width: 640px) {
+  .profile-slot-modal-card {
+    padding: 10px 10px;
+  }
+  .profile-slots-grid {
+    gap: 5px;
+  }
+  .slot-tile {
+    min-height: 54px;
+    padding: 4px 2px;
+    border-radius: 11px;
+  }
+  .slot-tile-num {
+    font-size: 0.8rem;
+  }
+  .slot-tile-name {
+    font-size: 0.68rem;
+  }
+  .slot-tile-meta {
+    font-size: 0.61rem;
+  }
+  .slot-current-tools {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .slot-name-field {
+    flex: 1 1 150px;
+    min-width: 130px;
+  }
+}
+
+/* Parent Zone Cloud Sync Setup Box */
+.cloud-setup-desc {
+  margin: 4px 0 8px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.cloud-url-row,
+.cloud-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.cloud-setup-status {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #475569;
+}
+.cloud-setup-status.cloud-on {
+  color: #15803d;
 }

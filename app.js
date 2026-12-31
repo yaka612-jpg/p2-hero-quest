@@ -9,6 +9,22 @@
  */
 (function () {
   const SAVE_KEY = 'hk_p2_hero_save_v1';
+  const SLOT_COUNT = 25;
+  const ACTIVE_SLOT_KEY = 'hk_p2_active_slot_v1';
+  const SLOT_KEY_PREFIX = 'hk_p2_hero_save_v1_slot_';
+  const LEGACY_IMPORTED_KEY = 'hk_p2_legacy_imported_v1';
+  const CLOUD_URL_KEY = 'hk_p2_cloud_sync_url_v1';
+  const DEFAULT_CLOUD_SYNC_URL = '';
+
+  function normalizeSlotCode(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const n = parseInt(digits, 10);
+    if (!Number.isFinite(n) || n < 1 || n > SLOT_COUNT) return '';
+    return n < 10 ? `0${n}` : String(n);
+  }
+  const ALL_SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => normalizeSlotCode(i + 1));
+
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const SUBJECT_LABELS = {
@@ -319,7 +335,7 @@
   function defaultState() {
     const today = getTodayKey();
     return {
-      playerName: readSharedPlayerName(),
+      playerName: '',
       level: 1,
       exp: 0,
       coins: 0,
@@ -379,7 +395,9 @@
         bossesDefeated: 0,
         claimed: []
       },
-      customQuestions: []
+      customQuestions: [],
+      updatedAt: 0,
+      resetEpoch: 0
     };
   }
 
@@ -402,9 +420,11 @@
   }
 
   function migrateState(st) {
-    if (typeof st.playerName !== 'string' || !st.playerName.trim()) {
-      st.playerName = readSharedPlayerName();
+    if (typeof st.playerName !== 'string') {
+      st.playerName = '';
     }
+    if (typeof st.updatedAt !== 'number' || !Number.isFinite(st.updatedAt)) st.updatedAt = 0;
+    if (typeof st.resetEpoch !== 'number' || !Number.isFinite(st.resetEpoch)) st.resetEpoch = 0;
     if (typeof st.wrongStreak !== 'number') st.wrongStreak = 0;
     if (typeof st.sortieCharge !== 'number') st.sortieCharge = 0;
     st.sortieCharge = Math.max(0, Math.min(3, st.sortieCharge));
@@ -461,9 +481,135 @@
     return st;
   }
 
-  function loadState() {
+  function isStateUntouched(st) {
+    if (!st || typeof st !== 'object') return true;
+    const customNamed = Boolean(st.playerName && st.playerName.trim() && !/^\d{2}號勇者$/.test(st.playerName.trim()));
+    return (
+      !customNamed &&
+      Number(st.totalAnsweredRight || 0) === 0 &&
+      Number(st.bestMeters || 0) === 0 &&
+      (!Array.isArray(st.masteredIds) || st.masteredIds.length === 0) &&
+      Number(st.level || 1) <= 1 &&
+      Number(st.exp || 0) === 0
+    );
+  }
+
+  function mergeProfileStates(localSt, remoteSt) {
+    if (!remoteSt || typeof remoteSt !== 'object') return localSt;
+    if (!localSt || typeof localSt !== 'object') return Object.assign(defaultState(), remoteSt);
+
+    const rLoc = Number(localSt.resetEpoch || 0);
+    const rRem = Number(remoteSt.resetEpoch || 0);
+    if (rRem > rLoc) return migrateState(Object.assign(defaultState(), remoteSt));
+    if (rLoc > rRem) return localSt;
+
+    const locEmpty = isStateUntouched(localSt);
+    const remEmpty = isStateUntouched(remoteSt);
+    if (locEmpty && !remEmpty) return migrateState(Object.assign(defaultState(), remoteSt));
+    if (remEmpty && !locEmpty) return localSt;
+
+    const tLoc = Number(localSt.updatedAt || 0);
+    const tRem = Number(remoteSt.updatedAt || 0);
+    const base = tRem >= tLoc ? remoteSt : localSt;
+    const other = base === remoteSt ? localSt : remoteSt;
+    const merged = Object.assign(defaultState(), JSON.parse(JSON.stringify(base)));
+
+    const lvA = Number(base.level || 1);
+    const lvB = Number(other.level || 1);
+    if (lvB > lvA || (lvB === lvA && Number(other.exp || 0) > Number(base.exp || 0))) {
+      merged.level = lvB;
+      merged.exp = Number(other.exp || 0);
+    }
+    merged.bestMeters = Math.max(Number(base.bestMeters || 0), Number(other.bestMeters || 0));
+    merged.maxQuizStreak = Math.max(Number(base.maxQuizStreak || 0), Number(other.maxQuizStreak || 0));
+    merged.totalAnsweredRight = Math.max(Number(base.totalAnsweredRight || 0), Number(other.totalAnsweredRight || 0));
+    merged.selectedStartChapter = Math.max(Number(base.selectedStartChapter || 1), Number(other.selectedStartChapter || 1));
+
+    const uniq = (a, b) => Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).filter(Boolean)));
+    merged.masteredIds = uniq(base.masteredIds, other.masteredIds);
+    merged.ownedRoles = uniq(base.ownedRoles, other.ownedRoles);
+    merged.ownedPets = uniq(base.ownedPets, other.ownedPets);
+    merged.chaptersClaimed = uniq(base.chaptersClaimed, other.chaptersClaimed);
+    merged.achievementsClaimed = uniq(base.achievementsClaimed, other.achievementsClaimed);
+    merged.bestiaryClaimed = uniq(base.bestiaryClaimed, other.bestiaryClaimed);
+    merged.bossQuizCleared = Object.assign({}, other.bossQuizCleared || {}, base.bossQuizCleared || {});
+
+    if (other.statsBySubject && typeof other.statsBySubject === 'object') {
+      merged.statsBySubject = merged.statsBySubject || {};
+      ['chinese', 'english', 'math', 'gs', 'humanities', 'science'].forEach((k) => {
+        const sA = merged.statsBySubject[k] || { right: 0, total: 0 };
+        const sB = other.statsBySubject[k] || { right: 0, total: 0 };
+        if (Number(sB.total || 0) > Number(sA.total || 0)) {
+          merged.statsBySubject[k] = {
+            right: Math.max(Number(sA.right || 0), Number(sB.right || 0)),
+            total: Number(sB.total || 0)
+          };
+        }
+      });
+    }
+    if ((!merged.playerName || !merged.playerName.trim()) && other.playerName && other.playerName.trim()) {
+      merged.playerName = other.playerName.trim();
+    }
+    migrateState(merged);
+    syncDailyRollover(merged);
+    return merged;
+  }
+
+  function getCloudSyncUrl() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const saved = String(localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+      if (saved && /^https?:\/\//i.test(saved)) return saved;
+    } catch (_) {}
+    return String(DEFAULT_CLOUD_SYNC_URL || '').trim();
+  }
+
+  // Bootstrap ?sync=<GAS_URL> and ?slot=01..25 from URL if provided
+  let urlPickedSlot = '';
+  (function bootstrapUrlParams() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const syncParam = (sp.get('sync') || '').trim();
+      let dirty = false;
+      if (syncParam && (/^https:\/\//i.test(syncParam) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(syncParam))) {
+        localStorage.setItem(CLOUD_URL_KEY, syncParam);
+        sp.delete('sync');
+        dirty = true;
+      }
+      const slotParam = normalizeSlotCode(sp.get('slot') || sp.get('acc') || '');
+      if (slotParam) {
+        urlPickedSlot = slotParam;
+        localStorage.setItem(ACTIVE_SLOT_KEY, slotParam);
+        sp.delete('slot');
+        sp.delete('acc');
+        dirty = true;
+      }
+      if (dirty && window.history && typeof window.history.replaceState === 'function') {
+        const qs = sp.toString();
+        const nextUrl = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
+        window.history.replaceState(null, '', nextUrl);
+      }
+    } catch (_) {}
+  })();
+
+  let storedInitialSlot = '';
+  try {
+    storedInitialSlot = normalizeSlotCode(localStorage.getItem(ACTIVE_SLOT_KEY) || '');
+  } catch (_) {}
+  let hasPickedSlotOnce = Boolean(urlPickedSlot || storedInitialSlot);
+  let activeSlot = urlPickedSlot || storedInitialSlot || '01';
+  let cloudSlotSummaries = {};
+  let cloudSaveTimer = null;
+  let cloudSyncBusy = false;
+  let lastCloudPullAt = 0;
+
+  function loadSlotState(slotCode) {
+    const code = normalizeSlotCode(slotCode) || '01';
+    try {
+      let raw = localStorage.getItem(SLOT_KEY_PREFIX + code);
+      // Fallback to legacy single-save key only before a slot has been chosen (keeps QA seeds & pre-v25 saves intact)
+      if (!raw && !hasPickedSlotOnce && code === '01') {
+        raw = localStorage.getItem(SAVE_KEY);
+      }
       const st = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
       migrateState(st);
       syncDailyRollover(st);
@@ -481,13 +627,22 @@
     }
   }
 
-  function saveState() {
+  let scheduleCloudSaveFn = null;
+
+  function saveState(opts) {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      state.updatedAt = Date.now();
+      localStorage.setItem(SLOT_KEY_PREFIX + activeSlot, JSON.stringify(state));
+      if (!hasPickedSlotOnce && activeSlot === '01') {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      }
     } catch (_) {}
+    if (typeof scheduleCloudSaveFn === 'function' && !(opts && opts.skipCloud)) {
+      scheduleCloudSaveFn(Boolean(opts && opts.immediateCloud));
+    }
   }
 
-  let state = loadState();
+  let state = loadSlotState(activeSlot);
   let activeSubject = 'all';
   let currentQuestion = null;
   let pendingRetryQuestion = null;
@@ -523,7 +678,9 @@
     brandTitleH1: document.getElementById('brand-title-h1'),
     heroAvatarBox: document.getElementById('hero-avatar-box'),
     btnEditName: document.getElementById('btn-edit-name'),
+    playerSlotBadge: document.getElementById('player-slot-badge'),
     playerNameText: document.getElementById('player-name-text'),
+    slotSyncDot: document.getElementById('slot-sync-dot'),
     heroLevelBadge: document.getElementById('hero-level-badge'),
     heroTitleText: document.getElementById('hero-title-text'),
     dailyStreakBadge: document.getElementById('daily-streak-badge'),
@@ -578,6 +735,7 @@
     moreModal: document.getElementById('more-modal'),
     btnCloseMore: document.getElementById('btn-close-more'),
     btnMoreExamMode: document.getElementById('btn-more-exam-mode'),
+    btnMoreSwitchSlot: document.getElementById('btn-more-switch-slot'),
     btnMoreFullscreen: document.getElementById('btn-more-fullscreen'),
     btnMoreRename: document.getElementById('btn-more-rename'),
     showoffModal: document.getElementById('showoff-modal'),
@@ -739,6 +897,11 @@
     vipCodeInput: document.getElementById('vip-code-input'),
     btnActivateVipCode: document.getElementById('btn-activate-vip-code'),
     vipCodeStatus: document.getElementById('vip-code-status'),
+    cloudSyncUrlInput: document.getElementById('cloud-sync-url-input'),
+    btnSaveCloudUrl: document.getElementById('btn-save-cloud-url'),
+    btnCopyClassSyncLink: document.getElementById('btn-copy-class-sync-link'),
+    btnCopyGasCode: document.getElementById('btn-copy-gas-code'),
+    cloudSyncSetupStatus: document.getElementById('cloud-sync-setup-status'),
     parentAccuracyHeading: document.getElementById('parent-accuracy-heading'),
     examCoverageSummary: document.getElementById('exam-coverage-summary'),
     accuracyBars: document.getElementById('accuracy-bars'),
@@ -747,6 +910,18 @@
     customQForm: document.getElementById('custom-q-form'),
     customQList: document.getElementById('custom-q-list'),
     btnResetSave: document.getElementById('btn-reset-save'),
+
+    profileSlotModal: document.getElementById('profile-slot-modal'),
+    btnCloseProfileSlot: document.getElementById('btn-close-profile-slot'),
+    slotCloudStatus: document.getElementById('slot-cloud-status'),
+    btnSlotSyncNow: document.getElementById('btn-slot-sync-now'),
+    slotCurrentBadge: document.getElementById('slot-current-badge'),
+    slotQuickNameInput: document.getElementById('slot-quick-name-input'),
+    btnSlotQuickRename: document.getElementById('btn-slot-quick-rename'),
+    btnSlotOpenShowoff: document.getElementById('btn-slot-open-showoff'),
+    legacyImportBox: document.getElementById('legacy-import-box'),
+    btnImportLegacySave: document.getElementById('btn-import-legacy-save'),
+    profileSlotsGrid: document.getElementById('profile-slots-grid'),
 
     levelupToast: document.getElementById('levelup-toast')
   };
@@ -1033,7 +1208,16 @@
     const charge = Math.min(3, Math.max(0, state.sortieCharge || 0));
     const sortieReady = charge >= 3;
 
-    el.playerNameText.textContent = (state.playerName && state.playerName.trim()) || '小勇者';
+    if (el.playerSlotBadge) {
+      el.playerSlotBadge.textContent = `${activeSlot}號`;
+    }
+    const rawName = (state.playerName && state.playerName.trim()) || '';
+    el.playerNameText.textContent = (!rawName || rawName === `${activeSlot}號勇者`) ? '小勇者' : rawName;
+    if (el.slotSyncDot) {
+      const hasCloud = Boolean(getCloudSyncUrl());
+      el.slotSyncDot.classList.toggle('hidden', !hasCloud);
+      el.slotSyncDot.textContent = cloudSyncBusy ? '⏳' : '☁️';
+    }
     el.heroLevelBadge.textContent = `Lv.${state.level}`;
     el.heroTitleText.textContent = `${role.name} · ${getHeroTitle(state.level)}`;
     el.dailyStreakBadge.textContent = `🔥 ${state.studyStreak || 1}日`;
@@ -3120,6 +3304,17 @@
       el.vipCodeStatus.classList.add('hidden');
     }
 
+    if (el.cloudSyncUrlInput) {
+      el.cloudSyncUrlInput.value = getCloudSyncUrl();
+    }
+    if (el.cloudSyncSetupStatus) {
+      const cUrl = getCloudSyncUrl();
+      el.cloudSyncSetupStatus.textContent = cUrl
+        ? `☁️ 已啟用跨機雲端同步（目前學號：${activeSlot}號 · 自動同步至 Google Sheet）`
+        : '📱 目前狀態：未設定雲端網址（使用本機 01–25 號獨立存檔）';
+      el.cloudSyncSetupStatus.classList.toggle('cloud-on', Boolean(cUrl));
+    }
+
     const examActive = isExamModeActive();
     const keys = getActiveCoreSubjects();
     const mStats = getBankMasteryStats(examActive);
@@ -3655,10 +3850,13 @@
       el.resetModal.classList.add('hidden');
       document.body.classList.remove('runner-active');
       clearRestCooldown();
+      const nextEpoch = Date.now();
       state = defaultState();
+      state.resetEpoch = nextEpoch;
+      state.tutorialSeen = true;
       pendingRetryQuestion = null;
       activeSubject = 'all';
-      saveState();
+      saveState({ immediateCloud: true });
       renderHeader();
       updateSubjectTabUI();
       renderQuestion(pickNextQuestion(), false);
@@ -3666,7 +3864,7 @@
         renderParentDashboard();
       }
       window.GameAudio.playLevelUp();
-      showToast('🗑️ 驗證通過！已重設勇者角色進度為 Lv.1');
+      showToast(`🗑️ 驗證通過！已重設 ${activeSlot} 號進度為 Lv.1`);
     });
   }
 
@@ -3965,17 +4163,17 @@
     if (!el.playerNameInput) return;
     const cleaned = el.playerNameInput.value.trim().slice(0, 12);
     state.playerName = cleaned;
-    writeSharedPlayerName(cleaned);
-    saveState();
+    if (el.slotQuickNameInput) el.slotQuickNameInput.value = cleaned;
+    saveState({ immediateCloud: true });
     renderHeader();
     renderShowoffCanvas();
     window.GameAudio.playCorrect();
-    showToast(`✏️ 已更新名字為「${cleaned || '小勇者'}」！`);
+    showToast(`✏️ 已更新 ${activeSlot} 號名字為「${cleaned || '小勇者'}」！`);
   }
 
   function downloadShowoffPng() {
     renderShowoffCanvas();
-    const safeName = ((state.playerName && state.playerName.trim()) || '小勇者').replace(/[\\/:*?"<>|]/g, '_');
+    const safeName = `${activeSlot}號_${((state.playerName && state.playerName.trim()) || '小勇者')}`.replace(/[\\/:*?"<>|]/g, '_');
     const filename = `小二勇者_${safeName}_成績海報.png`;
     const triggerDownload = (href, revokeLater) => {
       const link = document.createElement('a');
@@ -4100,17 +4298,576 @@
     });
   }
 
+  // ==================== 01–25 Passwordless Profiles & Google Sheet Cloud Sync ====================
+  const ROLE_ICON_BY_ID = {
+    knight: '🗡️',
+    archer: '🏹',
+    mage: '🪄',
+    mecha: '🤖',
+    ninja: '🥷',
+    panda: '🐼'
+  };
+
+  function buildCloudMetaForState(stSnapshot) {
+    const mSet = new Set((stSnapshot && stSnapshot.masteredIds) || []);
+    const examPackQs = (window.P2_EXAM_PACK && window.P2_EXAM_PACK.questions) || [];
+    const examBySubj = { chinese: 0, english: 0, math: 0, humanities: 0, science: 0 };
+    let examDone = 0;
+    examPackQs.forEach((q) => {
+      if (q && q.id && mSet.has(q.id)) {
+        examDone += 1;
+        if (examBySubj[q.subject] !== undefined) examBySubj[q.subject] += 1;
+      }
+    });
+    const frontier = getFrontierChapter();
+    return {
+      examDone,
+      examTotal: examPackQs.length || 159,
+      examBySubj,
+      frontierChapter: frontier ? frontier.id : 1
+    };
+  }
+
+  function summarizeLocalSlot(code) {
+    let st = null;
+    if (code === activeSlot) {
+      st = state;
+    } else {
+      try {
+        const raw = localStorage.getItem(SLOT_KEY_PREFIX + code);
+        if (raw) st = JSON.parse(raw);
+      } catch (_) {
+        st = null;
+      }
+    }
+    if (!st) return null;
+    const mIds = Array.isArray(st.masteredIds) ? st.masteredIds : [];
+    const exDone = mIds.filter((id) => String(id).startsWith('ex-')).length;
+    const hasData = !isStateUntouched(st);
+    return {
+      slot: code,
+      playerName: (st.playerName && st.playerName.trim()) || '',
+      level: Number(st.level || 1),
+      selectedRole: st.selectedRole || 'knight',
+      examMastered: exDone,
+      totalAnsweredRight: Number(st.totalAnsweredRight || 0),
+      bestMeters: Number(st.bestMeters || 0),
+      updatedAt: Number(st.updatedAt || 0),
+      hasData
+    };
+  }
+
+  function getCombinedSlotSummary(code) {
+    const loc = summarizeLocalSlot(code);
+    const rem = cloudSlotSummaries && cloudSlotSummaries[code];
+    if (!loc && !rem) {
+      return {
+        slot: code,
+        playerName: '',
+        level: 1,
+        selectedRole: 'knight',
+        examMastered: 0,
+        totalAnsweredRight: 0,
+        bestMeters: 0,
+        hasData: false
+      };
+    }
+    if (loc && !rem) return loc;
+    if (rem && !loc) {
+      const rName = (rem.playerName && rem.playerName !== `${code}號勇者`) ? rem.playerName : '';
+      return Object.assign({}, rem, { playerName: rName });
+    }
+    const rName = (rem.playerName && rem.playerName !== `${code}號勇者`) ? rem.playerName : '';
+    const pickRem = Number(rem.updatedAt || 0) >= Number(loc.updatedAt || 0) && rem.hasData;
+    return {
+      slot: code,
+      playerName: (pickRem ? (rName || loc.playerName) : (loc.playerName || rName)) || '',
+      level: Math.max(Number(loc.level || 1), Number(rem.level || 1)),
+      selectedRole: (pickRem ? rem.selectedRole : loc.selectedRole) || 'knight',
+      examMastered: Math.max(Number(loc.examMastered || 0), Number(rem.examMastered || 0)),
+      totalAnsweredRight: Math.max(Number(loc.totalAnsweredRight || 0), Number(rem.totalAnsweredRight || 0)),
+      bestMeters: Math.max(Number(loc.bestMeters || 0), Number(rem.bestMeters || 0)),
+      hasData: Boolean(loc.hasData || rem.hasData)
+    };
+  }
+
+  function updateSlotModalStatusText(customMsg) {
+    const cUrl = getCloudSyncUrl();
+    if (el.btnSlotSyncNow) {
+      el.btnSlotSyncNow.classList.toggle('hidden', !cUrl);
+      el.btnSlotSyncNow.disabled = cloudSyncBusy;
+    }
+    if (el.slotCloudStatus) {
+      if (customMsg) {
+        el.slotCloudStatus.textContent = customMsg;
+      } else if (cUrl) {
+        el.slotCloudStatus.textContent = cloudSyncBusy
+          ? `⏳ 同步緊 ${activeSlot} 號雲端成績表…`
+          : '☁️ Google Sheet 雲端已連線（跨機免密碼自動同步）';
+      } else {
+        el.slotCloudStatus.textContent = '📱 本機 01–25 號存檔（家長專區貼上 Google Sheet 網址即可跨機同步）';
+      }
+    }
+  }
+
+  function hasUnimportedLegacySave() {
+    try {
+      if (localStorage.getItem(LEGACY_IMPORTED_KEY) === '1') return false;
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const legacy = JSON.parse(raw);
+      return Boolean(legacy && !isStateUntouched(legacy));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function renderProfileSlotsGrid() {
+    if (!el.profileSlotsGrid) return;
+    if (el.slotCurrentBadge) {
+      el.slotCurrentBadge.textContent = `目前：${activeSlot}號`;
+    }
+    if (el.slotQuickNameInput && document.activeElement !== el.slotQuickNameInput) {
+      const curName = (state.playerName && state.playerName.trim()) || '';
+      el.slotQuickNameInput.value = curName === `${activeSlot}號勇者` ? '' : curName;
+    }
+    if (el.legacyImportBox) {
+      el.legacyImportBox.classList.toggle('hidden', !hasUnimportedLegacySave());
+    }
+    updateSlotModalStatusText();
+
+    el.profileSlotsGrid.innerHTML = ALL_SLOTS.map((code) => {
+      const info = getCombinedSlotSummary(code);
+      const isCurrent = hasPickedSlotOnce && code === activeSlot;
+      const roleIco = ROLE_ICON_BY_ID[info.selectedRole] || '🗡️';
+      const dispName = info.playerName || (info.hasData ? '小勇者' : '未改名');
+      const metaTxt = info.hasData
+        ? `Lv.${info.level}${info.examMastered > 0 ? `·溫${info.examMastered}` : ''}`
+        : '直接載入';
+      return `
+        <button type="button" class="slot-tile${isCurrent ? ' active' : ''}${info.hasData ? ' has-data' : ''}" data-pick-slot="${code}" aria-pressed="${isCurrent ? 'true' : 'false'}">
+          <span class="slot-tile-top"><strong class="slot-tile-num">${code}號</strong><span class="slot-tile-ico">${info.hasData ? roleIco : '➕'}</span></span>
+          <span class="slot-tile-name">${escapeHtml(dispName)}</span>
+          <span class="slot-tile-meta">${escapeHtml(metaTxt)}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  async function pushSlotToCloud(slotCode, stSnapshot, useKeepalive = false) {
+    const url = getCloudSyncUrl();
+    const code = normalizeSlotCode(slotCode);
+    if (!url || !code || !stSnapshot) return null;
+    try {
+      cloudSyncBusy = true;
+      renderHeader();
+      updateSlotModalStatusText();
+      const payload = {
+        action: 'save',
+        slot: code,
+        state: stSnapshot,
+        meta: buildCloudMetaForState(stSnapshot)
+      };
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
+        keepalive: Boolean(useKeepalive)
+      });
+      const data = await res.json();
+      if (data && data.ok && data.state) {
+        if (code === activeSlot) {
+          state = mergeProfileStates(state, data.state);
+          try {
+            localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(state));
+          } catch (_) {}
+        }
+        const mIds = Array.isArray(data.state.masteredIds) ? data.state.masteredIds : [];
+        cloudSlotSummaries[code] = {
+          slot: code,
+          playerName: data.state.playerName || '',
+          level: Number(data.state.level || 1),
+          selectedRole: data.state.selectedRole || 'knight',
+          examMastered: mIds.filter((id) => String(id).startsWith('ex-')).length,
+          totalAnsweredRight: Number(data.state.totalAnsweredRight || 0),
+          bestMeters: Number(data.state.bestMeters || 0),
+          updatedAt: Number(data.updatedAt || Date.now()),
+          hasData: !isStateUntouched(data.state)
+        };
+      }
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      cloudSyncBusy = false;
+      renderHeader();
+      if (el.profileSlotModal && !el.profileSlotModal.classList.contains('hidden')) {
+        renderProfileSlotsGrid();
+      }
+    }
+  }
+
+  scheduleCloudSaveFn = function (immediate) {
+    if (!getCloudSyncUrl() || !hasPickedSlotOnce) return;
+    if (cloudSaveTimer) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+    }
+    if (immediate) {
+      pushSlotToCloud(activeSlot, state);
+      return;
+    }
+    const targetSlot = activeSlot;
+    cloudSaveTimer = setTimeout(() => {
+      cloudSaveTimer = null;
+      if (targetSlot === activeSlot) {
+        pushSlotToCloud(activeSlot, state);
+      }
+    }, 1100);
+  };
+
+  async function pullSlotFromCloud(slotCode, includeList = false) {
+    const url = getCloudSyncUrl();
+    const code = normalizeSlotCode(slotCode);
+    if (!url || !code) return null;
+    try {
+      cloudSyncBusy = true;
+      lastCloudPullAt = Date.now();
+      renderHeader();
+      updateSlotModalStatusText();
+      const sep = url.includes('?') ? '&' : '?';
+      const reqUrl = `${url}${sep}action=load&slot=${encodeURIComponent(code)}${includeList ? '&includeList=1' : ''}&_t=${Date.now()}`;
+      const res = await fetch(reqUrl, { method: 'GET', redirect: 'follow' });
+      const data = await res.json();
+      if (!data || !data.ok) return data;
+      if (data.slots && typeof data.slots === 'object') {
+        cloudSlotSummaries = data.slots;
+      }
+      const localSnap = code === activeSlot ? state : loadSlotState(code);
+      if (data.state && typeof data.state === 'object') {
+        const merged = mergeProfileStates(localSnap, data.state);
+        try {
+          localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(merged));
+        } catch (_) {}
+        if (code === activeSlot) {
+          const prevLevel = state.level;
+          const prevMastered = (state.masteredIds || []).length;
+          state = merged;
+          renderHeader();
+          updateSubjectTabUI();
+          if (
+            !quizLocked &&
+            !document.body.classList.contains('runner-active') &&
+            (state.level !== prevLevel || (state.masteredIds || []).length !== prevMastered)
+          ) {
+            if (hasActiveMakeup()) {
+              renderQuestion(state.pendingMakeupQuestion, true);
+              if (isResting()) startRestCooldown();
+            }
+          }
+          if (el.parentDashboard && !el.parentDashboard.classList.contains('hidden')) {
+            renderParentDashboard();
+          }
+        }
+      } else if (!isStateUntouched(localSnap)) {
+        // Cloud slot is blank while this device already has progress for this slot -> upload it!
+        await pushSlotToCloud(code, localSnap);
+      }
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      cloudSyncBusy = false;
+      renderHeader();
+      if (el.profileSlotModal && !el.profileSlotModal.classList.contains('hidden')) {
+        renderProfileSlotsGrid();
+      }
+    }
+  }
+
+  async function fetchCloudSlotList() {
+    const url = getCloudSyncUrl();
+    if (!url) return null;
+    try {
+      cloudSyncBusy = true;
+      updateSlotModalStatusText();
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=list&_t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+      const data = await res.json();
+      if (data && data.ok && data.slots) {
+        cloudSlotSummaries = data.slots;
+      }
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      cloudSyncBusy = false;
+      renderHeader();
+      if (el.profileSlotModal && !el.profileSlotModal.classList.contains('hidden')) {
+        renderProfileSlotsGrid();
+      }
+    }
+  }
+
+  function openProfileSlotModal(isFirstPick = false) {
+    if (el.moreModal) el.moreModal.classList.add('hidden');
+    if (el.btnCloseProfileSlot) {
+      el.btnCloseProfileSlot.textContent = isFirstPick && !hasPickedSlotOnce ? '先用 01號' : '關閉';
+    }
+    renderProfileSlotsGrid();
+    if (el.profileSlotModal) {
+      el.profileSlotModal.classList.remove('hidden');
+    }
+    if (getCloudSyncUrl()) {
+      fetchCloudSlotList();
+    }
+  }
+
+  function selectProfileSlot(rawCode, opts = {}) {
+    const code = normalizeSlotCode(rawCode);
+    if (!code) return;
+
+    // Flush outgoing slot if it had a pending save
+    if (cloudSaveTimer && hasPickedSlotOnce) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+      pushSlotToCloud(activeSlot, JSON.parse(JSON.stringify(state)), true);
+    }
+
+    // Exit runner or active quiz modals cleanly before switching account
+    if (document.body.classList.contains('runner-active')) {
+      runner.stop();
+      closeChestQuizModal();
+      document.body.classList.remove('runner-active');
+      el.runnerScreen.classList.add('hidden');
+      el.quizScreen.classList.remove('hidden');
+      el.chapterBanner.classList.remove('hidden');
+    }
+    if (bqState.active) {
+      clearBossQuizTimer();
+      bqState.active = false;
+      if (el.bossQuizModal) el.bossQuizModal.classList.add('hidden');
+    }
+    closePassageModal();
+    clearRestCooldown();
+
+    hasPickedSlotOnce = true;
+    activeSlot = code;
+    try {
+      localStorage.setItem(ACTIVE_SLOT_KEY, code);
+    } catch (_) {}
+
+    state = loadSlotState(code);
+    state.tutorialSeen = true;
+    recentQuestionIds = [];
+    pendingRetryQuestion = null;
+    isRetryMode = false;
+    quizLocked = false;
+    activeSubject = 'all';
+    saveState({ skipCloud: true });
+
+    renderHeader();
+    updateSubjectTabUI();
+    if (hasActiveMakeup()) {
+      renderQuestion(state.pendingMakeupQuestion, true);
+      if (isResting()) startRestCooldown();
+    } else {
+      if (isResting()) {
+        state.restUntil = 0;
+        saveState({ skipCloud: true });
+      }
+      renderQuestion(pickNextQuestion(), false);
+    }
+
+    if (el.profileSlotModal && !opts.keepModalOpen) {
+      el.profileSlotModal.classList.add('hidden');
+    } else {
+      renderProfileSlotsGrid();
+    }
+
+    const disp = (state.playerName && state.playerName.trim()) || '小勇者';
+    if (!opts.silent) {
+      window.GameAudio.playCorrect();
+      showToast(`🎒 已載入 ${code} 號（${disp} · Lv.${state.level}）！`);
+    }
+
+    if (getCloudSyncUrl()) {
+      pullSlotFromCloud(code, true);
+    }
+  }
+
+  if (el.profileSlotsGrid) {
+    el.profileSlotsGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pick-slot]');
+      if (!btn) return;
+      selectProfileSlot(btn.dataset.pickSlot);
+    });
+  }
+  if (el.btnCloseProfileSlot) {
+    el.btnCloseProfileSlot.addEventListener('click', () => {
+      if (!hasPickedSlotOnce) {
+        selectProfileSlot('01');
+        return;
+      }
+      el.profileSlotModal.classList.add('hidden');
+    });
+  }
+  if (el.btnSlotQuickRename) {
+    el.btnSlotQuickRename.addEventListener('click', () => {
+      if (!el.slotQuickNameInput) return;
+      if (!hasPickedSlotOnce) {
+        hasPickedSlotOnce = true;
+        try { localStorage.setItem(ACTIVE_SLOT_KEY, activeSlot); } catch (_) {}
+      }
+      const cleaned = el.slotQuickNameInput.value.trim().slice(0, 12);
+      state.playerName = cleaned;
+      if (el.playerNameInput) el.playerNameInput.value = cleaned;
+      saveState({ immediateCloud: true });
+      renderHeader();
+      renderProfileSlotsGrid();
+      window.GameAudio.playCorrect();
+      showToast(`✏️ 已更新 ${activeSlot} 號名字為「${cleaned || '小勇者'}」！`);
+    });
+  }
+  if (el.slotQuickNameInput) {
+    el.slotQuickNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (el.btnSlotQuickRename) el.btnSlotQuickRename.click();
+      }
+    });
+  }
+  if (el.btnSlotOpenShowoff) {
+    el.btnSlotOpenShowoff.addEventListener('click', () => {
+      if (el.profileSlotModal) el.profileSlotModal.classList.add('hidden');
+      openShowoffModal(false);
+    });
+  }
+  if (el.btnSlotSyncNow) {
+    el.btnSlotSyncNow.addEventListener('click', async () => {
+      const res = await pullSlotFromCloud(activeSlot, true);
+      if (res && res.ok) {
+        showToast(`☁️ ${activeSlot} 號雲端紀錄已同步到最新！`);
+      } else {
+        showToast('⚠️ 雲端同步失敗，請檢查網絡或家長專區內嘅 Google Sheet 網址。');
+      }
+    });
+  }
+  if (el.btnImportLegacySave) {
+    el.btnImportLegacySave.addEventListener('click', () => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const legacy = migrateState(Object.assign(defaultState(), JSON.parse(raw)));
+        state = mergeProfileStates(state, legacy);
+        hasPickedSlotOnce = true;
+        localStorage.setItem(ACTIVE_SLOT_KEY, activeSlot);
+        localStorage.setItem(LEGACY_IMPORTED_KEY, '1');
+        saveState({ immediateCloud: true });
+        renderHeader();
+        updateSubjectTabUI();
+        renderQuestion(pickNextQuestion(), false);
+        renderProfileSlotsGrid();
+        window.GameAudio.playLevelUp();
+        showToast(`📥 已將舊版進度存入 ${activeSlot} 號（Lv.${state.level}）！`);
+      } catch (_) {}
+    });
+  }
+
+  // Parent Zone Google Sheet Cloud Sync controls
+  if (el.btnSaveCloudUrl) {
+    el.btnSaveCloudUrl.addEventListener('click', async () => {
+      const raw = (el.cloudSyncUrlInput ? el.cloudSyncUrlInput.value : '').trim();
+      if (!raw) {
+        try { localStorage.removeItem(CLOUD_URL_KEY); } catch (_) {}
+        renderHeader();
+        renderParentDashboard();
+        showToast('📱 已切換回本機存檔模式。');
+        return;
+      }
+      if (!/^https?:\/\//i.test(raw)) {
+        if (el.cloudSyncSetupStatus) {
+          el.cloudSyncSetupStatus.textContent = '❌ 網址格式唔正確，請貼上以 https://script.google.com/macros/s/.../exec 開頭嘅網址！';
+        }
+        return;
+      }
+      try { localStorage.setItem(CLOUD_URL_KEY, raw); } catch (_) {}
+      if (el.cloudSyncSetupStatus) {
+        el.cloudSyncSetupStatus.textContent = '⏳ 正在連線至 Google Sheet 成績表…';
+      }
+      const res = await pullSlotFromCloud(activeSlot, true);
+      renderParentDashboard();
+      if (res && res.ok) {
+        window.GameAudio.playLevelUp();
+        if (el.cloudSyncSetupStatus) {
+          el.cloudSyncSetupStatus.textContent = `✅ 連線成功！已同步 ${activeSlot} 號並載入全班 01–25 號成績表！`;
+        }
+        showToast('☁️ Google Sheet 雲端成績表連線成功！');
+      } else if (el.cloudSyncSetupStatus) {
+        el.cloudSyncSetupStatus.textContent = '⚠️ 網址已儲存，但暫時未能讀取回應（請確認部署權限已設為「所有人 Anyone」）。';
+      }
+    });
+  }
+  if (el.btnCopyClassSyncLink) {
+    el.btnCopyClassSyncLink.addEventListener('click', async () => {
+      const cUrl = (el.cloudSyncUrlInput && el.cloudSyncUrlInput.value.trim()) || getCloudSyncUrl();
+      if (!cUrl || !/^https?:\/\//i.test(cUrl)) {
+        showToast('💡 請先貼上並儲存 Google Sheet 網頁應用程式網址！');
+        return;
+      }
+      try { localStorage.setItem(CLOUD_URL_KEY, cUrl); } catch (_) {}
+      const shareLink = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(cUrl)}`;
+      try {
+        await navigator.clipboard.writeText(shareLink);
+        showToast('📲 已複製全班雲端同步連結！發畀 25 位同學一開即自動連上同一份成績表！');
+      } catch (_) {
+        window.prompt('請複製以下全班雲端同步遊戲連結：', shareLink);
+      }
+    });
+  }
+  if (el.btnCopyGasCode) {
+    el.btnCopyGasCode.addEventListener('click', async () => {
+      try {
+        const res = await fetch('./cloud_sync/google_sheet_sync.gs');
+        const txt = await res.text();
+        await navigator.clipboard.writeText(txt);
+        showToast('📋 已複製 Google Sheet 程式碼！去 Google Sheet → 擴充功能 → Apps Script 貼上即可！');
+      } catch (_) {
+        showToast('⚠️ 無法自動複製，請打開 cloud_sync/google_sheet_sync.gs 複製程式碼。');
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && hasPickedSlotOnce && getCloudSyncUrl()) {
+      if (Date.now() - lastCloudPullAt > 15000) {
+        pullSlotFromCloud(activeSlot, false);
+      }
+    }
+  });
+  window.addEventListener('beforeunload', () => {
+    if (cloudSaveTimer && hasPickedSlotOnce && getCloudSyncUrl()) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+      pushSlotToCloud(activeSlot, state, true);
+    }
+  });
+
   if (el.btnOpenMore) {
     el.btnOpenMore.addEventListener('click', () => el.moreModal.classList.remove('hidden'));
   }
   if (el.btnCloseMore) {
     el.btnCloseMore.addEventListener('click', () => el.moreModal.classList.add('hidden'));
   }
+  if (el.btnMoreSwitchSlot) {
+    el.btnMoreSwitchSlot.addEventListener('click', () => openProfileSlotModal(false));
+  }
   if (el.btnMoreRename) {
     el.btnMoreRename.addEventListener('click', () => openShowoffModal(true));
   }
   if (el.btnEditName) {
-    el.btnEditName.addEventListener('click', () => openShowoffModal(true));
+    el.btnEditName.addEventListener('click', () => openProfileSlotModal(false));
   }
   if (el.btnOpenShowoff) {
     el.btnOpenShowoff.addEventListener('click', () => openShowoffModal(false));
@@ -4167,13 +4924,22 @@
   } else {
     if (isResting()) {
       state.restUntil = 0;
-      saveState();
+      saveState({ skipCloud: true });
     }
     renderQuestion(pickNextQuestion(), false);
   }
-  if (!state.tutorialSeen && window.P2Tutorial) {
-    state.tutorialSeen = true;
-    saveState();
-    window.P2Tutorial.open();
+
+  if (!hasPickedSlotOnce) {
+    // First open on this browser: pop up 01–25 passwordless account selector immediately!
+    openProfileSlotModal(true);
+  } else {
+    if (!state.tutorialSeen && window.P2Tutorial) {
+      state.tutorialSeen = true;
+      saveState({ skipCloud: true });
+      window.P2Tutorial.open();
+    }
+    if (getCloudSyncUrl()) {
+      pullSlotFromCloud(activeSlot, true);
+    }
   }
 })();

@@ -30,8 +30,11 @@
               <span id="vip-status-badge" class="vip-badge hidden">👑 VIP</span>
             </div>
             <div class="hero-rank-row">
-              <button id="btn-edit-name" type="button" class="name-edit-pill" aria-label="更改勇者名字與炫耀卡片">
-                <span id="player-name-text">小勇者</span> ✏️
+              <button id="btn-edit-name" type="button" class="name-edit-pill" aria-label="切換 01 至 25 號學號與改名" title="點擊切換 01–25 號學號或改名">
+                <span id="player-slot-badge" class="slot-num-badge">01號</span>
+                <span id="player-name-text" class="slot-name-txt">小勇者</span>
+                <span id="slot-sync-dot" class="slot-sync-dot hidden" aria-hidden="true">☁️</span>
+                <span class="slot-caret" aria-hidden="true">▾</span>
               </button>
               <span id="hero-level-badge" class="lv-pill">Lv.1</span>
               <span id="hero-title-text" class="hero-title-text">🗡️ 見習小劍士 · 見習勇者</span>
@@ -410,6 +413,20 @@
           <p class="pwa-tip">📲 貼士：用手機／iPad 瀏覽器點選「加入主畫面」，即可變身無網址列全屏學習 App！</p>
         </div>
 
+        <div class="parent-section cloud-setup-section">
+          <h3>☁️ 01–25 號跨機雲端同步（Google Sheet 成績表）</h3>
+          <p class="cloud-setup-desc">貼上已部署嘅 Google Sheet 網頁應用程式網址（<code>.../exec</code>），25 位同學喺唔同手機／iPad 揀 01–25 號都會自動同步進度，同時試算表會即時顯示全班成績！</p>
+          <div class="cloud-url-row">
+            <input id="cloud-sync-url-input" type="url" class="form-field" style="flex:1;min-width:180px;" placeholder="貼上 https://script.google.com/macros/s/.../exec" />
+            <button id="btn-save-cloud-url" type="button" class="btn btn-primary btn-sm">💾 儲存並連線</button>
+          </div>
+          <div class="cloud-actions-row">
+            <button id="btn-copy-class-sync-link" type="button" class="btn btn-green btn-sm">📲 複製全班同步遊戲連結</button>
+            <button id="btn-copy-gas-code" type="button" class="btn btn-sm">📋 複製 Google Sheet 程式碼</button>
+          </div>
+          <p id="cloud-sync-setup-status" class="cloud-setup-status">📱 目前狀態：未設定雲端網址（使用本機 01–25 號獨立存檔）</p>
+        </div>
+
         <div class="parent-section">
           <h3 id="parent-accuracy-heading">📊 答題準確率與題庫溫習完成度</h3>
           <div id="exam-coverage-summary" class="exam-coverage-summary"></div>
@@ -619,6 +636,7 @@
       <div class="more-menu-grid">
         <button id="btn-more-exam-mode" type="button" class="btn btn-amber hidden">📝 1月考試特訓：開</button>
         <a id="link-to-p6" href="p6/" class="btn btn-p6-switch">⚡ 切換至小六呈分版</a>
+        <button id="btn-more-switch-slot" type="button" class="btn btn-primary">🎒 切換學號 (01–25 號)</button>
         <button id="btn-more-fullscreen" type="button" class="btn">⛶ 開啟全螢幕模式</button>
         <button id="btn-open-map" type="button" class="btn">🗺️ 六大世界章節地圖</button>
         <button id="btn-more-rename" type="button" class="btn btn-amber">✏️ 更改勇者名字 / 炫耀海報</button>
@@ -661,7 +679,7 @@
         <h2 id="reset-modal-title">🔄 重設勇者角色進度</h2>
         <button id="btn-close-reset" type="button" class="btn btn-sm">關閉</button>
       </div>
-      <p style="margin:0 0 8px;font-weight:700;color:#7f1d1d;">注意：此操作會重設目前勇者等級、金幣、角色、小拍檔與章節進度為 Lv.1！</p>
+      <p style="margin:0 0 8px;font-weight:700;color:#7f1d1d;">注意：此操作會重設目前學號嘅等級、金幣、角色、小拍檔與章節進度為 Lv.1！</p>
       <p style="margin:0 0 6px;font-weight:700;">為防止小朋友誤觸，請先完成三位數乘三位數驗證題：</p>
       <p id="reset-gate-prompt" style="font-size:1.25rem;font-weight:900;margin:6px 0 10px;color:#0f172a;"></p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -669,6 +687,36 @@
         <button id="btn-confirm-reset" type="button" class="btn btn-reset-danger">🗑️ 確認重設為 Lv.1</button>
       </div>
       <p id="reset-gate-error" class="hidden" style="color:#dc2626;font-weight:800;margin:8px 0 0;"></p>
+    </div>
+  </div>
+
+  <!-- 01-25 Passwordless Student Profile Switcher Modal -->
+  <div id="profile-slot-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-slot-title">
+    <div class="modal-card profile-slot-modal-card">
+      <div class="modal-header">
+        <h2 id="profile-slot-title">🎒 揀選學號載入紀錄（01–25 號）</h2>
+        <button id="btn-close-profile-slot" type="button" class="btn btn-sm">關閉</button>
+      </div>
+
+      <div class="slot-status-bar">
+        <span id="slot-cloud-status" class="slot-cloud-status">📱 本機 01–25 號存檔（免密碼一撳即載入）</span>
+        <button id="btn-slot-sync-now" type="button" class="btn btn-sm hidden">🔄 同步雲端</button>
+      </div>
+
+      <div class="slot-current-tools">
+        <span id="slot-current-badge" class="slot-current-badge">目前：01號</span>
+        <input id="slot-quick-name-input" type="text" class="form-field slot-name-field" maxlength="12" placeholder="改呢號嘅勇者名（可選）" />
+        <button id="btn-slot-quick-rename" type="button" class="btn btn-green btn-sm">💾 改名</button>
+        <button id="btn-slot-open-showoff" type="button" class="btn btn-amber btn-sm">📸 炫耀卡</button>
+      </div>
+
+      <div id="legacy-import-box" class="legacy-import-box hidden">
+        <span>📥 呢部機有舊版單人紀錄，想唔想存入目前揀緊嘅學號？</span>
+        <button id="btn-import-legacy-save" type="button" class="btn btn-green btn-sm">存入此號</button>
+      </div>
+
+      <p class="slot-grid-tip">👇 直接撳你嘅學號（01–25 號），唔使密碼即刻載入進度：</p>
+      <div id="profile-slots-grid" class="profile-slots-grid" role="group" aria-label="01 至 25 號學號選擇"></div>
     </div>
   </div>
 
