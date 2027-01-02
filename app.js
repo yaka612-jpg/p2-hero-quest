@@ -14,7 +14,11 @@
   const SLOT_KEY_PREFIX = 'hk_p2_hero_save_v1_slot_';
   const LEGACY_IMPORTED_KEY = 'hk_p2_legacy_imported_v1';
   const CLOUD_URL_KEY = 'hk_p2_cloud_sync_url_v1';
-  const DEFAULT_CLOUD_SYNC_URL = '';
+  const DEFAULT_CLOUD_SYNC_URL = 'https://json.extendsclass.com/bin/77a5cf6bf1e1';
+
+  function isJsonBinSyncUrl(url) {
+    return /json\.extendsclass\.com\/bin\//i.test(String(url || ''));
+  }
 
   function normalizeSlotCode(raw) {
     const digits = String(raw || '').replace(/\D/g, '');
@@ -518,6 +522,30 @@
     if (!remoteSt || typeof remoteSt !== 'object') return localSt;
     if (!localSt || typeof localSt !== 'object') return Object.assign(defaultState(), remoteSt);
 
+    const preserveLocalTransient = (dst) => {
+      if (localSt && typeof localSt === 'object') {
+        if (localSt.pendingMakeupQuestion && !dst.pendingMakeupQuestion) {
+          dst.pendingMakeupQuestion = localSt.pendingMakeupQuestion;
+        }
+        if (Number(localSt.restUntil || 0) > Number(dst.restUntil || 0)) {
+          dst.restUntil = localSt.restUntil;
+        }
+        if (Number(localSt.sortieCharge || 0) > Number(dst.sortieCharge || 0)) {
+          dst.sortieCharge = localSt.sortieCharge;
+        }
+        if (Array.isArray(localSt.sortieSubjects) && localSt.sortieSubjects.length && (!Array.isArray(dst.sortieSubjects) || !dst.sortieSubjects.length)) {
+          dst.sortieSubjects = localSt.sortieSubjects.slice();
+        }
+        if (Array.isArray(localSt.customQuestions) && localSt.customQuestions.length && (!Array.isArray(dst.customQuestions) || !dst.customQuestions.length)) {
+          dst.customQuestions = localSt.customQuestions.slice();
+        }
+        if (Array.isArray(localSt.dynamicReviewQuestions) && localSt.dynamicReviewQuestions.length && (!Array.isArray(dst.dynamicReviewQuestions) || !dst.dynamicReviewQuestions.length)) {
+          dst.dynamicReviewQuestions = localSt.dynamicReviewQuestions.slice();
+        }
+      }
+      return dst;
+    };
+
     const rLoc = Number(localSt.resetEpoch || 0);
     const rRem = Number(remoteSt.resetEpoch || 0);
     if (rRem > rLoc) return migrateState(Object.assign(defaultState(), remoteSt));
@@ -528,7 +556,7 @@
     const locEmpty = isStateUntouched(localSt, slotCode);
     const remEmpty = isStateUntouched(remoteSt, slotCode);
     if (locEmpty && !remEmpty) {
-      const next = migrateState(Object.assign(defaultState(), remoteSt));
+      const next = migrateState(preserveLocalTransient(Object.assign(defaultState(), remoteSt)));
       next.level = Math.max(Number(next.level || 1), maxLv);
       if (seeded) next.slot25Lv30Seeded = true;
       return next;
@@ -564,6 +592,12 @@
     merged.achievementsClaimed = uniq(base.achievementsClaimed, other.achievementsClaimed);
     merged.bestiaryClaimed = uniq(base.bestiaryClaimed, other.bestiaryClaimed);
     merged.bossQuizCleared = Object.assign({}, other.bossQuizCleared || {}, base.bossQuizCleared || {});
+    if (other.bestiaryKills && typeof other.bestiaryKills === 'object') {
+      merged.bestiaryKills = Object.assign({}, merged.bestiaryKills || {});
+      Object.keys(other.bestiaryKills).forEach((k) => {
+        merged.bestiaryKills[k] = Math.max(Number(merged.bestiaryKills[k] || 0), Number(other.bestiaryKills[k] || 0));
+      });
+    }
 
     if (other.statsBySubject && typeof other.statsBySubject === 'object') {
       merged.statsBySubject = merged.statsBySubject || {};
@@ -581,9 +615,63 @@
     if ((!merged.playerName || !merged.playerName.trim()) && other.playerName && other.playerName.trim()) {
       merged.playerName = other.playerName.trim();
     }
+    if (seeded) merged.slot25Lv30Seeded = true;
+    preserveLocalTransient(merged);
     migrateState(merged);
     syncDailyRollover(merged);
     return merged;
+  }
+
+  function packStateForCloud(st) {
+    if (!st || typeof st !== 'object') return {};
+    return {
+      playerName: String(st.playerName || '').trim().slice(0, 12),
+      level: Number(st.level || 1),
+      exp: Number(st.exp || 0),
+      coins: Number(st.coins || 0),
+      bestMeters: Number(st.bestMeters || 0),
+      streak: Number(st.streak || 0),
+      maxQuizStreak: Number(st.maxQuizStreak || 0),
+      totalAnsweredRight: Number(st.totalAnsweredRight || 0),
+      studyStreak: Number(st.studyStreak || 1),
+      lastStudyDate: String(st.lastStudyDate || ''),
+      selectedRole: String(st.selectedRole || 'knight'),
+      ownedRoles: Array.isArray(st.ownedRoles) ? st.ownedRoles : ['knight'],
+      equippedPet: String(st.equippedPet || ''),
+      ownedPets: Array.isArray(st.ownedPets) ? st.ownedPets : [],
+      petLevels: st.petLevels && typeof st.petLevels === 'object' ? st.petLevels : {},
+      selectedStartChapter: Number(st.selectedStartChapter || 1),
+      chaptersClaimed: Array.isArray(st.chaptersClaimed) ? st.chaptersClaimed : [],
+      bossQuizCleared: st.bossQuizCleared && typeof st.bossQuizCleared === 'object' ? st.bossQuizCleared : {},
+      achievementsClaimed: Array.isArray(st.achievementsClaimed) ? st.achievementsClaimed : [],
+      bestiaryKills: st.bestiaryKills && typeof st.bestiaryKills === 'object' ? st.bestiaryKills : {},
+      bestiaryClaimed: Array.isArray(st.bestiaryClaimed) ? st.bestiaryClaimed : [],
+      statsBySubject: st.statsBySubject && typeof st.statsBySubject === 'object' ? st.statsBySubject : {},
+      masteredIds: Array.isArray(st.masteredIds) ? st.masteredIds : [],
+      wrongIds: Array.isArray(st.wrongIds) ? st.wrongIds.slice(0, 60) : [],
+      examMode: Boolean(st.examMode),
+      difficultyMode: String(st.difficultyMode || 'auto'),
+      vipActive: Boolean(st.vipActive),
+      vipPlanLabel: String(st.vipPlanLabel || ''),
+      vipExpiresAt: st.vipExpiresAt || null,
+      slot25Lv30Seeded: Boolean(st.slot25Lv30Seeded),
+      updatedAt: Number(st.updatedAt || Date.now()),
+      resetEpoch: Number(st.resetEpoch || 0)
+    };
+  }
+
+  function isMergedAheadOfRemote(merged, remote) {
+    if (!remote || typeof remote !== 'object') return true;
+    if (Number(merged.resetEpoch || 0) > Number(remote.resetEpoch || 0)) return true;
+    if (Number(merged.level || 1) > Number(remote.level || 1)) return true;
+    if (Number(merged.level || 1) === Number(remote.level || 1) && Number(merged.exp || 0) > Number(remote.exp || 0)) return true;
+    if (Number(merged.totalAnsweredRight || 0) > Number(remote.totalAnsweredRight || 0)) return true;
+    if (Number(merged.bestMeters || 0) > Number(remote.bestMeters || 0)) return true;
+    if ((Array.isArray(merged.masteredIds) ? merged.masteredIds.length : 0) > (Array.isArray(remote.masteredIds) ? remote.masteredIds.length : 0)) return true;
+    const mName = String(merged.playerName || '').trim();
+    const rName = String(remote.playerName || '').trim();
+    if (mName && mName !== rName && Number(merged.updatedAt || 0) > Number(remote.updatedAt || 0)) return true;
+    return false;
   }
 
   function getCloudSyncUrl() {
@@ -693,7 +781,7 @@
       }
     } catch (_) {}
     if (typeof scheduleCloudSaveFn === 'function' && !(opts && opts.skipCloud)) {
-      scheduleCloudSaveFn(Boolean(opts && opts.immediateCloud));
+      scheduleCloudSaveFn(Boolean(opts && opts.immediateCloud), Boolean(opts && opts.isReset));
     }
   }
 
@@ -3360,13 +3448,18 @@
     }
 
     if (el.cloudSyncUrlInput) {
-      el.cloudSyncUrlInput.value = getCloudSyncUrl();
+      const cUrl = getCloudSyncUrl();
+      el.cloudSyncUrlInput.value = isJsonBinSyncUrl(cUrl) ? '' : cUrl;
     }
     if (el.cloudSyncSetupStatus) {
       const cUrl = getCloudSyncUrl();
-      el.cloudSyncSetupStatus.textContent = cUrl
-        ? `☁️ 已啟用跨機雲端同步（目前學號：${activeSlot}號 · 自動同步至 Google Sheet）`
-        : '📱 目前狀態：未設定雲端網址（使用本機 01–25 號獨立存檔）';
+      if (!cUrl) {
+        el.cloudSyncSetupStatus.textContent = '📱 目前狀態：未設定雲端網址（使用本機 01–25 號獨立存檔）';
+      } else if (isJsonBinSyncUrl(cUrl)) {
+        el.cloudSyncSetupStatus.textContent = `☁️ 內置跨機雲端同步已自動啟用（目前學號：${activeSlot}號 · 所有手機／iPad 免設定自動同步等級與進度！如想改用自家 Google Sheet，可喺上面貼上 /exec 網址）`;
+      } else {
+        el.cloudSyncSetupStatus.textContent = `☁️ 已啟用 Google Sheet 跨機雲端同步（目前學號：${activeSlot}號）`;
+      }
       el.cloudSyncSetupStatus.classList.toggle('cloud-on', Boolean(cUrl));
     }
 
@@ -3911,7 +4004,7 @@
       state.tutorialSeen = true;
       pendingRetryQuestion = null;
       activeSubject = 'all';
-      saveState({ immediateCloud: true });
+      saveState({ immediateCloud: true, isReset: true });
       renderHeader();
       updateSubjectTabUI();
       renderQuestion(pickNextQuestion(), false);
@@ -4473,13 +4566,56 @@
       if (customMsg) {
         el.slotCloudStatus.textContent = customMsg;
       } else if (cUrl) {
-        el.slotCloudStatus.textContent = cloudSyncBusy
-          ? `⏳ 同步緊 ${activeSlot} 號雲端成績表…`
-          : '☁️ Google Sheet 雲端已連線（跨機免密碼自動同步）';
+        if (cloudSyncBusy) {
+          el.slotCloudStatus.textContent = `⏳ 同步緊 ${activeSlot} 號雲端紀錄…`;
+        } else if (isJsonBinSyncUrl(cUrl)) {
+          el.slotCloudStatus.textContent = '☁️ 跨機雲端同步已開啟（所有手機／iPad 自動同步等級）';
+        } else {
+          el.slotCloudStatus.textContent = '☁️ Google Sheet 雲端已連線（跨機免密碼自動同步）';
+        }
       } else {
         el.slotCloudStatus.textContent = '📱 本機 01–25 號存檔（家長專區貼上 Google Sheet 網址即可跨機同步）';
       }
     }
+  }
+
+  function applyCloudSlotsObjectToSummaries(slotsObj) {
+    if (!slotsObj || typeof slotsObj !== 'object') return;
+    const next = {};
+    ALL_SLOTS.forEach((code) => {
+      const st = slotsObj[code];
+      const defaultLv = getSlotPresetLevel(code);
+      if (st && typeof st === 'object') {
+        const mIds = Array.isArray(st.masteredIds) ? st.masteredIds : [];
+        const lvNum = Number(st.resetEpoch || 0) > 0
+          ? Number(st.level || 1)
+          : Math.max(defaultLv, Number(st.level || defaultLv));
+        next[code] = {
+          slot: code,
+          playerName: String(st.playerName || '').trim(),
+          level: lvNum,
+          selectedRole: st.selectedRole || 'knight',
+          examMastered: mIds.filter((id) => String(id).startsWith('ex-')).length,
+          totalAnsweredRight: Number(st.totalAnsweredRight || 0),
+          bestMeters: Number(st.bestMeters || 0),
+          updatedAt: Number(st.updatedAt || 0),
+          hasData: Boolean(!isStateUntouched(st, code) || lvNum > 1)
+        };
+      } else if (defaultLv > 1) {
+        next[code] = {
+          slot: code,
+          playerName: '',
+          level: defaultLv,
+          selectedRole: 'knight',
+          examMastered: 0,
+          totalAnsweredRight: 0,
+          bestMeters: 0,
+          updatedAt: 0,
+          hasData: true
+        };
+      }
+    });
+    cloudSlotSummaries = next;
   }
 
   function hasUnimportedLegacySave() {
@@ -4526,7 +4662,7 @@
     }).join('');
   }
 
-  async function pushSlotToCloud(slotCode, stSnapshot, useKeepalive = false) {
+  async function pushSlotToCloud(slotCode, stSnapshot, useKeepalive = false, isReset = false) {
     const url = getCloudSyncUrl();
     const code = normalizeSlotCode(slotCode);
     if (!url || !code || !stSnapshot) return null;
@@ -4534,6 +4670,63 @@
       cloudSyncBusy = true;
       renderHeader();
       updateSlotModalStatusText();
+
+      if (isJsonBinSyncUrl(url)) {
+        let toSave = stSnapshot;
+        if (!useKeepalive && !isReset) {
+          try {
+            const sep = url.includes('?') ? '&' : '?';
+            const preRes = await fetch(`${url}${sep}_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+            if (preRes.ok) {
+              const preBin = await preRes.json();
+              if (preBin && preBin.slots && typeof preBin.slots === 'object') {
+                applyCloudSlotsObjectToSummaries(preBin.slots);
+                if (preBin.slots[code] && typeof preBin.slots[code] === 'object') {
+                  toSave = mergeProfileStates(stSnapshot, preBin.slots[code], code);
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (isReset && !useKeepalive) {
+          try {
+            await fetch(url, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/merge-patch+json' },
+              body: JSON.stringify({ slots: { [code]: null } })
+            });
+          } catch (_) {}
+        }
+
+        const packed = packStateForCloud(toSave);
+        const res = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/merge-patch+json' },
+          body: JSON.stringify({ slots: { [code]: packed } }),
+          keepalive: Boolean(useKeepalive)
+        });
+        const resp = await res.json();
+        if (resp && resp.status === 0) {
+          try {
+            const parsedBin = typeof resp.data === 'string' ? JSON.parse(resp.data) : resp.data;
+            if (parsedBin && parsedBin.slots) {
+              applyCloudSlotsObjectToSummaries(parsedBin.slots);
+            }
+          } catch (_) {}
+          if (code === activeSlot) {
+            state = mergeProfileStates(state, packed, code);
+            const ser = JSON.stringify(state);
+            inMemorySlotStore[code] = ser;
+            try {
+              localStorage.setItem(SLOT_KEY_PREFIX + code, ser);
+            } catch (_) {}
+          }
+          return { ok: true, slot: code, state: packed };
+        }
+        return null;
+      }
+
       const payload = {
         action: 'save',
         slot: code,
@@ -4551,8 +4744,10 @@
       if (data && data.ok && data.state) {
         if (code === activeSlot) {
           state = mergeProfileStates(state, data.state, code);
+          const ser = JSON.stringify(state);
+          inMemorySlotStore[code] = ser;
           try {
-            localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(state));
+            localStorage.setItem(SLOT_KEY_PREFIX + code, ser);
           } catch (_) {}
         }
         const mIds = Array.isArray(data.state.masteredIds) ? data.state.masteredIds : [];
@@ -4580,14 +4775,14 @@
     }
   }
 
-  scheduleCloudSaveFn = function (immediate) {
+  scheduleCloudSaveFn = function (immediate, isReset) {
     if (!getCloudSyncUrl() || !hasPickedSlotOnce) return;
     if (cloudSaveTimer) {
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = null;
     }
-    if (immediate) {
-      pushSlotToCloud(activeSlot, state);
+    if (immediate || isReset) {
+      pushSlotToCloud(activeSlot, state, false, Boolean(isReset));
       return;
     }
     const targetSlot = activeSlot;
@@ -4596,7 +4791,7 @@
       if (targetSlot === activeSlot) {
         pushSlotToCloud(activeSlot, state);
       }
-    }, 1100);
+    }, 900);
   };
 
   async function pullSlotFromCloud(slotCode, includeList = false) {
@@ -4609,18 +4804,43 @@
       renderHeader();
       updateSlotModalStatusText();
       const sep = url.includes('?') ? '&' : '?';
-      const reqUrl = `${url}${sep}action=load&slot=${encodeURIComponent(code)}${includeList ? '&includeList=1' : ''}&_t=${Date.now()}`;
-      const res = await fetch(reqUrl, { method: 'GET', redirect: 'follow' });
-      const data = await res.json();
-      if (!data || !data.ok) return data;
-      if (data.slots && typeof data.slots === 'object') {
-        cloudSlotSummaries = data.slots;
+
+      let remoteState = null;
+      let okResp = false;
+
+      if (isJsonBinSyncUrl(url)) {
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return null;
+        const bin = await res.json();
+        if (!bin || typeof bin !== 'object') return null;
+        okResp = true;
+        if (bin.slots && typeof bin.slots === 'object') {
+          applyCloudSlotsObjectToSummaries(bin.slots);
+          if (bin.slots[code] && typeof bin.slots[code] === 'object') {
+            remoteState = bin.slots[code];
+          }
+        }
+      } else {
+        const reqUrl = `${url}${sep}action=load&slot=${encodeURIComponent(code)}${includeList ? '&includeList=1' : ''}&_t=${Date.now()}`;
+        const res = await fetch(reqUrl, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.ok) return data;
+        okResp = true;
+        if (data.slots && typeof data.slots === 'object') {
+          cloudSlotSummaries = data.slots;
+        }
+        if (data.state && typeof data.state === 'object') {
+          remoteState = data.state;
+        }
       }
+
       const localSnap = code === activeSlot ? state : loadSlotState(code);
-      if (data.state && typeof data.state === 'object') {
-        const merged = mergeProfileStates(localSnap, data.state, code);
+      if (remoteState) {
+        const merged = mergeProfileStates(localSnap, remoteState, code);
+        const ser = JSON.stringify(merged);
+        inMemorySlotStore[code] = ser;
         try {
-          localStorage.setItem(SLOT_KEY_PREFIX + code, JSON.stringify(merged));
+          localStorage.setItem(SLOT_KEY_PREFIX + code, ser);
         } catch (_) {}
         if (code === activeSlot) {
           const prevLevel = state.level;
@@ -4642,11 +4862,14 @@
             renderParentDashboard();
           }
         }
+        if (isMergedAheadOfRemote(merged, remoteState)) {
+          await pushSlotToCloud(code, merged);
+        }
       } else if (!isStateUntouched(localSnap, code) || Number(localSnap.level || 1) > 1) {
         // Cloud slot is blank while this device already has progress/preset for this slot -> upload it!
         await pushSlotToCloud(code, localSnap);
       }
-      return data;
+      return okResp ? { ok: true, slot: code, state: remoteState } : null;
     } catch (_) {
       return null;
     } finally {
@@ -4665,7 +4888,17 @@
       cloudSyncBusy = true;
       updateSlotModalStatusText();
       const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}action=list&_t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+      if (isJsonBinSyncUrl(url)) {
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return null;
+        const bin = await res.json();
+        if (bin && bin.slots && typeof bin.slots === 'object') {
+          applyCloudSlotsObjectToSummaries(bin.slots);
+          return { ok: true, slots: cloudSlotSummaries };
+        }
+        return null;
+      }
+      const res = await fetch(`${url}${sep}action=list&_t=${Date.now()}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
       const data = await res.json();
       if (data && data.ok && data.slots) {
         cloudSlotSummaries = data.slots;
@@ -4923,13 +5156,16 @@
     });
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && hasPickedSlotOnce && getCloudSyncUrl()) {
-      if (Date.now() - lastCloudPullAt > 15000) {
-        pullSlotFromCloud(activeSlot, false);
-      }
+  function maybeAutoPullCloud(minGapMs) {
+    if (document.visibilityState !== 'visible' || !hasPickedSlotOnce || !getCloudSyncUrl() || cloudSyncBusy) return;
+    if (document.body.classList.contains('runner-active') || bqState.active) return;
+    if (Date.now() - lastCloudPullAt > minGapMs) {
+      pullSlotFromCloud(activeSlot, false);
     }
-  });
+  }
+  document.addEventListener('visibilitychange', () => maybeAutoPullCloud(3500));
+  window.addEventListener('focus', () => maybeAutoPullCloud(3500));
+  setInterval(() => maybeAutoPullCloud(22000), 25000);
   window.addEventListener('beforeunload', () => {
     if (cloudSaveTimer && hasPickedSlotOnce && getCloudSyncUrl()) {
       clearTimeout(cloudSaveTimer);
@@ -4998,7 +5234,7 @@
   // Register PWA Service Worker when served over http/https (bypass HTTP cache for SW updates)
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
     navigator.serviceWorker
-      .register('./sw.js?v=27', { updateViaCache: 'none' })
+      .register('./sw.js?v=28', { updateViaCache: 'none' })
       .then((reg) => {
         if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       })
