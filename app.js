@@ -567,9 +567,25 @@
       return localSt;
     }
 
-    const tLoc = Number(localSt.updatedAt || 0);
-    const tRem = Number(remoteSt.updatedAt || 0);
-    const base = tRem >= tLoc ? remoteSt : localSt;
+    const progressTuple = (st) => [
+      Number(st.level || 1),
+      Number(st.exp || 0),
+      Number(st.totalAnsweredRight || 0),
+      Array.isArray(st.masteredIds) ? st.masteredIds.length : 0,
+      Number(st.bestMeters || 0),
+      Number(st.coins || 0),
+      Number(st.updatedAt || 0)
+    ];
+    const cmpProgress = (a, b) => {
+      const ta = progressTuple(a);
+      const tb = progressTuple(b);
+      for (let i = 0; i < ta.length; i += 1) {
+        if (ta[i] !== tb[i]) return ta[i] - tb[i];
+      }
+      return 0;
+    };
+
+    const base = cmpProgress(remoteSt, localSt) >= 0 ? remoteSt : localSt;
     const other = base === remoteSt ? localSt : remoteSt;
     const merged = Object.assign(defaultState(), JSON.parse(JSON.stringify(base)));
 
@@ -579,10 +595,13 @@
       merged.level = lvB;
       merged.exp = Number(other.exp || 0);
     }
+    merged.coins = Math.max(Number(base.coins || 0), Number(other.coins || 0));
     merged.bestMeters = Math.max(Number(base.bestMeters || 0), Number(other.bestMeters || 0));
     merged.maxQuizStreak = Math.max(Number(base.maxQuizStreak || 0), Number(other.maxQuizStreak || 0));
     merged.totalAnsweredRight = Math.max(Number(base.totalAnsweredRight || 0), Number(other.totalAnsweredRight || 0));
+    merged.studyStreak = Math.max(Number(base.studyStreak || 1), Number(other.studyStreak || 1));
     merged.selectedStartChapter = Math.max(Number(base.selectedStartChapter || 1), Number(other.selectedStartChapter || 1));
+    merged.updatedAt = Math.max(Number(base.updatedAt || 0), Number(other.updatedAt || 0));
 
     const uniq = (a, b) => Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).filter(Boolean)));
     merged.masteredIds = uniq(base.masteredIds, other.masteredIds);
@@ -592,6 +611,12 @@
     merged.achievementsClaimed = uniq(base.achievementsClaimed, other.achievementsClaimed);
     merged.bestiaryClaimed = uniq(base.bestiaryClaimed, other.bestiaryClaimed);
     merged.bossQuizCleared = Object.assign({}, other.bossQuizCleared || {}, base.bossQuizCleared || {});
+    if (other.petLevels && typeof other.petLevels === 'object') {
+      merged.petLevels = Object.assign({}, merged.petLevels || {});
+      Object.keys(other.petLevels).forEach((k) => {
+        merged.petLevels[k] = Math.max(Number(merged.petLevels[k] || 1), Number(other.petLevels[k] || 1));
+      });
+    }
     if (other.bestiaryKills && typeof other.bestiaryKills === 'object') {
       merged.bestiaryKills = Object.assign({}, merged.bestiaryKills || {});
       Object.keys(other.bestiaryKills).forEach((k) => {
@@ -604,16 +629,27 @@
       ['chinese', 'english', 'math', 'gs', 'humanities', 'science'].forEach((k) => {
         const sA = merged.statsBySubject[k] || { right: 0, total: 0 };
         const sB = other.statsBySubject[k] || { right: 0, total: 0 };
-        if (Number(sB.total || 0) > Number(sA.total || 0)) {
-          merged.statsBySubject[k] = {
-            right: Math.max(Number(sA.right || 0), Number(sB.right || 0)),
-            total: Number(sB.total || 0)
-          };
-        }
+        const maxR = Math.max(Number(sA.right || 0), Number(sB.right || 0));
+        const maxT = Math.max(Number(sA.total || 0), Number(sB.total || 0), maxR);
+        merged.statsBySubject[k] = { right: maxR, total: maxT };
       });
     }
-    if ((!merged.playerName || !merged.playerName.trim()) && other.playerName && other.playerName.trim()) {
-      merged.playerName = other.playerName.trim();
+    if (other.vipActive && !merged.vipActive) {
+      merged.vipActive = true;
+      merged.vipPlanLabel = other.vipPlanLabel || merged.vipPlanLabel || '';
+      merged.vipExpiresAt = other.vipExpiresAt || merged.vipExpiresAt || null;
+    }
+    // Keep custom name; if both have custom names, prefer the newer rename
+    const cleanCustomName = (st) => {
+      const n = String((st && st.playerName) || '').trim();
+      return n && !/^\d{2}號勇者$/.test(n) ? n : '';
+    };
+    const nameBase = cleanCustomName(base);
+    const nameOther = cleanCustomName(other);
+    if (nameBase && nameOther) {
+      merged.playerName = Number(other.updatedAt || 0) > Number(base.updatedAt || 0) ? nameOther : nameBase;
+    } else {
+      merged.playerName = nameBase || nameOther || '';
     }
     if (seeded) merged.slot25Lv30Seeded = true;
     preserveLocalTransient(merged);
@@ -665,9 +701,15 @@
     if (Number(merged.resetEpoch || 0) > Number(remote.resetEpoch || 0)) return true;
     if (Number(merged.level || 1) > Number(remote.level || 1)) return true;
     if (Number(merged.level || 1) === Number(remote.level || 1) && Number(merged.exp || 0) > Number(remote.exp || 0)) return true;
+    if (Number(merged.coins || 0) > Number(remote.coins || 0)) return true;
     if (Number(merged.totalAnsweredRight || 0) > Number(remote.totalAnsweredRight || 0)) return true;
     if (Number(merged.bestMeters || 0) > Number(remote.bestMeters || 0)) return true;
     if ((Array.isArray(merged.masteredIds) ? merged.masteredIds.length : 0) > (Array.isArray(remote.masteredIds) ? remote.masteredIds.length : 0)) return true;
+    if ((Array.isArray(merged.ownedRoles) ? merged.ownedRoles.length : 0) > (Array.isArray(remote.ownedRoles) ? remote.ownedRoles.length : 0)) return true;
+    if ((Array.isArray(merged.ownedPets) ? merged.ownedPets.length : 0) > (Array.isArray(remote.ownedPets) ? remote.ownedPets.length : 0)) return true;
+    if ((Array.isArray(merged.chaptersClaimed) ? merged.chaptersClaimed.length : 0) > (Array.isArray(remote.chaptersClaimed) ? remote.chaptersClaimed.length : 0)) return true;
+    if ((Array.isArray(merged.achievementsClaimed) ? merged.achievementsClaimed.length : 0) > (Array.isArray(remote.achievementsClaimed) ? remote.achievementsClaimed.length : 0)) return true;
+    if (Boolean(merged.vipActive) && !Boolean(remote.vipActive)) return true;
     const mName = String(merged.playerName || '').trim();
     const rName = String(remote.playerName || '').trim();
     if (mName && mName !== rName && Number(merged.updatedAt || 0) > Number(remote.updatedAt || 0)) return true;
@@ -5234,7 +5276,7 @@
   // Register PWA Service Worker when served over http/https (bypass HTTP cache for SW updates)
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
     navigator.serviceWorker
-      .register('./sw.js?v=28', { updateViaCache: 'none' })
+      .register('./sw.js?v=29', { updateViaCache: 'none' })
       .then((reg) => {
         if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       })

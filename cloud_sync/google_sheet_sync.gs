@@ -136,22 +136,42 @@ function mergeStates(older, newer) {
     return older;
   }
 
-  var tOld = Number(older.updatedAt || 0);
-  var tNew = Number(newer.updatedAt || 0);
-  var base = tNew >= tOld ? newer : older;
+  var rankOf = function (s) {
+    return [
+      Number(s.level || 1),
+      Number(s.exp || 0),
+      Number(s.totalAnsweredRight || 0),
+      (s.masteredIds && s.masteredIds.length) ? s.masteredIds.length : 0,
+      Number(s.bestMeters || 0),
+      Number(s.coins || 0),
+      Number(s.updatedAt || 0)
+    ];
+  };
+  var cmpRank = function (a, b) {
+    var ra = rankOf(a), rb = rankOf(b);
+    for (var idx = 0; idx < ra.length; idx++) {
+      if (ra[idx] !== rb[idx]) return ra[idx] - rb[idx];
+    }
+    return 0;
+  };
+
+  var base = cmpRank(newer, older) >= 0 ? newer : older;
   var other = base === newer ? older : newer;
   var merged = JSON.parse(JSON.stringify(base));
 
-  // Keep highest level/exp & records so progress never goes backwards across devices
+  // Strictly keep highest level/exp, coins & records so progress never goes backwards across devices
   var lvA = Number(base.level || 1), lvB = Number(other.level || 1);
   if (lvB > lvA || (lvB === lvA && Number(other.exp || 0) > Number(base.exp || 0))) {
     merged.level = lvB;
     merged.exp = Number(other.exp || 0);
   }
+  merged.coins = Math.max(Number(base.coins || 0), Number(other.coins || 0));
   merged.bestMeters = Math.max(Number(base.bestMeters || 0), Number(other.bestMeters || 0));
   merged.maxQuizStreak = Math.max(Number(base.maxQuizStreak || 0), Number(other.maxQuizStreak || 0));
   merged.totalAnsweredRight = Math.max(Number(base.totalAnsweredRight || 0), Number(other.totalAnsweredRight || 0));
+  merged.studyStreak = Math.max(Number(base.studyStreak || 1), Number(other.studyStreak || 1));
   merged.selectedStartChapter = Math.max(Number(base.selectedStartChapter || 1), Number(other.selectedStartChapter || 1));
+  merged.updatedAt = Math.max(Number(base.updatedAt || 0), Number(other.updatedAt || 0));
 
   merged.masteredIds = uniqArr(base.masteredIds, other.masteredIds);
   merged.ownedRoles = uniqArr(base.ownedRoles, other.ownedRoles);
@@ -161,6 +181,11 @@ function mergeStates(older, newer) {
   merged.bestiaryClaimed = uniqArr(base.bestiaryClaimed, other.bestiaryClaimed);
 
   merged.bossQuizCleared = Object.assign({}, other.bossQuizCleared || {}, base.bossQuizCleared || {});
+  if (other.vipActive && !merged.vipActive) {
+    merged.vipActive = true;
+    merged.vipPlanLabel = other.vipPlanLabel || merged.vipPlanLabel || '';
+    merged.vipExpiresAt = other.vipExpiresAt || merged.vipExpiresAt || null;
+  }
 
   if (other.statsBySubject && typeof other.statsBySubject === 'object') {
     merged.statsBySubject = merged.statsBySubject || {};
@@ -169,12 +194,9 @@ function mergeStates(older, newer) {
       var k = subjs[i];
       var sA = merged.statsBySubject[k] || { right: 0, total: 0 };
       var sB = other.statsBySubject[k] || { right: 0, total: 0 };
-      if (Number(sB.total || 0) > Number(sA.total || 0)) {
-        merged.statsBySubject[k] = {
-          right: Math.max(Number(sA.right || 0), Number(sB.right || 0)),
-          total: Number(sB.total || 0)
-        };
-      }
+      var maxR = Math.max(Number(sA.right || 0), Number(sB.right || 0));
+      var maxT = Math.max(Number(sA.total || 0), Number(sB.total || 0), maxR);
+      merged.statsBySubject[k] = { right: maxR, total: maxT };
     }
   }
   return merged;
